@@ -1,0 +1,64 @@
+import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
+
+export const CANDIDATE_STATUS = [
+  "applied",
+  "screening",
+  "interview",
+  "offered",
+  "hired",
+] as const;
+
+export type CandidateStatus = (typeof CANDIDATE_STATUS)[number];
+
+const candidateSchema = new Schema(
+  {
+    jobId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    tenantId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+    phone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    resumeUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: CANDIDATE_STATUS,
+      default: "applied",
+      required: true,
+    },
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    versionKey: false,
+  },
+);
+
+export type CandidateDocument = InferSchemaType<typeof candidateSchema> & {
+  _id: string;
+};
+
+export const CandidateModel: Model<InferSchemaType<typeof candidateSchema>> =
+  models.Candidate || model("Candidate", candidateSchema);
