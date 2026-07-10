@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { connectToDatabase } from "@/lib/mongodb";
 import { saveResumeFile } from "@/lib/uploads";
-import { getTenantBySlug } from "@/lib/tenant";
+import { getTenantBySlug, isTenantActive } from "@/lib/tenant";
 import { CandidateModel } from "@/models/candidate";
 import { JobModel } from "@/models/job";
 
@@ -31,11 +31,18 @@ export async function POST(request: Request) {
 
     await connectToDatabase();
 
-    const tenant = await getTenantBySlug(tenantSlug);
+    const tenant = await getTenantBySlug(tenantSlug, { includeDeactivated: true });
     if (!tenant) {
       return NextResponse.json(
         { message: "Company not found." },
         { status: 404 },
+      );
+    }
+
+    if (!isTenantActive(tenant)) {
+      return NextResponse.json(
+        { message: "This company is not accepting applications." },
+        { status: 403 },
       );
     }
 

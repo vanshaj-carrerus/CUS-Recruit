@@ -10,6 +10,9 @@ export const CANDIDATE_STATUS = [
 
 export type CandidateStatus = (typeof CANDIDATE_STATUS)[number];
 
+export const CANDIDATE_SOURCES = ["application", "manual"] as const;
+export type CandidateSource = (typeof CANDIDATE_SOURCES)[number];
+
 const candidateSchema = new Schema(
   {
     jobId: {
@@ -48,6 +51,20 @@ const candidateSchema = new Schema(
       enum: CANDIDATE_STATUS,
       default: "applied",
       required: true,
+    },
+    source: {
+      type: String,
+      enum: CANDIDATE_SOURCES,
+      default: "application",
+    },
+    addedBy: {
+      type: String,
+      default: null,
+    },
+    notes: {
+      type: String,
+      default: "",
+      trim: true,
     },
   },
   {

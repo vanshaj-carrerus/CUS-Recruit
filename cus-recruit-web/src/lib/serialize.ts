@@ -1,12 +1,43 @@
 import { mergeJobSettings } from "@/lib/job-settings";
+import { getEffectivePermissions } from "@/lib/permissions";
 import { emptyStageCounts, type PipelineStage } from "@/lib/stages";
 
-export function serializeTenant(tenant: { _id: unknown; name: string; slug: string; createdAt: Date }) {
+export function serializeTenant(tenant: {
+  _id: unknown;
+  name: string;
+  slug: string;
+  status?: string;
+  createdAt: Date;
+}) {
   return {
     id: String(tenant._id),
     name: tenant.name,
     slug: tenant.slug,
+    status: tenant.status === "deactivated" ? "deactivated" : "active",
     createdAt: tenant.createdAt,
+  };
+}
+
+export function serializeUser(user: {
+  _id: unknown;
+  email: string;
+  name: string;
+  role: string;
+  tenantId?: string | null;
+  status: string;
+  permissions?: string[];
+}) {
+  return {
+    id: String(user._id),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    tenantId: user.tenantId ?? null,
+    status: user.status,
+    permissions: getEffectivePermissions({
+      role: user.role,
+      permissions: user.permissions,
+    }),
   };
 }
 
@@ -63,6 +94,8 @@ export function serializeCandidate(candidate: {
   phone: string;
   resumeUrl: string;
   status: PipelineStage;
+  source?: string;
+  notes?: string;
   createdAt: Date;
 }) {
   return {
@@ -74,6 +107,8 @@ export function serializeCandidate(candidate: {
     phone: candidate.phone,
     resumeUrl: candidate.resumeUrl,
     status: candidate.status,
+    source: (candidate.source === "manual" ? "manual" : "application") as "application" | "manual",
+    notes: candidate.notes ?? "",
     createdAt: candidate.createdAt,
   };
 }

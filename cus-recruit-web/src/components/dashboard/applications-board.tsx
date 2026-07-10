@@ -20,9 +20,18 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
-import type { JobPipeline, PipelineCandidate } from "@/lib/types";
+import type { Job, JobPipeline, PipelineCandidate } from "@/lib/types";
+import {
+  AddCandidateModal,
+  type AddCandidateFormData,
+} from "@/components/dashboard/add-candidate-modal";
+import { PageHeader } from "@/components/ui/page-header";
+import { useSession } from "@/hooks/use-session";
+import { redirectIfDeactivated } from "@/lib/api-auth";
+import { btnPrimary } from "@/lib/ui";
 
 type DragItemData = {
   jobId: string;
@@ -408,7 +417,10 @@ function JobRow({
 }
 
 export function ApplicationsBoard() {
+  const router = useRouter();
+  const { hasPermission } = useSession();
   const [pipelines, setPipelines] = useState<JobPipeline[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [view, setView] = useState<"board" | "list">("board");
   const [hideEmpty, setHideEmpty] = useState(false);
@@ -417,6 +429,10 @@ export function ApplicationsBoard() {
   const [overTarget, setOverTarget] = useState<{ jobId: string; stage: PipelineStage } | null>(
     null,
   );
+  const [addOpen, setAddOpen] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const canManageApplications = hasPermission("applications.manage");
 
   const loadPipelines = useCallback(async () => {
     setIsLoading(true);
@@ -424,24 +440,62 @@ export function ApplicationsBoard() {
       const response = await fetch("/api/candidates");
       const data = (await response.json()) as {
         pipelines?: JobPipeline[];
+        jobs?: Job[];
         message?: string;
       };
 
       if (!response.ok) {
+        if (redirectIfDeactivated(response, data, router.replace)) {
+          return;
+        }
+
         throw new Error(data.message ?? "Failed to load applications.");
       }
 
       setPipelines(data.pipelines ?? []);
+      setJobs(data.jobs ?? []);
     } catch {
       setPipelines([]);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     void loadPipelines();
   }, [loadPipelines]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const handleAddCandidate = async (data: AddCandidateFormData) => {
+    setIsAdding(true);
+
+    try {
+      const response = await fetch("/api/candidates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to add candidate.");
+      }
+
+      setAddOpen(false);
+      setToast("Candidate added successfully.");
+      await loadPipelines();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Failed to add candidate.");
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -588,16 +642,26 @@ export function ApplicationsBoard() {
 
   return (
     <section className="animate-fade-up space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Applications
-          </h1>
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
-            {totalApplications}
-          </span>
+      <PageHeader
+        title="Applications"
+        badge={<span className="badge badge-neutral">{totalApplications}</span>}
+        action={
+          canManageApplications ? (
+            <button type="button" onClick={() => setAddOpen(true)} className={btnPrimary}>
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add candidate
+            </button>
+          ) : undefined
+        }
+      />
+
+      {toast && (
+        <div className="rounded-xl border border-primary/20 bg-secondary px-4 py-3 text-sm text-primary">
+          {toast}
         </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -688,6 +752,14 @@ export function ApplicationsBoard() {
           </p>
         </div>
       )}
+
+      <AddCandidateModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onSubmit={handleAddCandidate}
+        isSubmitting={isAdding}
+        jobs={jobs}
+      />
     </section>
   );
 }

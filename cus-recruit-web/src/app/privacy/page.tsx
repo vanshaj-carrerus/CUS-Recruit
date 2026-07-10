@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { Logo } from "@/components/ui/logo";
+import { btnSecondary } from "@/lib/ui";
+
 export const metadata: Metadata = {
   title: "Privacy Policy | CUS Recruit",
   description:
@@ -52,19 +55,11 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <header className="border-b border-border bg-white">
+    <main className="noise-texture min-h-screen bg-background">
+      <header className="glass-header">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-content-center rounded-lg bg-primary text-xs font-bold text-white">
-              C
-            </span>
-            <span className="text-sm font-semibold text-foreground">CUS Recruit</span>
-          </Link>
-          <Link
-            href="/dashboard"
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:bg-muted"
-          >
+          <Logo href="/" size="sm" subtitle={undefined} />
+          <Link href="/dashboard" className={btnSecondary}>
             Dashboard
           </Link>
         </div>
@@ -72,14 +67,10 @@ export default function PrivacyPage() {
 
       <div className="gradient-mesh">
         <section className="mx-auto w-full max-w-4xl px-6 py-12 md:py-16">
-          <div className="animate-fade-up surface-card rounded-xl border border-border p-8 md:p-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Legal
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              Privacy Policy
-            </h1>
-            <p className="mt-4 text-sm leading-7 text-foreground/60">
+          <div className="animate-fade-up surface-card rounded-2xl p-8 md:p-10">
+            <p className="page-eyebrow">Legal</p>
+            <h1 className="page-title text-3xl md:text-4xl">Privacy Policy</h1>
+            <p className="page-description mt-4 leading-7">
               Last updated: July 9, 2026. This policy applies to candidates, recruiters,
               and visitors using CUS Recruit career pages and dashboard services.
             </p>
@@ -87,20 +78,14 @@ export default function PrivacyPage() {
             <div className="mt-10 space-y-8">
               {sections.map((section) => (
                 <div key={section.title}>
-                  <h2 className="text-base font-semibold text-foreground">
-                    {section.title}
-                  </h2>
-                  <p className="mt-3 text-sm leading-7 text-foreground/65">
-                    {section.content}
-                  </p>
+                  <h2 className="text-base font-semibold text-foreground">{section.title}</h2>
+                  <p className="mt-3 text-sm leading-7 text-foreground/65">{section.content}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mt-10 rounded-lg border border-border bg-secondary/50 p-5">
-              <p className="text-sm font-semibold text-foreground">
-                Your rights at a glance
-              </p>
+            <div className="mt-10 rounded-xl border border-border/80 bg-secondary/50 p-5">
+              <p className="text-sm font-semibold text-foreground">Your rights at a glance</p>
               <ul className="mt-3 space-y-2 text-sm leading-7 text-foreground/65">
                 <li>Request a copy of your personal data</li>
                 <li>Ask us to correct inaccurate information</li>

@@ -1,12 +1,86 @@
+import type { Permission } from "@/lib/permissions";
 import type { JobSettings } from "@/lib/job-settings";
 import type { CandidateStatus } from "@/models/candidate";
 import type { EmploymentType, JobStatus, WorkType } from "@/models/job";
+import type { UserRole, UserStatus } from "@/models/user";
+import type { TenantStatus } from "@/models/tenant";
 
 export interface Tenant {
   id: string;
   name: string;
   slug: string;
+  status: TenantStatus;
   createdAt: Date;
+}
+
+export interface CompanyWithAdmin extends Tenant {
+  adminEmail: string | null;
+  adminName: string | null;
+  adminStatus: UserStatus | null;
+  invitePending: boolean;
+}
+
+export interface CompanyDetailStats {
+  memberCount: number;
+  jobCount: number;
+  publishedJobCount: number;
+  applicationCount: number;
+  pendingInvites: number;
+}
+
+export interface CompanyJobSummary {
+  id: string;
+  title: string;
+  slug: string;
+  status: JobStatus;
+  team: string;
+  createdAt: Date;
+  applicationCount: number;
+}
+
+export interface CompanyMemberSummary {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  invitePending: boolean;
+  createdAt: Date;
+}
+
+export interface CompanyDetail extends CompanyWithAdmin {
+  deactivatedAt: Date | null;
+  stats: CompanyDetailStats;
+  members: CompanyMemberSummary[];
+  jobs: CompanyJobSummary[];
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  tenantId: string | null;
+  status: UserStatus;
+  permissions: Permission[];
+}
+
+export interface TeamMember {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: UserStatus;
+  permissions: Permission[];
+  createdAt: Date;
+  invitePending: boolean;
+}
+
+export interface InvitePreview {
+  email: string;
+  name: string;
+  companyName: string;
+  expiresAt: Date;
 }
 
 export interface Job {
@@ -39,6 +113,8 @@ export interface Candidate {
   phone: string;
   resumeUrl: string;
   status: CandidateStatus;
+  source: "application" | "manual";
+  notes: string;
   createdAt: Date;
 }
 

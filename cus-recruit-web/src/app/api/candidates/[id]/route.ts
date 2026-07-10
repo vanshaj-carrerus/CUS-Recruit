@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { handleAuthError, requireUserPermission } from "@/lib/authz";
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeCandidate } from "@/lib/serialize";
-import { CANDIDATE_STATUS } from "@/models/candidate";
-import { CandidateModel } from "@/models/candidate";
+import { CANDIDATE_STATUS, CandidateModel } from "@/models/candidate";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -11,6 +11,7 @@ interface RouteContext {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
+    const { tenant } = await requireUserPermission("applications.manage");
     const { id } = await context.params;
     const body = (await request.json()) as { status?: string };
 
@@ -23,8 +24,8 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     await connectToDatabase();
 
-    const candidate = await CandidateModel.findByIdAndUpdate(
-      id,
+    const candidate = await CandidateModel.findOneAndUpdate(
+      { _id: id, tenantId: String(tenant._id) },
       { status: body.status },
       { new: true },
     );
@@ -41,12 +42,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       candidate: serializeCandidate(candidate),
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
-
-    return NextResponse.json(
-      { message: "Failed to update candidate.", error: message },
-      { status: 500 },
-    );
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }

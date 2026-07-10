@@ -1,8 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CareerSitePublicPage } from "@/components/career-site/public/career-site-page";
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeJob } from "@/lib/serialize";
+import {
+  getPageFromSnapshot,
+  getPublishedCareerSite,
+} from "@/lib/career-site/service";
 import { getTenantBySlug } from "@/lib/tenant";
 import { JobModel } from "@/models/job";
 
@@ -25,34 +29,59 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
 
   await connectToDatabase();
 
+  const publishedSite = await getPublishedCareerSite(String(tenant._id));
   const jobs = await JobModel.find({
     tenantId: String(tenant._id),
     status: "published",
   }).sort({ createdAt: -1 });
 
+  const jobSummaries = jobs.map((job) => {
+    const serialized = serializeJob(job);
+    return {
+      id: serialized.id,
+      slug: serialized.slug,
+      title: serialized.title,
+      team: serialized.team,
+      location: serialized.location,
+      workType: serialized.workType,
+    };
+  });
+
+  if (publishedSite?.published) {
+    const homePage = getPageFromSnapshot(publishedSite.published, "home");
+    if (homePage) {
+      return (
+        <CareerSitePublicPage
+          tenantName={tenant.name}
+          tenantSlug={tenant.slug}
+          page={homePage}
+          pages={publishedSite.published.pages}
+          theme={publishedSite.published.theme}
+          jobs={jobSummaries}
+        />
+      );
+    }
+  }
+
   return (
-    <main className="min-h-screen bg-background">
-      <header className="border-b border-border bg-white">
+    <main className="noise-texture min-h-screen bg-background">
+      <header className="glass-header">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-content-center rounded-lg bg-primary text-xs font-bold text-white">
-              C
+          <span className="flex items-center gap-2.5">
+            <span className="brand-mark h-8 w-8 text-xs">
+              {tenant.name.charAt(0)}
             </span>
-            <span className="text-sm font-semibold text-foreground">{tenant.name}</span>
-          </Link>
-          <span className="text-xs font-medium text-foreground/45">Careers</span>
+            <span className="text-sm font-semibold tracking-tight text-foreground">{tenant.name}</span>
+          </span>
+          <span className="badge badge-neutral">Careers</span>
         </div>
       </header>
 
       <div className="gradient-mesh">
         <section className="mx-auto w-full max-w-6xl px-6 py-12">
           <div className="animate-fade-up">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Open roles
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              Join {tenant.name}
-            </h1>
+            <p className="page-eyebrow">Open roles</p>
+            <h1 className="page-title text-3xl md:text-4xl">Join {tenant.name}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/60">
               Explore current opportunities and apply directly through our secure career portal.
             </p>
@@ -64,15 +93,12 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
                 <p className="text-sm font-medium text-foreground/50">
                   No published roles right now
                 </p>
-                <p className="mt-1 text-xs text-foreground/40">
-                  Check back soon for new openings.
-                </p>
               </div>
             ) : (
               jobs.map((job) => {
                 const serialized = serializeJob(job);
                 return (
-                  <Link
+                  <a
                     key={serialized.id}
                     href={`/careers/${tenant.slug}/${serialized.slug}`}
                     className="surface-card block rounded-xl border border-border p-6 transition hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)]"
@@ -91,17 +117,11 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
                         View role
                       </span>
                     </div>
-                  </Link>
+                  </a>
                 );
               })
             )}
           </div>
-
-          <footer className="mt-12 border-t border-border pt-6 text-center text-xs text-foreground/45">
-            <Link href="/privacy" className="font-medium text-primary hover:underline">
-              Privacy Policy
-            </Link>
-          </footer>
         </section>
       </div>
     </main>

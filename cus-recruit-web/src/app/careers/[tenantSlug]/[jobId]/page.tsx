@@ -1,9 +1,19 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
+import { CareerSitePublicPage } from "@/components/career-site/public/career-site-page";
 import { PublicApplicationForm } from "@/components/careers/public-application-form";
-import { getCareerJobTags, requirePublishedCareerJob } from "@/lib/careers";
+import { getCareerJobTags, getPublishedCareerJob } from "@/lib/careers";
+import { connectToDatabase } from "@/lib/mongodb";
+import { serializeJob } from "@/lib/serialize";
+import {
+  getPageFromSnapshot,
+  getPublishedCareerSite,
+} from "@/lib/career-site/service";
+import { getTenantBySlug } from "@/lib/tenant";
+import { JobModel } from "@/models/job";
 
-interface CareersJobPageProps {
+interface CareersSlugPageProps {
   params: Promise<{
     tenantSlug: string;
     jobId: string;
@@ -22,9 +32,56 @@ function formatEmploymentType(value: string) {
     .join("-");
 }
 
-export default async function CareersJobPage({ params }: CareersJobPageProps) {
-  const { tenantSlug, jobId: jobSlug } = await params;
-  const { tenant, job } = await requirePublishedCareerJob(tenantSlug, jobSlug);
+export default async function CareersSlugPage({ params }: CareersSlugPageProps) {
+  const { tenantSlug, jobId: slug } = await params;
+  const tenant = await getTenantBySlug(tenantSlug);
+
+  if (!tenant) {
+    notFound();
+  }
+
+  await connectToDatabase();
+
+  const publishedSite = await getPublishedCareerSite(String(tenant._id));
+  const jobs = await JobModel.find({
+    tenantId: String(tenant._id),
+    status: "published",
+  }).sort({ createdAt: -1 });
+
+  const jobSummaries = jobs.map((job) => {
+    const serialized = serializeJob(job);
+    return {
+      id: serialized.id,
+      slug: serialized.slug,
+      title: serialized.title,
+      team: serialized.team,
+      location: serialized.location,
+      workType: serialized.workType,
+    };
+  });
+
+  if (publishedSite?.published) {
+    const customPage = getPageFromSnapshot(publishedSite.published, slug);
+    if (customPage && customPage.slug !== "home") {
+      return (
+        <CareerSitePublicPage
+          tenantName={tenant.name}
+          tenantSlug={tenant.slug}
+          page={customPage}
+          pages={publishedSite.published.pages}
+          theme={publishedSite.published.theme}
+          jobs={jobSummaries}
+        />
+      );
+    }
+  }
+
+  const careerJob = await getPublishedCareerJob(tenantSlug, slug);
+  if (!careerJob) {
+    notFound();
+  }
+
+  const { job } = careerJob;
   const tags = getCareerJobTags(job);
   const descriptionLines = job.description
     .split("\n")
@@ -37,7 +94,7 @@ export default async function CareersJobPage({ params }: CareersJobPageProps) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href={`/careers/${tenant.slug}`} className="flex items-center gap-2">
             <span className="grid h-7 w-7 place-content-center rounded-lg bg-primary text-xs font-bold text-white">
-              C
+              {tenant.name.charAt(0)}
             </span>
             <span className="text-sm font-semibold text-foreground">{tenant.name}</span>
           </Link>
@@ -120,10 +177,7 @@ export default async function CareersJobPage({ params }: CareersJobPageProps) {
           </section>
 
           <aside className="animate-fade-up-delay h-fit lg:sticky lg:top-8">
-            <PublicApplicationForm
-              tenantSlug={tenant.slug}
-              jobId={job.id}
-            />
+            <PublicApplicationForm tenantSlug={tenant.slug} jobId={job.id} />
           </aside>
         </div>
       </div>

@@ -1,17 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { SearchModal, useSearchShortcut } from "@/components/dashboard/search-modal";
+import { useSession } from "@/hooks/use-session";
+
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
 export function DashboardHeader() {
+  const router = useRouter();
+  const { user, tenant } = useSession();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const openSearch = useCallback(() => setSearchOpen(true), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   useSearchShortcut(openSearch);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
 
   return (
     <>
@@ -26,7 +49,11 @@ export function DashboardHeader() {
             </span>
           </Link>
 
-          <DashboardNav variant="desktop" />
+          <DashboardNav
+            variant="desktop"
+            tenantSlug={tenant?.slug}
+            permissions={user?.permissions ?? []}
+          />
 
           <div className="flex items-center gap-2">
             <button
@@ -49,19 +76,66 @@ export function DashboardHeader() {
               </svg>
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
             </button>
-            <button
-              type="button"
-              className="ml-1 flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted"
-            >
-              <span className="grid h-6 w-6 place-content-center rounded-full bg-secondary text-[10px] font-bold text-primary">
-                CD
-              </span>
-              <span className="hidden sm:inline">Couponed Demo</span>
-            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                className="ml-1 flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted"
+              >
+                <span className="grid h-6 w-6 place-content-center rounded-full bg-secondary text-[10px] font-bold text-primary">
+                  {user ? getInitials(user.name) : "—"}
+                </span>
+                <span className="hidden max-w-[120px] truncate sm:inline">
+                  {user?.name ?? tenant?.name ?? "Account"}
+                </span>
+              </button>
+
+              {menuOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close menu"
+                    className="fixed inset-0 z-40"
+                    onClick={() => setMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-white shadow-[0_12px_40px_-16px_rgba(15,23,42,0.25)]">
+                    <div className="border-b border-border px-4 py-3">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {user?.name}
+                      </p>
+                      <p className="truncate text-xs text-foreground/45">{user?.email}</p>
+                    </div>
+                    {tenant && (
+                      <Link
+                        href={`/careers/${tenant.slug}`}
+                        target="_blank"
+                        onClick={() => setMenuOpen(false)}
+                        className="block px-4 py-2.5 text-sm text-foreground/70 transition hover:bg-muted hover:text-foreground"
+                      >
+                        View career page
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      disabled={signingOut}
+                      className="w-full px-4 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                    >
+                      {signingOut ? "Signing out…" : "Sign out"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
-        <DashboardNav variant="mobile" />
+        <DashboardNav
+          variant="mobile"
+          tenantSlug={tenant?.slug}
+          permissions={user?.permissions ?? []}
+        />
       </header>
 
       <SearchModal open={searchOpen} onClose={closeSearch} />

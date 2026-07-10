@@ -7,9 +7,13 @@ import {
   CreateJobPanel,
   type CreateJobFormData,
 } from "@/components/dashboard/create-job-panel";
+import { PageHeader } from "@/components/ui/page-header";
+import { useSession } from "@/hooks/use-session";
+import { redirectIfDeactivated } from "@/lib/api-auth";
 import { PIPELINE_STAGES } from "@/lib/stages";
 import { formatShortDate } from "@/lib/time";
 import type { JobWithCounts } from "@/lib/types";
+import { btnPrimary } from "@/lib/ui";
 
 const avatarColors = [
   "bg-rose-100 text-rose-600",
@@ -122,6 +126,8 @@ function JobRowActions({
 
 export function JobsCommandCenter() {
   const router = useRouter();
+  const { hasPermission } = useSession();
+  const canManageJobs = hasPermission("jobs.manage");
   const [jobs, setJobs] = useState<JobWithCounts[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
@@ -145,6 +151,10 @@ export function JobsCommandCenter() {
       };
 
       if (!response.ok) {
+        if (redirectIfDeactivated(response, data, router.replace)) {
+          return;
+        }
+
         throw new Error(data.message ?? "Failed to load jobs.");
       }
 
@@ -156,7 +166,7 @@ export function JobsCommandCenter() {
     } finally {
       setIsLoading(false);
     }
-  }, [showToast]);
+  }, [router, showToast]);
 
   useEffect(() => {
     void loadJobs();
@@ -287,26 +297,26 @@ export function JobsCommandCenter() {
   return (
     <>
       <section className="animate-fade-up space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Jobs
-            </h1>
-            <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
-              {jobs.length}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowPanel(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)] transition hover:-translate-y-px hover:shadow-[0_6px_20px_-4px_rgba(79,70,229,0.55)]"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            New job
-          </button>
-        </div>
+        <PageHeader
+          title="Jobs"
+          badge={
+            <span className="badge badge-neutral">{jobs.length}</span>
+          }
+          action={
+            canManageJobs ? (
+              <button
+                type="button"
+                onClick={() => setShowPanel(true)}
+                className={btnPrimary}
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                New job
+              </button>
+            ) : undefined
+          }
+        />
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
@@ -515,7 +525,7 @@ export function JobsCommandCenter() {
                         <button
                           type="button"
                           onClick={() => setShowPanel(true)}
-                          className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                          className={`${btnPrimary} mt-4`}
                         >
                           Create job
                         </button>

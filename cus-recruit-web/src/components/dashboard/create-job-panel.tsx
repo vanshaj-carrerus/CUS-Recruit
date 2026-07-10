@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { btnPrimary, inputClass } from "@/lib/ui";
+
 export type CreateJobFormData = {
   title: string;
   team: string;
@@ -34,9 +36,6 @@ interface CreateJobPanelProps {
   onSubmit: (data: CreateJobFormData) => Promise<void>;
   isSubmitting: boolean;
 }
-
-const inputClass =
-  "w-full rounded-lg border border-border bg-white px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 const labelClass = "text-sm font-medium text-foreground/80";
 
@@ -333,7 +332,7 @@ export function CreateJobPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className={btnPrimary}
             >
               {isSubmitting ? "Creating..." : "Create job"}
             </button>

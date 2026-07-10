@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { ensureDefaultTenant } from "@/lib/tenant";
+import { handleAuthError, requireAnyPermission, requireUserPermission } from "@/lib/authz";
 import { createUniqueJobSlug } from "@/lib/slug";
 import {
   buildStageCounts,
@@ -13,7 +13,10 @@ import { JobModel, type EmploymentType, type WorkType } from "@/models/job";
 
 export async function GET() {
   try {
-    const tenant = await ensureDefaultTenant();
+    const { tenant } = await requireAnyPermission(
+      "jobs.manage",
+      "applications.manage",
+    );
     await connectToDatabase();
 
     const jobs = await JobModel.find({ tenantId: String(tenant._id) }).sort({
@@ -48,19 +51,14 @@ export async function GET() {
       jobs: payload,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
-
-    return NextResponse.json(
-      { message: "Failed to load jobs.", error: message },
-      { status: 500 },
-    );
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const tenant = await ensureDefaultTenant();
+    const { tenant } = await requireUserPermission("jobs.manage");
     const body = (await request.json()) as {
       title?: string;
       description?: string;
@@ -116,12 +114,7 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
-
-    return NextResponse.json(
-      { message: "Failed to create job.", error: message },
-      { status: 500 },
-    );
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }

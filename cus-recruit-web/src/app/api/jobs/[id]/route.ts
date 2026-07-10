@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 
+import {
+  handleAuthError,
+  requireAnyPermission,
+  requireUserPermission,
+} from "@/lib/authz";
 import { mergeJobSettings } from "@/lib/job-settings";
 import { connectToDatabase } from "@/lib/mongodb";
 import { buildStageCounts, serializeJob } from "@/lib/serialize";
-import { ensureDefaultTenant } from "@/lib/tenant";
 import { CandidateModel } from "@/models/candidate";
 import {
   EMPLOYMENT_TYPES,
@@ -18,25 +22,24 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-async function loadJobWithCounts(id: string) {
+async function loadJobWithCounts(id: string, tenantId: string, tenantSlug: string) {
   await connectToDatabase();
-  const tenant = await ensureDefaultTenant();
 
   const job = await JobModel.findOne({
     _id: id,
-    tenantId: String(tenant._id),
+    tenantId,
   });
 
   if (!job) return null;
 
   const candidates = await CandidateModel.find({
     jobId: String(job._id),
-    tenantId: String(tenant._id),
+    tenantId,
   });
 
   return {
     ...serializeJob(job),
-    tenantSlug: tenant.slug,
+    tenantSlug,
     stageCounts: buildStageCounts(candidates),
     candidates: candidates.map((c) => ({
       id: String(c._id),
@@ -48,8 +51,13 @@ async function loadJobWithCounts(id: string) {
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
+    const { tenant } = await requireAnyPermission(
+      "jobs.manage",
+      "applications.manage",
+    );
     const { id } = await context.params;
-    const job = await loadJobWithCounts(id);
+    const tenantId = String(tenant._id);
+    const job = await loadJobWithCounts(id, tenantId, tenant.slug);
 
     if (!job) {
       return NextResponse.json({ message: "Job not found." }, { status: 404 });
@@ -57,18 +65,14 @@ export async function GET(_request: Request, context: RouteContext) {
 
     return NextResponse.json({ job });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
-
-    return NextResponse.json(
-      { message: "Failed to load job.", error: message },
-      { status: 500 },
-    );
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
+    const { tenant } = await requireUserPermission("jobs.manage");
     const { id } = await context.params;
     const body = (await request.json()) as {
       title?: string;
@@ -86,11 +90,11 @@ export async function PATCH(request: Request, context: RouteContext) {
     };
 
     await connectToDatabase();
-    const tenant = await ensureDefaultTenant();
+    const tenantId = String(tenant._id);
 
     const existing = await JobModel.findOne({
       _id: id,
-      tenantId: String(tenant._id),
+      tenantId,
     });
 
     if (!existing) {
@@ -192,7 +196,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const candidates = await CandidateModel.find({
       jobId: String(job._id),
-      tenantId: String(tenant._id),
+      tenantId,
     });
 
     return NextResponse.json({
@@ -204,12 +208,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       },
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
-
-    return NextResponse.json(
-      { message: "Failed to update job.", error: message },
-      { status: 500 },
-    );
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { handleAuthError, requireUserPermission } from "@/lib/authz";
 import { DEFAULT_TENANT_SLUG } from "@/lib/constants";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
@@ -9,8 +10,7 @@ import {
 } from "@/lib/serialize";
 import { emptyCandidatesByStage } from "@/lib/stages";
 import { formatRelativeTime } from "@/lib/time";
-import { ensureDefaultTenant } from "@/lib/tenant";
-import { CandidateModel } from "@/models/candidate";
+import { CANDIDATE_STATUS, CandidateModel, type CandidateStatus } from "@/models/candidate";
 import { JobModel } from "@/models/job";
 
 const avatarColors = [
@@ -30,10 +30,11 @@ function getInitials(name: string) {
 
 export async function GET(request: Request) {
   try {
+    const { tenant } = await requireUserPermission("applications.manage");
+
     const { searchParams } = new URL(request.url);
     const jobIdFilter = searchParams.get("jobId");
 
-    const tenant = await ensureDefaultTenant();
     await connectToDatabase();
 
     const jobQuery: Record<string, unknown> = { tenantId: String(tenant._id) };
@@ -41,14 +42,10 @@ export async function GET(request: Request) {
       jobQuery._id = jobIdFilter;
     }
 
-    const jobs = await JobModel.find(jobQuery).sort({
-      createdAt: -1,
-    });
+    const jobs = await JobModel.find(jobQuery).sort({ createdAt: -1 });
     const candidates = await CandidateModel.find({
       tenantId: String(tenant._id),
     }).sort({ createdAt: -1 });
-
-    const jobsById = new Map(jobs.map((job) => [String(job._id), job]));
 
     const pipelines = jobs.map((job, index) => {
       const grouped = emptyCandidatesByStage();
@@ -82,14 +79,82 @@ export async function GET(request: Request) {
     return NextResponse.json({
       tenant: serializeTenant(tenant),
       pipelines,
+      jobs: jobs.map((job) => serializeJob(job)),
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unexpected server error";
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { user, tenant } = await requireUserPermission("applications.manage");
+
+    const body = (await request.json()) as {
+      jobId?: string;
+      name?: string;
+      email?: string;
+      phone?: string;
+      status?: string;
+      notes?: string;
+    };
+
+    if (!body.jobId || !body.name?.trim() || !body.email?.trim()) {
+      return NextResponse.json(
+        { message: "Job, name, and email are required." },
+        { status: 400 },
+      );
+    }
+
+    if (body.status && !CANDIDATE_STATUS.includes(body.status as never)) {
+      return NextResponse.json(
+        { message: "Invalid pipeline status." },
+        { status: 400 },
+      );
+    }
+
+    await connectToDatabase();
+
+    const tenantId = String(tenant._id);
+    const job = await JobModel.findOne({ _id: body.jobId, tenantId });
+
+    if (!job) {
+      return NextResponse.json({ message: "Job not found." }, { status: 404 });
+    }
+
+    const email = body.email.trim().toLowerCase();
+    const existing = await CandidateModel.findOne({ jobId: body.jobId, email });
+
+    if (existing) {
+      return NextResponse.json(
+        { message: "A candidate with this email is already on this job." },
+        { status: 409 },
+      );
+    }
+
+    const candidate = await CandidateModel.create({
+      jobId: body.jobId,
+      tenantId,
+      name: body.name.trim(),
+      email,
+      phone: body.phone?.trim() ?? "",
+      resumeUrl: "",
+      status: (body.status ?? "applied") as CandidateStatus,
+      source: "manual",
+      addedBy: String(user._id),
+      notes: body.notes?.trim() ?? "",
+    });
 
     return NextResponse.json(
-      { message: "Failed to load applications.", error: message },
-      { status: 500 },
+      {
+        message: "Candidate added successfully.",
+        candidate: serializeCandidate(candidate),
+      },
+      { status: 201 },
     );
+  } catch (error) {
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
   }
 }

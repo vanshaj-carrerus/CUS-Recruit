@@ -2,32 +2,24 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-background">
+    <main className="noise-texture relative min-h-screen overflow-hidden bg-background">
       <div className="gradient-mesh pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 py-20 md:py-28">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-20 px-6 py-20 md:py-28">
         <header className="animate-fade-up mx-auto max-w-3xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            Future ATS Platform
-          </p>
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight text-foreground md:text-6xl">
+          <p className="page-eyebrow">Future ATS Platform</p>
+          <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-6xl">
             Hiring infrastructure built for teams that move fast.
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-foreground/60 md:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-foreground/55 md:text-lg">
             Create roles, share application links on LinkedIn, manage pipelines with
             clarity, and deliver a premium candidate experience — all from one platform.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/dashboard"
-              className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)] transition hover:-translate-y-px hover:shadow-[0_6px_20px_-4px_rgba(79,70,229,0.55)]"
-            >
-              Open Dashboard
+            <Link href="/login" className="btn-primary rounded-xl px-7 py-3.5 text-sm font-semibold text-white">
+              Sign in
             </Link>
-            <Link
-              href="/careers/demo-company"
-              className="rounded-lg border border-border bg-white px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
-            >
+            <Link href="/careers/demo-company" className="btn-secondary rounded-xl px-7 py-3.5 text-sm font-semibold">
               View Career Page
             </Link>
           </div>
@@ -53,21 +45,23 @@ export default function Home() {
           ].map((item) => (
             <article
               key={item.title}
-              className="surface-card rounded-xl border border-border p-6 transition hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)]"
+              className="surface-card group rounded-2xl p-7 transition duration-300 hover:shadow-[0_12px_40px_-16px_rgba(var(--primary-shadow),0.18)]"
             >
-              <div className="mb-4 h-1 w-8 rounded-full bg-primary" />
-              <h2 className="text-base font-semibold text-foreground">
+              <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                <div className="h-1.5 w-6 rounded-full bg-primary transition group-hover:w-8" />
+              </div>
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
                 {item.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-foreground/55">
+              <p className="mt-2.5 text-sm leading-relaxed text-foreground/55">
                 {item.description}
               </p>
             </article>
           ))}
         </section>
 
-        <footer className="border-t border-border pt-8 text-center text-sm text-foreground/50">
-          <Link href="/privacy" className="font-medium text-primary hover:underline">
+        <footer className="border-t border-border/60 pt-10 text-center text-sm text-foreground/45">
+          <Link href="/privacy" className="font-medium text-primary/80 transition hover:text-primary hover:underline">
             Privacy Policy
           </Link>
         </footer>

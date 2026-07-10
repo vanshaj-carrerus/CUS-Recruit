@@ -1,5 +1,8 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
+export const TENANT_STATUSES = ["active", "deactivated"] as const;
+export type TenantStatus = (typeof TENANT_STATUSES)[number];
+
 const tenantSchema = new Schema(
   {
     name: {
@@ -13,6 +16,15 @@ const tenantSchema = new Schema(
       unique: true,
       trim: true,
       lowercase: true,
+    },
+    status: {
+      type: String,
+      enum: TENANT_STATUSES,
+      default: "active",
+    },
+    deactivatedAt: {
+      type: Date,
+      default: null,
     },
   },
   {
