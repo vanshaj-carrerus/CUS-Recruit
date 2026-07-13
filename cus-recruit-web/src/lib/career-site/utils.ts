@@ -1,6 +1,19 @@
 import type { CSSProperties } from "react";
 
-import type { BlockStyles, BlockType, CareerSiteBlock, CareerSitePage, CareerSiteTheme } from "@/lib/career-site/types";
+import type {
+  BlockStyles,
+  BlockType,
+  CareerSiteBlock,
+  CareerSitePage,
+  CareerSiteTheme,
+  ViewportContentKey,
+  ViewportMode,
+} from "@/lib/career-site/types";
+import {
+  JOB_TEMPLATE_SLUG,
+  VIEWPORT_BREAKPOINTS,
+  VIEWPORT_CONTENT_KEYS,
+} from "@/lib/career-site/types";
 
 export function createId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -19,6 +32,12 @@ export function defaultTheme(): CareerSiteTheme {
     bodyFont: "sans",
     logoUrl: "",
     logoAlt: "Company logo",
+    showHeader: true,
+    showNav: true,
+    headerSticky: true,
+    showFooter: true,
+    footerText: "Join our team and help build the future.",
+    footerShowPrivacy: true,
   };
 }
 
@@ -27,7 +46,7 @@ const BLOCK_DEFAULTS: Record<
   { content: Record<string, unknown>; styles: BlockStyles }
 > = {
   section: {
-    content: { fullWidth: false },
+    content: { fullWidth: true },
     styles: {
       paddingTop: "48px",
       paddingBottom: "48px",
@@ -46,6 +65,21 @@ const BLOCK_DEFAULTS: Record<
       ctaHref: "#jobs",
       showCta: true,
       overlayOpacity: 0.35,
+      headingStyles: {
+        fontSize: "4xl",
+        fontWeight: "bold",
+        textColor: "#ffffff",
+      },
+      subheadingStyles: {
+        fontSize: "lg",
+        fontWeight: "normal",
+        textColor: "#ffffff",
+      },
+      buttonStyles: {
+        fontSize: "sm",
+        fontWeight: "semibold",
+        textColor: "#ffffff",
+      },
     },
     styles: {
       minHeight: "520px",
@@ -180,6 +214,78 @@ const BLOCK_DEFAULTS: Record<
       marginBottom: "16px",
     },
   },
+  "job-hero": {
+    content: {
+      ctaLabel: "Apply",
+      ctaHref: "#apply",
+      showCta: true,
+      showScrollHint: true,
+    },
+    styles: {
+      minHeight: "70vh",
+      textAlign: "center",
+      textColor: "#ffffff",
+      backgroundColor: "#2a2a2a",
+      backgroundImage: "",
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+      paddingTop: "120px",
+      paddingBottom: "96px",
+      paddingLeft: "24px",
+      paddingRight: "24px",
+    },
+  },
+  "job-description": {
+    content: {
+      heading: "Job Description",
+    },
+    styles: {
+      marginTop: "0",
+      marginBottom: "24px",
+    },
+  },
+  "job-meta": {
+    content: {
+      showLocation: true,
+      showEmploymentType: true,
+      showTeam: true,
+      showWorkType: true,
+      showCompensation: false,
+    },
+    styles: {
+      marginTop: "32px",
+      marginBottom: "0",
+      paddingTop: "24px",
+      paddingBottom: "24px",
+      paddingLeft: "24px",
+      paddingRight: "24px",
+      backgroundColor: "#f3f4f6",
+      borderRadius: "0",
+    },
+  },
+  "job-requirements": {
+    content: {
+      heading: "Requirements",
+    },
+    styles: {
+      marginTop: "32px",
+      marginBottom: "0",
+    },
+  },
+  "job-apply": {
+    content: {
+      heading: "Apply for this role",
+      subheading: "Complete your profile and upload your resume.",
+      anchorId: "apply",
+    },
+    styles: {
+      marginTop: "0",
+      marginBottom: "0",
+      paddingTop: "48px",
+      paddingBottom: "64px",
+      maxWidth: "640px",
+    },
+  },
 };
 
 function cloneBlockTree(block: CareerSiteBlock): CareerSiteBlock {
@@ -188,6 +294,26 @@ function cloneBlockTree(block: CareerSiteBlock): CareerSiteBlock {
     id: createId(),
     content: { ...block.content },
     styles: { ...block.styles },
+    stylesByViewport: block.stylesByViewport
+      ? {
+          tablet: block.stylesByViewport.tablet
+            ? { ...block.stylesByViewport.tablet }
+            : undefined,
+          mobile: block.stylesByViewport.mobile
+            ? { ...block.stylesByViewport.mobile }
+            : undefined,
+        }
+      : undefined,
+    contentByViewport: block.contentByViewport
+      ? {
+          tablet: block.contentByViewport.tablet
+            ? { ...block.contentByViewport.tablet }
+            : undefined,
+          mobile: block.contentByViewport.mobile
+            ? { ...block.contentByViewport.mobile }
+            : undefined,
+        }
+      : undefined,
     children: block.children?.map(cloneBlockTree),
   };
 }
@@ -324,8 +450,311 @@ function defaultPlaceholderBlocks(title: string): CareerSiteBlock[] {
   ];
 }
 
+export function defaultJobPageBlocks(): CareerSiteBlock[] {
+  return [
+    createBlock("job-hero"),
+    createBlock("section", {
+      children: [
+        createBlock("job-description"),
+        createBlock("job-requirements"),
+        createBlock("job-meta"),
+      ],
+      styles: {
+        paddingTop: "64px",
+        paddingBottom: "64px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        maxWidth: "720px",
+        backgroundColor: "#ffffff",
+      },
+    }),
+    createBlock("section", {
+      children: [
+        createBlock("heading", {
+          content: { text: "Hiring Team", level: "h2" },
+          styles: {
+            textAlign: "center",
+            fontSize: "2xl",
+            fontWeight: "semibold",
+            marginBottom: "32px",
+          },
+        }),
+        createBlock("columns", {
+          content: { columnCount: 2 },
+          children: [
+            createBlock("card", {
+              content: {
+                title: "Alex Morgan",
+                body: "Hiring Manager",
+              },
+              styles: {
+                textAlign: "center",
+                backgroundColor: "transparent",
+                borderWidth: "0",
+                paddingTop: "8px",
+                paddingBottom: "8px",
+              },
+            }),
+            createBlock("card", {
+              content: {
+                title: "Jordan Lee",
+                body: "Talent Partner",
+              },
+              styles: {
+                textAlign: "center",
+                backgroundColor: "transparent",
+                borderWidth: "0",
+                paddingTop: "8px",
+                paddingBottom: "8px",
+              },
+            }),
+          ],
+          styles: { gap: "32px", maxWidth: "480px" },
+        }),
+      ],
+      styles: {
+        paddingTop: "64px",
+        paddingBottom: "64px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        backgroundColor: "#f5f5f5",
+        textAlign: "center",
+      },
+    }),
+    createBlock("section", {
+      content: { fullWidth: true },
+      children: [
+        createBlock("columns", {
+          content: { columnCount: 2 },
+          children: [
+            createBlock("card", {
+              content: {
+                title: "Location",
+                body: "Add your office address or remote-work details here. Candidates see this on every job page.",
+              },
+              styles: {
+                paddingTop: "48px",
+                paddingBottom: "48px",
+                paddingLeft: "40px",
+                paddingRight: "40px",
+                backgroundColor: "#111111",
+                textColor: "#ffffff",
+                borderWidth: "0",
+                borderRadius: "0",
+                marginTop: "0",
+                marginBottom: "0",
+                minHeight: "240px",
+              },
+            }),
+            createBlock("card", {
+              content: {
+                title: "",
+                body: "Map or office photo placeholder — upload an image in the builder to replace this.",
+              },
+              styles: {
+                paddingTop: "48px",
+                paddingBottom: "48px",
+                paddingLeft: "24px",
+                paddingRight: "24px",
+                backgroundColor: "#e5e5e5",
+                textColor: "#737373",
+                textAlign: "center",
+                borderWidth: "0",
+                borderRadius: "0",
+                marginTop: "0",
+                marginBottom: "0",
+                minHeight: "240px",
+              },
+            }),
+          ],
+          styles: {
+            gap: "0",
+            marginTop: "0",
+            marginBottom: "0",
+            width: "100%",
+            maxWidth: "100%",
+          },
+        }),
+      ],
+      styles: {
+        paddingTop: "0",
+        paddingBottom: "0",
+        paddingLeft: "0",
+        paddingRight: "0",
+        maxWidth: "100%",
+        width: "100%",
+        backgroundColor: "transparent",
+      },
+    }),
+    createBlock("section", {
+      children: [
+        createBlock("heading", {
+          content: { text: "Our Perks & Benefits", level: "h2" },
+          styles: {
+            textAlign: "center",
+            fontSize: "2xl",
+            fontWeight: "semibold",
+            marginBottom: "24px",
+          },
+        }),
+        createBlock("paragraph", {
+          content: {
+            text: "• Competitive compensation and equity\n• Flexible working hours and remote options\n• Health insurance and wellness stipend\n• Learning budget and career growth support\n• Generous paid time off",
+          },
+          styles: {
+            textAlign: "center",
+            lineHeight: "2",
+            maxWidth: "520px",
+            textColor: "#404040",
+          },
+        }),
+      ],
+      styles: {
+        paddingTop: "72px",
+        paddingBottom: "72px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        backgroundColor: "#ffffff",
+        textAlign: "center",
+      },
+    }),
+    createBlock("section", {
+      children: [
+        createBlock("heading", {
+          content: { text: "Workplace, Culture & Diversity", level: "h2" },
+          styles: {
+            textAlign: "center",
+            fontSize: "2xl",
+            fontWeight: "semibold",
+            textColor: "#ffffff",
+            marginBottom: "20px",
+          },
+        }),
+        createBlock("paragraph", {
+          content: {
+            text: "We believe great work happens when people feel they belong. Edit this section to share your values, inclusion commitments, and what makes your culture unique.",
+          },
+          styles: {
+            textAlign: "center",
+            textColor: "#d4d4d4",
+            lineHeight: "1.8",
+            maxWidth: "640px",
+          },
+        }),
+      ],
+      styles: {
+        paddingTop: "80px",
+        paddingBottom: "80px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        backgroundColor: "#111111",
+        textAlign: "center",
+      },
+    }),
+    createBlock("section", {
+      children: [createBlock("job-apply")],
+      styles: {
+        paddingTop: "48px",
+        paddingBottom: "80px",
+        paddingLeft: "24px",
+        paddingRight: "24px",
+        maxWidth: "720px",
+        backgroundColor: "#ffffff",
+      },
+    }),
+  ];
+}
+
+export function createDefaultJobPage(order = 0): CareerSitePage {
+  return {
+    id: "job-template",
+    slug: JOB_TEMPLATE_SLUG,
+    title: "Job page",
+    icon: "briefcase",
+    pageType: "job",
+    visible: false,
+    order,
+    blocks: defaultJobPageBlocks(),
+  };
+}
+
+function repairBlockLayout(block: CareerSiteBlock): CareerSiteBlock {
+  const styles = { ...(block.styles ?? {}) };
+  if (styles.maxWidth === "none") {
+    styles.maxWidth = "100%";
+  }
+  if (styles.width === "none") {
+    styles.width = "100%";
+  }
+
+  return {
+    ...block,
+    styles,
+    children: block.children?.map(repairBlockLayout),
+  };
+}
+
+/** Ensures every snapshot has exactly one protected job template page. */
+export function ensureJobTemplateInPages(
+  pages: CareerSitePage[],
+  preferTemplate?: CareerSitePage | null,
+): CareerSitePage[] {
+  const withRepairedLayouts = pages.map((page) => ({
+    ...page,
+    blocks: (page.blocks ?? []).map(repairBlockLayout),
+  }));
+
+  const existing = withRepairedLayouts.find(
+    (page) => page.pageType === "job" || page.slug === JOB_TEMPLATE_SLUG,
+  );
+  if (existing) {
+    return withRepairedLayouts.map((page) =>
+      page.id === existing.id
+        ? {
+            ...page,
+            pageType: "job" as const,
+            slug: JOB_TEMPLATE_SLUG,
+            visible: false,
+            title: page.title || "Job page",
+          }
+        : page,
+    );
+  }
+
+  const nextOrder =
+    withRepairedLayouts.reduce((max, page) => Math.max(max, page.order), -1) + 1;
+  const templateSource =
+    preferTemplate &&
+    (preferTemplate.pageType === "job" || preferTemplate.slug === JOB_TEMPLATE_SLUG)
+      ? preferTemplate
+      : createDefaultJobPage(nextOrder);
+
+  return [
+    ...withRepairedLayouts,
+    {
+      ...templateSource,
+      id: templateSource.id || "job-template",
+      slug: JOB_TEMPLATE_SLUG,
+      title: templateSource.title || "Job page",
+      icon: templateSource.icon || "briefcase",
+      pageType: "job",
+      visible: false,
+      order: nextOrder,
+      blocks: (templateSource.blocks ?? defaultJobPageBlocks()).map(repairBlockLayout),
+    },
+  ];
+}
+
+export function getJobTemplatePage(pages: CareerSitePage[]): CareerSitePage | null {
+  return (
+    pages.find((page) => page.pageType === "job") ??
+    pages.find((page) => page.slug === JOB_TEMPLATE_SLUG) ??
+    null
+  );
+}
+
 export function createDefaultPages(): CareerSitePage[] {
-  const pages: Array<Omit<CareerSitePage, "id" | "order">> = [
+  const pages: Array<Omit<CareerSitePage, "id" | "order"> & { id?: string }> = [
     {
       slug: "home",
       title: "Home",
@@ -341,6 +770,15 @@ export function createDefaultPages(): CareerSitePage[] {
       pageType: "jobs",
       visible: true,
       blocks: defaultJobsBlocks(),
+    },
+    {
+      id: "job-template",
+      slug: JOB_TEMPLATE_SLUG,
+      title: "Job page",
+      icon: "briefcase",
+      pageType: "job",
+      visible: false,
+      blocks: defaultJobPageBlocks(),
     },
     {
       slug: "divisions",
@@ -394,7 +832,7 @@ export function createDefaultPages(): CareerSitePage[] {
 
   return pages.map((page, index) => ({
     ...page,
-    id: createId(),
+    id: page.id ?? createId(),
     order: index,
   }));
 }
@@ -434,6 +872,7 @@ export function stylesToCss(styles: BlockStyles): CSSProperties {
     fontStyle: styles.fontStyle,
     textAlign: styles.textAlign,
     color: styles.textColor,
+    textShadow: styles.textShadow,
     lineHeight: styles.lineHeight,
     letterSpacing: styles.letterSpacing,
     textTransform: styles.textTransform,
@@ -443,7 +882,8 @@ export function stylesToCss(styles: BlockStyles): CSSProperties {
     paddingRight: styles.paddingRight,
     marginTop: styles.marginTop,
     marginBottom: styles.marginBottom,
-    maxWidth: styles.maxWidth,
+    maxWidth:
+      styles.maxWidth === "none" ? "100%" : styles.maxWidth,
     width: styles.width,
     backgroundColor: styles.backgroundColor,
     backgroundImage: styles.backgroundImage
@@ -451,6 +891,8 @@ export function stylesToCss(styles: BlockStyles): CSSProperties {
       : undefined,
     backgroundSize: styles.backgroundSize,
     backgroundPosition: styles.backgroundPosition,
+    backgroundAttachment: styles.backgroundAttachment,
+    backgroundRepeat: styles.backgroundRepeat,
     borderRadius: styles.borderRadius,
     borderWidth: styles.borderWidth,
     borderColor: styles.borderColor,
@@ -458,6 +900,347 @@ export function stylesToCss(styles: BlockStyles): CSSProperties {
     minHeight: styles.minHeight,
     gap: styles.gap,
   };
+}
+
+/**
+ * When a text block has a constrained width, map textAlign to horizontal
+ * margins so the block itself sits left / center / right.
+ */
+export function textBlockAlignMargins(
+  style: Pick<CSSProperties, "textAlign" | "width" | "maxWidth">,
+): Pick<CSSProperties, "marginLeft" | "marginRight"> {
+  const hasWidth =
+    (typeof style.width === "string" &&
+      style.width !== "" &&
+      style.width !== "100%" &&
+      style.width !== "auto") ||
+    (typeof style.maxWidth === "string" &&
+      style.maxWidth !== "" &&
+      style.maxWidth !== "100%" &&
+      style.maxWidth !== "none");
+
+  if (!hasWidth) return {};
+
+  if (style.textAlign === "center") {
+    return { marginLeft: "auto", marginRight: "auto" };
+  }
+  if (style.textAlign === "right") {
+    return { marginLeft: "auto", marginRight: 0 };
+  }
+  if (style.textAlign === "left") {
+    return { marginLeft: 0, marginRight: "auto" };
+  }
+  return {};
+}
+
+/**
+ * Resolve effective styles for a viewport.
+ * Desktop base cascades down; tablet overrides apply on tablet+mobile;
+ * mobile overrides win on mobile.
+ */
+export function resolveBlockStyles(
+  block: Pick<CareerSiteBlock, "styles" | "stylesByViewport">,
+  viewport: ViewportMode = "desktop",
+): BlockStyles {
+  const base = { ...(block.styles ?? {}) };
+  if (viewport === "desktop") return base;
+
+  const withTablet = {
+    ...base,
+    ...(block.stylesByViewport?.tablet ?? {}),
+  };
+  if (viewport === "tablet") return withTablet;
+
+  return {
+    ...withTablet,
+    ...(block.stylesByViewport?.mobile ?? {}),
+  };
+}
+
+/** Write a style key into the layer for the active viewport. */
+export function applyStyleAtViewport(
+  block: CareerSiteBlock,
+  viewport: ViewportMode,
+  key: keyof BlockStyles,
+  value: string,
+): Pick<CareerSiteBlock, "styles" | "stylesByViewport"> {
+  if (viewport === "desktop") {
+    return {
+      styles: { ...(block.styles ?? {}), [key]: value },
+      stylesByViewport: block.stylesByViewport,
+    };
+  }
+
+  const layer = viewport;
+  return {
+    styles: block.styles,
+    stylesByViewport: {
+      ...(block.stylesByViewport ?? {}),
+      [layer]: {
+        ...(block.stylesByViewport?.[layer] ?? {}),
+        [key]: value,
+      },
+    },
+  };
+}
+
+/**
+ * Resolve effective content for a viewport (desktop base + tablet + mobile).
+ */
+export function resolveBlockContent(
+  block: Pick<CareerSiteBlock, "content" | "contentByViewport">,
+  viewport: ViewportMode = "desktop",
+): Record<string, unknown> {
+  const base = { ...(block.content ?? {}) };
+  if (viewport === "desktop") return base;
+
+  const withTablet = {
+    ...base,
+    ...(block.contentByViewport?.tablet ?? {}),
+  };
+  if (viewport === "tablet") return withTablet;
+
+  return {
+    ...withTablet,
+    ...(block.contentByViewport?.mobile ?? {}),
+  };
+}
+
+export function isViewportContentKey(key: string): key is ViewportContentKey {
+  return (VIEWPORT_CONTENT_KEYS as readonly string[]).includes(key);
+}
+
+function readStyleRecord(source: Record<string, unknown>, key: string): BlockStyles {
+  const value = source[key];
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return { ...(value as BlockStyles) };
+  }
+  return {};
+}
+
+export type HeroTypographyPart =
+  | "headingStyles"
+  | "subheadingStyles"
+  | "buttonStyles";
+
+export function resolveHeroTypography(
+  block: Pick<CareerSiteBlock, "content" | "contentByViewport">,
+  part: HeroTypographyPart,
+  viewport: ViewportMode = "desktop",
+): BlockStyles {
+  const base = readStyleRecord(block.content ?? {}, part);
+  if (viewport === "desktop") return base;
+
+  const tablet = readStyleRecord(block.contentByViewport?.tablet ?? {}, part);
+  if (viewport === "tablet") return { ...base, ...tablet };
+
+  const mobile = readStyleRecord(block.contentByViewport?.mobile ?? {}, part);
+  return { ...base, ...tablet, ...mobile };
+}
+
+export function applyHeroTypographyStyle(
+  block: CareerSiteBlock,
+  viewport: ViewportMode,
+  part: HeroTypographyPart,
+  key: keyof BlockStyles,
+  value: string,
+): Pick<CareerSiteBlock, "content" | "contentByViewport"> {
+  if (viewport === "desktop") {
+    const nextPart = {
+      ...readStyleRecord(block.content ?? {}, part),
+      [key]: value,
+    };
+    return {
+      content: { ...(block.content ?? {}), [part]: nextPart },
+      contentByViewport: block.contentByViewport,
+    };
+  }
+
+  const layer = block.contentByViewport?.[viewport] ?? {};
+  const nextPart = {
+    ...readStyleRecord(layer, part),
+    [key]: value,
+  };
+
+  return {
+    content: block.content,
+    contentByViewport: {
+      ...(block.contentByViewport ?? {}),
+      [viewport]: {
+        ...layer,
+        [part]: nextPart,
+      },
+    },
+  };
+}
+
+/** Write a layout content key into the layer for the active viewport. */
+export function applyContentAtViewport(
+  block: CareerSiteBlock,
+  viewport: ViewportMode,
+  key: string,
+  value: unknown,
+): Pick<CareerSiteBlock, "content" | "contentByViewport"> {
+  if (viewport === "desktop" || !isViewportContentKey(key)) {
+    return {
+      content: { ...(block.content ?? {}), [key]: value },
+      contentByViewport: block.contentByViewport,
+    };
+  }
+
+  return {
+    content: block.content,
+    contentByViewport: {
+      ...(block.contentByViewport ?? {}),
+      [viewport]: {
+        ...(block.contentByViewport?.[viewport] ?? {}),
+        [key]: value,
+      },
+    },
+  };
+}
+
+function cssPropertiesToDeclarations(
+  css: CSSProperties,
+  important = false,
+): string {
+  return Object.entries(css)
+    .filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => {
+      const prop = key.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`);
+      return `${prop}:${String(value)}${important ? " !important" : ""}`;
+    })
+    .join(";");
+}
+
+/** Stable CSS class for a block's responsive style rules. */
+export function blockStyleClassName(blockId: string): string {
+  const safe = blockId.replace(/[^a-zA-Z0-9_-]/g, "");
+  return `cs-block-${safe || "x"}`;
+}
+
+function columnsCss(count: number): string {
+  return `grid-template-columns:repeat(${count},minmax(0,1fr))`;
+}
+
+/**
+ * Desktop-first responsive CSS for style + layout (column count) overrides.
+ * Override layers use !important so they win over desktop inline styles.
+ */
+export function buildResponsiveBlockCss(
+  block: Pick<
+    CareerSiteBlock,
+    "id" | "styles" | "stylesByViewport" | "content" | "contentByViewport"
+  > | Pick<CareerSiteBlock, "id" | "styles" | "stylesByViewport">,
+): string {
+  const selector = `.${blockStyleClassName(block.id)}`;
+  const parts: string[] = [];
+
+  const tabletStyles = block.stylesByViewport?.tablet;
+  if (tabletStyles && Object.keys(tabletStyles).length > 0) {
+    const tabletCss = cssPropertiesToDeclarations(
+      stylesToCss(tabletStyles as BlockStyles),
+      true,
+    );
+    if (tabletCss) {
+      parts.push(
+        `@media (max-width: ${VIEWPORT_BREAKPOINTS.tablet}px){${selector}{${tabletCss}}}`,
+      );
+    }
+  }
+
+  const mobileStyles = block.stylesByViewport?.mobile;
+  if (mobileStyles && Object.keys(mobileStyles).length > 0) {
+    const mobileCss = cssPropertiesToDeclarations(
+      stylesToCss(mobileStyles as BlockStyles),
+      true,
+    );
+    if (mobileCss) {
+      parts.push(
+        `@media (max-width: ${VIEWPORT_BREAKPOINTS.mobile}px){${selector}{${mobileCss}}}`,
+      );
+    }
+  }
+
+  const contentByViewport =
+    "contentByViewport" in block ? block.contentByViewport : undefined;
+
+  const tabletColumns = contentByViewport?.tablet?.columnCount;
+  if (tabletColumns != null && Number(tabletColumns) > 0) {
+    parts.push(
+      `@media (max-width: ${VIEWPORT_BREAKPOINTS.tablet}px){${selector}{${columnsCss(Number(tabletColumns))} !important}}`,
+    );
+  }
+
+  const mobileColumns = contentByViewport?.mobile?.columnCount;
+  if (mobileColumns != null && Number(mobileColumns) > 0) {
+    parts.push(
+      `@media (max-width: ${VIEWPORT_BREAKPOINTS.mobile}px){${selector}{${columnsCss(Number(mobileColumns))} !important}}`,
+    );
+  }
+
+  const heroPartSelectors: Record<HeroTypographyPart, string> = {
+    headingStyles: `${selector} .career-hero-heading`,
+    subheadingStyles: `${selector} .career-hero-subheading`,
+    buttonStyles: `${selector} .career-hero-button`,
+  };
+
+  for (const part of Object.keys(heroPartSelectors) as HeroTypographyPart[]) {
+    const tabletPart = contentByViewport?.tablet?.[part];
+    if (tabletPart && typeof tabletPart === "object" && !Array.isArray(tabletPart)) {
+      const tabletCss = cssPropertiesToDeclarations(
+        stylesToCss(tabletPart as BlockStyles),
+        true,
+      );
+      if (tabletCss) {
+        parts.push(
+          `@media (max-width: ${VIEWPORT_BREAKPOINTS.tablet}px){${heroPartSelectors[part]}{${tabletCss}}}`,
+        );
+      }
+    }
+
+    const mobilePart = contentByViewport?.mobile?.[part];
+    if (mobilePart && typeof mobilePart === "object" && !Array.isArray(mobilePart)) {
+      const mobileCss = cssPropertiesToDeclarations(
+        stylesToCss(mobilePart as BlockStyles),
+        true,
+      );
+      if (mobileCss) {
+        parts.push(
+          `@media (max-width: ${VIEWPORT_BREAKPOINTS.mobile}px){${heroPartSelectors[part]}{${mobileCss}}}`,
+        );
+      }
+    }
+  }
+
+  return parts.join("");
+}
+
+export function collectResponsiveBlocksCss(blocks: CareerSiteBlock[]): string {
+  return blocks
+    .map((block) => {
+      const self = buildResponsiveBlockCss(block);
+      const nested = block.children?.length
+        ? collectResponsiveBlocksCss(block.children)
+        : "";
+      return `${self}${nested}`;
+    })
+    .join("");
+}
+
+export function hasViewportStyleOverrides(
+  block: Pick<CareerSiteBlock, "stylesByViewport" | "contentByViewport">,
+): boolean {
+  const tablet = block.stylesByViewport?.tablet;
+  const mobile = block.stylesByViewport?.mobile;
+  const tabletContent = block.contentByViewport?.tablet;
+  const mobileContent = block.contentByViewport?.mobile;
+  return Boolean(
+    (tablet && Object.keys(tablet).length > 0) ||
+      (mobile && Object.keys(mobile).length > 0) ||
+      (tabletContent && Object.keys(tabletContent).length > 0) ||
+      (mobileContent && Object.keys(mobileContent).length > 0),
+  );
 }
 
 export const CONTAINER_BLOCK_TYPES = ["section", "columns"] as const satisfies readonly BlockType[];
@@ -522,6 +1305,16 @@ export function getBlockLabel(block: CareerSiteBlock): string {
       return String(content.alt ?? "Image").slice(0, 48);
     case "jobs-list":
       return String(content.heading ?? "Jobs list").slice(0, 48);
+    case "job-hero":
+      return "Job hero";
+    case "job-description":
+      return String(content.heading ?? "Job description").slice(0, 48);
+    case "job-meta":
+      return "Job details";
+    case "job-requirements":
+      return String(content.heading ?? "Requirements").slice(0, 48);
+    case "job-apply":
+      return String(content.heading ?? "Apply form").slice(0, 48);
     default:
       return block.type
         .split("-")

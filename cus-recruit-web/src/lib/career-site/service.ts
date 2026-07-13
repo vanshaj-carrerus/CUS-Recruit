@@ -1,10 +1,13 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeCareerSite } from "@/lib/career-site/serialize";
 import type { CareerSitePage, CareerSiteSnapshot } from "@/lib/career-site/types";
+import { JOB_TEMPLATE_SLUG } from "@/lib/career-site/types";
 import {
   createDefaultPages,
   createId,
   defaultTheme,
+  ensureJobTemplateInPages,
+  getJobTemplatePage,
 } from "@/lib/career-site/utils";
 import { CareerSiteModel } from "@/models/careerSite";
 
@@ -24,6 +27,40 @@ export async function getOrCreateCareerSite(tenantId: string) {
       },
       published: null,
     });
+  } else {
+    const draftPlain = JSON.parse(
+      JSON.stringify(site.draft?.pages ?? []),
+    ) as CareerSitePage[];
+    const draftPages = ensureJobTemplateInPages(draftPlain);
+    const draftJob = getJobTemplatePage(draftPages);
+    const draftNeedsSave = JSON.stringify(draftPlain) !== JSON.stringify(draftPages);
+
+    let publishedNeedsSave = false;
+    let publishedPages: CareerSitePage[] | null = null;
+    if (site.published?.pages) {
+      const publishedPlain = JSON.parse(
+        JSON.stringify(site.published.pages),
+      ) as CareerSitePage[];
+      publishedPages = ensureJobTemplateInPages(publishedPlain, draftJob);
+      publishedNeedsSave =
+        JSON.stringify(publishedPlain) !== JSON.stringify(publishedPages);
+    }
+
+    if (draftNeedsSave || publishedNeedsSave) {
+      site.set("draft", {
+        pages: draftPages,
+        theme: site.draft.theme,
+        updatedAt: site.draft.updatedAt ?? new Date(),
+      });
+      if (publishedPages && site.published) {
+        site.set("published", {
+          pages: publishedPages,
+          theme: site.published.theme,
+          updatedAt: site.published.updatedAt ?? new Date(),
+        });
+      }
+      await site.save();
+    }
   }
 
   return serializeCareerSite(site);
@@ -44,13 +81,19 @@ export function getPageFromSnapshot(
   snapshot: CareerSiteSnapshot,
   pageSlug: string,
 ): CareerSitePage | null {
+  if (pageSlug === JOB_TEMPLATE_SLUG) {
+    return null;
+  }
+
   return (
     snapshot.pages.find(
-      (page) => page.slug === pageSlug && page.visible !== false,
+      (page) =>
+        page.slug === pageSlug &&
+        page.visible !== false &&
+        page.pageType !== "job",
     ) ?? null
   );
 }
-
 export function slugifyPageTitle(title: string) {
   return title
     .trim()

@@ -109,7 +109,11 @@ export async function PUT(request: Request) {
         return NextResponse.json({ message: "Page not found." }, { status: 404 });
       }
 
-      if (target.pageType === "home" || target.pageType === "jobs") {
+      if (
+        target.pageType === "home" ||
+        target.pageType === "jobs" ||
+        target.pageType === "job"
+      ) {
         return NextResponse.json(
           { message: "System pages cannot be deleted." },
           { status: 400 },

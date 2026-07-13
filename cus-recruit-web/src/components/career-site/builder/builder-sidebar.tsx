@@ -21,6 +21,7 @@ const PAGE_ICONS: Record<string, string> = {
 const PAGE_TYPE_LABELS: Record<string, string> = {
   home: "Home",
   jobs: "Jobs",
+  job: "Job template",
   custom: "Page",
   system: "System",
 };
@@ -101,6 +102,7 @@ export function BuilderSidebar({
               const active = page.id === activePageId;
               const canDelete = page.pageType === "custom";
               const blockCount = countBlocksInTree(page.blocks);
+              const isJobTemplate = page.pageType === "job";
 
               return (
                 <div
@@ -127,7 +129,11 @@ export function BuilderSidebar({
                       <span className="block truncate text-sm font-medium">{page.title}</span>
                       <span className={`text-[10px] ${active ? "text-white/70" : "text-white/35"}`}>
                         {PAGE_TYPE_LABELS[page.pageType] ?? "Page"}
-                        {blockCount > 0 && ` · ${blockCount} blocks`}
+                        {isJobTemplate
+                          ? " · all roles"
+                          : blockCount > 0
+                            ? ` · ${blockCount} blocks`
+                            : ""}
                       </span>
                     </span>
                   </button>

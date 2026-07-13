@@ -90,9 +90,23 @@ export function serializeCandidate(candidate: {
   jobId: string;
   tenantId: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
   phone: string;
+  phoneCountryCode?: string;
+  linkedinUrl?: string;
+  coverLetter?: string;
   resumeUrl: string;
+  additionalFileUrls?: string[];
+  videoUrl?: string;
+  yearsExperience?: number | null;
+  expectedSalary?: number | null;
+  salaryCurrency?: string;
+  education?: string;
+  workAuthorized?: boolean | null;
+  preferredLocations?: string[];
+  screeningAnswers?: Record<string, unknown>;
   status: PipelineStage;
   source?: string;
   notes?: string;
@@ -103,11 +117,27 @@ export function serializeCandidate(candidate: {
     jobId: candidate.jobId,
     tenantId: candidate.tenantId,
     name: candidate.name,
+    firstName: candidate.firstName ?? "",
+    lastName: candidate.lastName ?? "",
     email: candidate.email,
     phone: candidate.phone,
+    phoneCountryCode: candidate.phoneCountryCode ?? "",
+    linkedinUrl: candidate.linkedinUrl ?? "",
+    coverLetter: candidate.coverLetter ?? "",
     resumeUrl: candidate.resumeUrl,
+    additionalFileUrls: candidate.additionalFileUrls ?? [],
+    videoUrl: candidate.videoUrl ?? "",
+    yearsExperience: candidate.yearsExperience ?? null,
+    expectedSalary: candidate.expectedSalary ?? null,
+    salaryCurrency: candidate.salaryCurrency ?? "",
+    education: candidate.education ?? "",
+    workAuthorized: candidate.workAuthorized ?? null,
+    preferredLocations: candidate.preferredLocations ?? [],
+    screeningAnswers: candidate.screeningAnswers ?? {},
     status: candidate.status,
-    source: (candidate.source === "manual" ? "manual" : "application") as "application" | "manual",
+    source: (candidate.source === "manual" ? "manual" : "application") as
+      | "application"
+      | "manual",
     notes: candidate.notes ?? "",
     createdAt: candidate.createdAt,
   };

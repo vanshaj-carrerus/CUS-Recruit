@@ -115,7 +115,7 @@ export function InviteCompanyModal({
                 /careers/
               </span>
               <input
-                className="w-full bg-white px-3 py-2.5 text-sm text-foreground outline-none"
+                className="w-full px-3 py-2.5 text-sm text-foreground outline-none"
                 value={form.slug}
                 onChange={(e) => {
                   setSlugTouched(true);

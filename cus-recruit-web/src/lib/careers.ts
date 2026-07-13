@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 
 import { connectToDatabase } from "@/lib/mongodb";
+import { parseCareerJobParam } from "@/lib/career-site/job-path";
 import { serializeJob, serializeTenant } from "@/lib/serialize";
 import { getTenantBySlug } from "@/lib/tenant";
 import { JobModel } from "@/models/job";
 
-export async function getPublishedCareerJob(tenantSlug: string, jobSlug: string) {
+export async function getPublishedCareerJob(tenantSlug: string, jobParam: string) {
   await connectToDatabase();
 
   const tenant = await getTenantBySlug(tenantSlug);
@@ -13,11 +14,26 @@ export async function getPublishedCareerJob(tenantSlug: string, jobSlug: string)
     return null;
   }
 
-  const job = await JobModel.findOne({
-    tenantId: String(tenant._id),
-    slug: jobSlug.toLowerCase(),
-    status: "published",
-  });
+  const { id, slug } = parseCareerJobParam(jobParam);
+  const tenantId = String(tenant._id);
+
+  let job = null;
+
+  if (id && /^[a-f0-9]{24}$/i.test(id)) {
+    job = await JobModel.findOne({
+      _id: id,
+      tenantId,
+      status: "published",
+    });
+  }
+
+  if (!job) {
+    job = await JobModel.findOne({
+      tenantId,
+      slug,
+      status: "published",
+    });
+  }
 
   if (!job) {
     return null;
@@ -68,4 +84,34 @@ export function getCareerJobTags(job: {
   }
 
   return [...tags, ...job.requirementTags];
+}
+
+export function toCareerJobContext(job: {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  salaryRange: string;
+  location: string;
+  team: string;
+  workType: string;
+  employmentType: string;
+  recruiter: string;
+  requirementTags: string[];
+  settings?: import("@/lib/job-settings").JobSettings;
+}) {
+  return {
+    id: job.id,
+    slug: job.slug,
+    title: job.title,
+    description: job.description,
+    salaryRange: job.salaryRange,
+    location: job.location,
+    team: job.team,
+    workType: job.workType,
+    employmentType: job.employmentType,
+    recruiter: job.recruiter,
+    requirementTags: job.requirementTags,
+    settings: job.settings,
+  };
 }

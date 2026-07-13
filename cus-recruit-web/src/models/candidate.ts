@@ -30,6 +30,16 @@ const candidateSchema = new Schema(
       required: true,
       trim: true,
     },
+    firstName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    lastName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     email: {
       type: String,
       required: true,
@@ -41,10 +51,64 @@ const candidateSchema = new Schema(
       default: "",
       trim: true,
     },
+    phoneCountryCode: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    linkedinUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    coverLetter: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     resumeUrl: {
       type: String,
       default: "",
       trim: true,
+    },
+    additionalFileUrls: {
+      type: [String],
+      default: [],
+    },
+    videoUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    yearsExperience: {
+      type: Number,
+      default: null,
+    },
+    expectedSalary: {
+      type: Number,
+      default: null,
+    },
+    salaryCurrency: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    education: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    workAuthorized: {
+      type: Boolean,
+      default: null,
+    },
+    preferredLocations: {
+      type: [String],
+      default: [],
+    },
+    screeningAnswers: {
+      type: Schema.Types.Mixed,
+      default: {},
     },
     status: {
       type: String,

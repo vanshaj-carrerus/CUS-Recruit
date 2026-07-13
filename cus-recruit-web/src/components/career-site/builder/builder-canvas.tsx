@@ -18,22 +18,24 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { BlockRenderer } from "@/components/career-site/blocks/block-renderer";
 import type {
+  CareerJobContext,
   CareerSiteBlock,
   CareerSitePage,
   CareerSiteTheme,
   PublishedJobSummary,
   ViewportMode,
 } from "@/lib/career-site/types";
+import { VIEWPORT_BREAKPOINTS } from "@/lib/career-site/types";
 import { countBlocksInTree, flattenBlockIds, moveBlockInTree } from "@/lib/career-site/utils";
 
 function viewportWidth(viewport: ViewportMode) {
-  if (viewport === "tablet") return "768px";
+  if (viewport === "tablet") return `${VIEWPORT_BREAKPOINTS.tablet}px`;
   if (viewport === "mobile") return "390px";
   return "100%";
 }
 
 function viewportLabel(viewport: ViewportMode) {
-  if (viewport === "tablet") return "768px";
+  if (viewport === "tablet") return `${VIEWPORT_BREAKPOINTS.tablet}px`;
   if (viewport === "mobile") return "390px";
   return "Full width";
 }
@@ -44,6 +46,8 @@ function BuilderSortableBlock({
   jobs,
   tenantSlug,
   tenantName,
+  jobContext,
+  viewport,
   editMode,
   selectedBlockId,
   onSelect,
@@ -54,6 +58,8 @@ function BuilderSortableBlock({
   jobs: PublishedJobSummary[];
   tenantSlug: string;
   tenantName: string;
+  jobContext?: CareerJobContext | null;
+  viewport: ViewportMode;
   editMode: boolean;
   selectedBlockId: string | null;
   onSelect: (blockId: string) => void;
@@ -94,6 +100,9 @@ function BuilderSortableBlock({
         theme={theme}
         jobs={jobs}
         tenantSlug={tenantSlug}
+        tenantName={tenantName}
+        jobContext={jobContext}
+        viewport={viewport}
         editMode={editMode}
         selectedBlockId={selectedBlockId}
         onSelect={onSelect}
@@ -105,6 +114,8 @@ function BuilderSortableBlock({
             jobs={jobs}
             tenantSlug={tenantSlug}
             tenantName={tenantName}
+            jobContext={jobContext}
+            viewport={viewport}
             editMode={editMode}
             selectedBlockId={selectedBlockId}
             onSelect={onSelect}
@@ -112,7 +123,7 @@ function BuilderSortableBlock({
           />
         )}
       />
-      {editMode && block.type === "hero" && (
+      {editMode && (block.type === "hero" || block.type === "job-hero") && (
         <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center pt-4">
           <div
             className="grid h-10 w-10 place-content-center rounded-full text-sm font-bold text-white shadow-md"
@@ -155,6 +166,7 @@ export function BuilderCanvas({
   jobs,
   tenantSlug,
   tenantName,
+  jobContext,
   viewport,
   editMode,
   selectedBlockId,
@@ -168,6 +180,7 @@ export function BuilderCanvas({
   jobs: PublishedJobSummary[];
   tenantSlug: string;
   tenantName: string;
+  jobContext?: CareerJobContext | null;
   viewport: ViewportMode;
   editMode: boolean;
   selectedBlockId: string | null;
@@ -202,11 +215,12 @@ export function BuilderCanvas({
       </div>
 
       <div className="career-site-builder-scroll career-site-canvas-grid min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-6">
-        <div className="mx-auto w-full" style={{ maxWidth: viewport === "desktop" ? "960px" : viewportWidth(viewport) }}>
+        <div className="mx-auto w-full" style={{ maxWidth: viewport === "desktop" ? "1280px" : viewportWidth(viewport) }}>
           <div
-            className="h-fit min-h-[min(80vh,720px)] rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/40 transition-all"
+            className="h-fit min-h-[min(80vh,720px)] overflow-x-hidden rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/40 transition-all"
             style={{
               width: "100%",
+              maxWidth: "100%",
               backgroundColor: theme.backgroundColor,
               color: theme.textColor,
             }}
@@ -222,53 +236,100 @@ export function BuilderCanvas({
               </div>
             )}
 
-            <header className="flex h-14 items-center justify-between border-b px-4">
-              <span className="text-lg opacity-60">☰</span>
-              <span
-                className="grid h-9 w-9 place-content-center rounded-full text-sm font-bold text-white shadow-sm"
-                style={{ backgroundColor: theme.primaryColor }}
-              >
-                {tenantName.charAt(0)}
-              </span>
-              <span className="text-lg opacity-30">↗</span>
-            </header>
-
-            {page.blocks.length === 0 ? (
-              <EmptyCanvasState editMode={editMode} />
-            ) : editMode ? (
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-                  {page.blocks.map((block) => (
-                    <BuilderSortableBlock
-                      key={block.id}
-                      block={block}
-                      theme={theme}
-                      jobs={jobs}
-                      tenantSlug={tenantSlug}
-                      tenantName={tenantName}
-                      editMode={editMode}
-                      selectedBlockId={selectedBlockId}
-                      onSelect={onSelectBlock}
-                      onUpdateContent={onUpdateContent}
-                    />
-                  ))}
-                </SortableContext>
-              </DndContext>
-            ) : (
-              page.blocks.map((block) => (
-                <BlockRenderer
-                  key={block.id}
-                  block={block}
-                  theme={theme}
-                  jobs={jobs}
-                  tenantSlug={tenantSlug}
-                />
-              ))
+            {theme.showHeader !== false && (
+              <header className="flex h-14 items-center justify-between gap-3 border-b px-4">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="grid h-8 w-8 shrink-0 place-content-center rounded-lg text-xs font-bold text-white"
+                    style={{ backgroundColor: theme.primaryColor }}
+                  >
+                    {tenantName.charAt(0)}
+                  </span>
+                  <span className="truncate text-sm font-semibold">{tenantName}</span>
+                </div>
+                {theme.showNav !== false && (
+                  <nav className="hidden min-w-0 items-center gap-1 overflow-hidden md:flex">
+                    {pages
+                      .filter((item) => item.visible && item.pageType !== "job")
+                      .slice(0, 5)
+                      .map((navPage) => (
+                        <span
+                          key={navPage.id}
+                          className="truncate rounded-md px-2 py-1 text-[11px] font-medium opacity-70"
+                          style={{
+                            color:
+                              page.id === navPage.id
+                                ? theme.primaryColor
+                                : theme.textColor,
+                          }}
+                        >
+                          {navPage.title}
+                        </span>
+                      ))}
+                  </nav>
+                )}
+              </header>
             )}
 
-            {!editMode && (
-              <footer className="border-t px-6 py-6 text-center text-xs opacity-50">
-                {pages.filter((item) => item.visible).map((navPage) => navPage.title).join(" · ")}
+            {page.pageType === "job" && (
+              <div className="border-b px-4 py-2 text-center text-[11px] text-black/50">
+                Previewing with sample job data — live pages use each published role
+              </div>
+            )}
+
+            <div className="w-full max-w-full overflow-x-hidden">
+              {page.blocks.length === 0 ? (
+                <EmptyCanvasState editMode={editMode} />
+              ) : editMode ? (
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+                    {page.blocks.map((block) => (
+                      <BuilderSortableBlock
+                        key={block.id}
+                        block={block}
+                        theme={theme}
+                        jobs={jobs}
+                        tenantSlug={tenantSlug}
+                        tenantName={tenantName}
+                        jobContext={jobContext}
+                        viewport={viewport}
+                        editMode={editMode}
+                        selectedBlockId={selectedBlockId}
+                        onSelect={onSelectBlock}
+                        onUpdateContent={onUpdateContent}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+              ) : (
+                page.blocks.map((block) => (
+                  <BlockRenderer
+                    key={block.id}
+                    block={block}
+                    theme={theme}
+                    jobs={jobs}
+                    tenantSlug={tenantSlug}
+                    tenantName={tenantName}
+                    jobContext={jobContext}
+                    viewport={viewport}
+                  />
+                ))
+              )}
+            </div>
+
+            {theme.showFooter !== false && (
+              <footer className="border-t px-6 py-8 text-center">
+                {theme.footerText ? (
+                  <p className="mx-auto max-w-xl text-sm opacity-70">{theme.footerText}</p>
+                ) : null}
+                {theme.footerShowPrivacy !== false && (
+                  <p
+                    className={`text-xs opacity-50 ${theme.footerText ? "mt-3" : ""}`}
+                    style={{ color: theme.primaryColor }}
+                  >
+                    Privacy Policy
+                  </p>
+                )}
               </footer>
             )}
           </div>

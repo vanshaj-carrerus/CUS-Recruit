@@ -8,6 +8,7 @@ import type {
 import {
   createDefaultPages,
   defaultTheme,
+  ensureJobTemplateInPages,
 } from "@/lib/career-site/utils";
 
 export function toPlainSubdocument<T>(value: T): T {
@@ -44,6 +45,8 @@ function toPlainRecord(value: unknown): Record<string, unknown> {
 
 function serializeBlock(block: CareerSiteBlock): CareerSiteBlock {
   const plain = toPlainSubdocument(block);
+  const stylesByViewport = toPlainRecord(plain.stylesByViewport);
+  const contentByViewport = toPlainRecord(plain.contentByViewport);
 
   return {
     id: readId(plain),
@@ -51,6 +54,14 @@ function serializeBlock(block: CareerSiteBlock): CareerSiteBlock {
     label: plain.label,
     content: toPlainRecord(plain.content),
     styles: toPlainRecord(plain.styles) as CareerSiteBlock["styles"],
+    stylesByViewport:
+      Object.keys(stylesByViewport).length > 0
+        ? (stylesByViewport as CareerSiteBlock["stylesByViewport"])
+        : undefined,
+    contentByViewport:
+      Object.keys(contentByViewport).length > 0
+        ? (contentByViewport as CareerSiteBlock["contentByViewport"])
+        : undefined,
     children: plain.children?.map(serializeBlock),
   };
 }
@@ -81,15 +92,27 @@ function serializeTheme(theme?: Partial<CareerSiteTheme>): CareerSiteTheme {
     bodyFont: theme?.bodyFont ?? defaults.bodyFont,
     logoUrl: theme?.logoUrl ?? defaults.logoUrl,
     logoAlt: theme?.logoAlt ?? defaults.logoAlt,
+    showHeader: theme?.showHeader ?? defaults.showHeader,
+    showNav: theme?.showNav ?? defaults.showNav,
+    headerSticky: theme?.headerSticky ?? defaults.headerSticky,
+    showFooter: theme?.showFooter ?? defaults.showFooter,
+    footerText: theme?.footerText ?? defaults.footerText,
+    footerShowPrivacy: theme?.footerShowPrivacy ?? defaults.footerShowPrivacy,
   };
 }
 
-function serializeSnapshot(snapshot?: {
-  pages?: CareerSitePage[];
-  theme?: Partial<CareerSiteTheme>;
-  updatedAt?: Date | string;
-} | null): CareerSiteSnapshot {
-  const pages = (snapshot?.pages ?? createDefaultPages()).map(serializePage);
+function serializeSnapshot(
+  snapshot?: {
+    pages?: CareerSitePage[];
+    theme?: Partial<CareerSiteTheme>;
+    updatedAt?: Date | string;
+  } | null,
+  preferJobTemplate?: CareerSitePage | null,
+): CareerSiteSnapshot {
+  const pages = ensureJobTemplateInPages(
+    (snapshot?.pages ?? createDefaultPages()).map(serializePage),
+    preferJobTemplate,
+  );
 
   return {
     pages: pages.sort((a, b) => a.order - b.order),
@@ -118,7 +141,10 @@ export function serializeCareerSite(doc: unknown): CareerSite {
   };
 
   const draft = serializeSnapshot(source.draft);
-  const published = source.published ? serializeSnapshot(source.published) : null;
+  const draftJobTemplate = draft.pages.find((page) => page.pageType === "job") ?? null;
+  const published = source.published
+    ? serializeSnapshot(source.published, draftJobTemplate)
+    : null;
 
   const hasUnpublishedChanges =
     !published ||

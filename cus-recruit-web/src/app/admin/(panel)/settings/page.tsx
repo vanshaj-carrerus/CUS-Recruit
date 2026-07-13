@@ -1,0 +1,21 @@
+import { ThemeSettingsPanel } from "@/components/settings/theme-settings-panel";
+import { PageHeader } from "@/components/ui/page-header";
+
+export default function AdminSettingsPage() {
+  return (
+    <div className="animate-fade-up relative mx-auto w-full max-w-3xl space-y-8">
+      <div className="pointer-events-none absolute -left-24 top-0 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-16 top-32 h-44 w-44 rounded-full bg-primary/5 blur-3xl" />
+
+      <div className="relative space-y-8">
+        <PageHeader
+          eyebrow="Settings"
+          title="Console preferences"
+          description="Customize how the admin console looks and feels."
+        />
+
+        <ThemeSettingsPanel />
+      </div>
+    </div>
+  );
+}

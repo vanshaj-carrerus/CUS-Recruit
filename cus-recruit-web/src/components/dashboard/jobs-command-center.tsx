@@ -3,10 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  CreateJobPanel,
-  type CreateJobFormData,
-} from "@/components/dashboard/create-job-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
@@ -35,11 +31,12 @@ function formatEmploymentType(value: string) {
     .join("-");
 }
 
-function getCareerUrl(tenantSlug: string, jobSlug: string) {
+function getCareerUrl(tenantSlug: string, job: { id: string; slug: string }) {
+  const path = `/careers/${tenantSlug}/${job.id}-${job.slug}`;
   if (typeof window === "undefined") {
-    return `/careers/${tenantSlug}/${jobSlug}`;
+    return path;
   }
-  return `${window.location.origin}/careers/${tenantSlug}/${jobSlug}`;
+  return `${window.location.origin}${path}`;
 }
 
 function JobRowActions({
@@ -130,8 +127,6 @@ export function JobsCommandCenter() {
   const canManageJobs = hasPermission("jobs.manage");
   const [jobs, setJobs] = useState<JobWithCounts[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
-  const [showPanel, setShowPanel] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published">("all");
   const [toast, setToast] = useState("");
@@ -205,48 +200,13 @@ export function JobsCommandCenter() {
     return result;
   }, [jobs, search, statusFilter]);
 
-  const handleCreateJob = async (data: CreateJobFormData) => {
-    setIsCreating(true);
-
-    try {
-      const response = await fetch("/api/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      const payload = (await response.json()) as {
-        message?: string;
-        job?: JobWithCounts;
-      };
-
-      if (!response.ok || !payload.job) {
-        throw new Error(payload.message ?? "Failed to create job.");
-      }
-
-      setJobs((prev) => [payload.job!, ...prev]);
-      setShowPanel(false);
-      showToast(
-        `"${payload.job.title}" created as ${
-          payload.job.status === "published" ? "published" : "draft"
-        }.`,
-      );
-    } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : "Failed to create job.",
-      );
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
   const copyApplicationLink = async (job: JobWithCounts) => {
     if (job.status !== "published") {
       showToast("Publish this job before sharing the application link.");
       return;
     }
 
-    const url = getCareerUrl(job.tenantSlug, job.slug);
+    const url = getCareerUrl(job.tenantSlug, job);
 
     try {
       await navigator.clipboard.writeText(url);
@@ -304,16 +264,12 @@ export function JobsCommandCenter() {
           }
           action={
             canManageJobs ? (
-              <button
-                type="button"
-                onClick={() => setShowPanel(true)}
-                className={btnPrimary}
-              >
+              <Link href="/dashboard/jobs/new" className={btnPrimary}>
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
                 New job
-              </button>
+              </Link>
             ) : undefined
           }
         />
@@ -367,7 +323,7 @@ export function JobsCommandCenter() {
                     onClick={() => setStatusFilter(filter)}
                     className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition ${
                       statusFilter === filter
-                        ? "bg-white text-foreground shadow-sm"
+                        ? "bg-surface text-foreground shadow-sm"
                         : "text-foreground/50 hover:text-foreground"
                     }`}
                   >
@@ -521,14 +477,10 @@ export function JobsCommandCenter() {
                           ? "Try adjusting your search or filters."
                           : "Create your first job to get started."}
                       </p>
-                      {!search && statusFilter === "all" && (
-                        <button
-                          type="button"
-                          onClick={() => setShowPanel(true)}
-                          className={`${btnPrimary} mt-4`}
-                        >
+                      {!search && statusFilter === "all" && canManageJobs && (
+                        <Link href="/dashboard/jobs/new" className={`${btnPrimary} mt-4`}>
                           Create job
-                        </button>
+                        </Link>
                       )}
                     </td>
                   </tr>
@@ -539,15 +491,8 @@ export function JobsCommandCenter() {
         </div>
       </section>
 
-      <CreateJobPanel
-        open={showPanel}
-        onClose={() => setShowPanel(false)}
-        onSubmit={handleCreateJob}
-        isSubmitting={isCreating}
-      />
-
       {toast && (
-        <div className="animate-fade-up fixed bottom-6 right-6 z-50 rounded-lg border border-border bg-white px-4 py-3 text-sm font-medium text-foreground shadow-[0_8px_30px_-8px_rgba(15,23,42,0.15)]">
+        <div className="animate-fade-up fixed bottom-6 right-6 z-50 rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground shadow-[0_8px_30px_-8px_rgba(var(--shadow-color),0.2)]">
           {toast}
         </div>
       )}

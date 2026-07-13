@@ -16,6 +16,11 @@ const BLOCK_LABELS: Record<BlockType, string> = {
   banner: "Banner",
   spacer: "Spacer",
   card: "Card",
+  "job-hero": "Job hero",
+  "job-description": "Job description",
+  "job-meta": "Job details",
+  "job-requirements": "Requirements",
+  "job-apply": "Apply form",
 };
 
 const BLOCK_ICONS: Record<BlockType, string> = {
@@ -31,20 +36,37 @@ const BLOCK_ICONS: Record<BlockType, string> = {
   banner: "▬",
   spacer: "↕",
   card: "▢",
+  "job-hero": "◆",
+  "job-description": "📄",
+  "job-meta": "ℹ",
+  "job-requirements": "✓",
+  "job-apply": "✉",
 };
 
 const BLOCK_CATEGORIES: { label: string; types: BlockType[] }[] = [
   { label: "Layout", types: ["section", "hero", "columns", "spacer", "divider"] },
   { label: "Content", types: ["heading", "paragraph", "button", "card", "banner"] },
   { label: "Media & Jobs", types: ["image", "jobs-list"] },
+  {
+    label: "Job page",
+    types: [
+      "job-hero",
+      "job-description",
+      "job-meta",
+      "job-requirements",
+      "job-apply",
+    ],
+  },
 ];
 
 export function BlockPalette({
   onAddBlock,
   insertTarget,
+  showJobBlocks = false,
 }: {
   onAddBlock: (type: BlockType) => void;
   insertTarget?: { label: string; containerType: string } | null;
+  showJobBlocks?: boolean;
 }) {
   const availableTypes = new Set(BLOCK_TYPES);
 
@@ -64,6 +86,10 @@ export function BlockPalette({
 
       <div className="career-site-builder-scroll max-h-52 space-y-3 overflow-y-auto pr-1">
         {BLOCK_CATEGORIES.map((category) => {
+          if (category.label === "Job page" && !showJobBlocks) {
+            return null;
+          }
+
           const types = category.types.filter((type) => availableTypes.has(type));
           if (types.length === 0) return null;
 

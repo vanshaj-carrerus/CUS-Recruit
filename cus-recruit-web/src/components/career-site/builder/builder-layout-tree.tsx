@@ -22,6 +22,11 @@ const BLOCK_ICONS: Record<string, string> = {
   banner: "▬",
   spacer: "↕",
   card: "▢",
+  "job-hero": "◆",
+  "job-description": "📄",
+  "job-meta": "ℹ",
+  "job-requirements": "✓",
+  "job-apply": "✉",
 };
 
 function BlockTreeNode({

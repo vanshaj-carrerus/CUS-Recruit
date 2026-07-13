@@ -74,6 +74,10 @@ export function BuilderToolbar({
   status,
   tenantSlug,
   activePageTitle,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
   onSave,
   onPublish,
 }: {
@@ -87,6 +91,10 @@ export function BuilderToolbar({
   status: CareerSiteStatus;
   tenantSlug: string;
   activePageTitle: string;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
   onSave: () => void;
   onPublish: () => void;
 }) {
@@ -139,6 +147,27 @@ export function BuilderToolbar({
         <div className="flex items-center rounded-xl border border-white/10 bg-[#0f1115] p-1">
           <button
             type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            title="Undo (Ctrl+Z)"
+            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            title="Redo (Ctrl+Y)"
+            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Redo
+          </button>
+        </div>
+
+        <div className="flex items-center rounded-xl border border-white/10 bg-[#0f1115] p-1">
+          <button
+            type="button"
             onClick={() => onModeChange("design")}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
               mode === "design"
@@ -179,6 +208,7 @@ export function BuilderToolbar({
           type="button"
           onClick={onSave}
           disabled={saving}
+          title="Save (Ctrl+S)"
           className="rounded-lg border border-white/10 bg-secondary px-3 py-1.5 text-xs font-medium text-primary transition hover:opacity-90 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save"}

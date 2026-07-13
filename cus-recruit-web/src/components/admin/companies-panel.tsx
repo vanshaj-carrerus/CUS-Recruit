@@ -462,6 +462,7 @@ export function CompaniesPanel() {
                         <Link
                           href={`/careers/${company.slug}`}
                           target="_blank"
+                          onClick={(event) => event.stopPropagation()}
                           className="font-medium text-primary hover:underline"
                         >
                           View page
@@ -474,7 +475,10 @@ export function CompaniesPanel() {
                       {new Date(company.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-5 py-4">
-                      <div className="flex flex-wrap gap-2">
+                      <div
+                        className="flex flex-wrap gap-2"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         {company.status === "active" ? (
                           <button
                             type="button"

@@ -64,34 +64,48 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
   }
 
   return (
-    <main className="noise-texture min-h-screen bg-background">
-      <header className="glass-header">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-          <span className="flex items-center gap-2.5">
-            <span className="brand-mark h-8 w-8 text-xs">
+    <main className="noise-texture relative min-h-screen bg-background">
+      <header className="glass-header sticky top-0 z-30">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <span className="flex items-center gap-3">
+            <span className="brand-mark h-9 w-9 text-sm">
               {tenant.name.charAt(0)}
             </span>
-            <span className="text-sm font-semibold tracking-tight text-foreground">{tenant.name}</span>
+            <div>
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                {tenant.name}
+              </p>
+              <p className="text-[11px] font-medium text-foreground/40">Careers</p>
+            </div>
           </span>
-          <span className="badge badge-neutral">Careers</span>
+          <span className="badge badge-neutral">
+            <span className="badge-dot bg-primary" />
+            Open roles
+          </span>
         </div>
       </header>
 
       <div className="gradient-mesh">
-        <section className="mx-auto w-full max-w-6xl px-6 py-12">
-          <div className="animate-fade-up">
-            <p className="page-eyebrow">Open roles</p>
-            <h1 className="page-title text-3xl md:text-4xl">Join {tenant.name}</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/60">
-              Explore current opportunities and apply directly through our secure career portal.
+        <section className="mx-auto w-full max-w-6xl px-6 py-12 lg:py-16">
+          <div className="animate-fade-up max-w-2xl">
+            <p className="page-eyebrow">Careers at {tenant.name}</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground md:text-5xl md:leading-[1.1]">
+              Join the team
+            </h1>
+            <p className="mt-4 text-sm leading-7 text-foreground/60 md:text-[15px]">
+              Explore current opportunities and apply directly through our secure
+              career portal.
             </p>
           </div>
 
-          <div className="mt-10 space-y-4">
+          <div className="mt-10 space-y-3">
             {jobs.length === 0 ? (
-              <div className="surface-card rounded-xl border border-border p-10 text-center">
+              <div className="surface-card rounded-2xl p-12 text-center">
                 <p className="text-sm font-medium text-foreground/50">
                   No published roles right now
+                </p>
+                <p className="mt-1 text-xs text-foreground/35">
+                  Check back soon for new openings.
                 </p>
               </div>
             ) : (
@@ -100,21 +114,35 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
                 return (
                   <a
                     key={serialized.id}
-                    href={`/careers/${tenant.slug}/${serialized.slug}`}
-                    className="surface-card block rounded-xl border border-border p-6 transition hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)]"
+                    href={`/careers/${tenant.slug}/${serialized.id}-${serialized.slug}`}
+                    className="surface-card group block rounded-2xl p-5 transition hover:-translate-y-0.5 hover:border-primary/20 md:p-6"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <h2 className="text-lg font-semibold text-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-semibold tracking-tight text-foreground transition group-hover:text-primary">
                           {serialized.title}
                         </h2>
-                        <p className="mt-1 text-sm text-foreground/50">
+                        <p className="mt-1.5 text-sm text-foreground/50">
                           {serialized.team} · {formatWorkType(serialized.workType)} ·{" "}
                           {serialized.location}
                         </p>
                       </div>
-                      <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3.5 py-1.5 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
                         View role
+                        <svg
+                          className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          aria-hidden
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M9 5l7 7-7 7"
+                          />
+                        </svg>
                       </span>
                     </div>
                   </a>

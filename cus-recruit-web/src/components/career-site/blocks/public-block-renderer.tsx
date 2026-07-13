@@ -1,12 +1,18 @@
 import type { CSSProperties, JSX } from "react";
 import Link from "next/link";
 
+import {
+  JobBlockContent,
+  isJobBlockType,
+} from "@/components/career-site/blocks/job-block-content";
+import { buildCareerJobPath } from "@/lib/career-site/job-path";
 import type {
+  CareerJobContext,
   CareerSiteBlock,
   CareerSiteTheme,
   PublishedJobSummary,
 } from "@/lib/career-site/types";
-import { stylesToCss } from "@/lib/career-site/utils";
+import { blockStyleClassName, resolveHeroTypography, stylesToCss, textBlockAlignMargins } from "@/lib/career-site/utils";
 
 function formatWorkType(value: string) {
   if (value === "onsite") return "On-site";
@@ -22,10 +28,15 @@ function themeFontFamily(font: CareerSiteTheme["headingFont"]) {
 function resolveCareerHref(tenantSlug: string, href: string) {
   if (!href || href === "#") return "#";
   if (href.startsWith("http")) return href;
+  if (href.startsWith("#")) return href;
   if (href === "/jobs" || href === "jobs") return `/careers/${tenantSlug}/jobs`;
   if (href === "/" || href === "/home" || href === "home") return `/careers/${tenantSlug}`;
   const normalized = href.startsWith("/") ? href.slice(1) : href;
   return `/careers/${tenantSlug}/${normalized}`;
+}
+
+function mergeClass(...parts: Array<string | undefined | false>) {
+  return parts.filter(Boolean).join(" ");
 }
 
 function PublicBlockContent({
@@ -33,13 +44,32 @@ function PublicBlockContent({
   theme,
   jobs,
   tenantSlug,
+  tenantName,
+  jobContext,
 }: {
   block: CareerSiteBlock;
   theme: CareerSiteTheme;
   jobs: PublishedJobSummary[];
   tenantSlug: string;
+  tenantName?: string;
+  jobContext?: CareerJobContext | null;
 }) {
+  const styleClass = blockStyleClassName(block.id);
+
+  if (isJobBlockType(block.type) && jobContext) {
+    return (
+      <JobBlockContent
+        block={block}
+        theme={theme}
+        job={jobContext}
+        tenantSlug={tenantSlug}
+        tenantName={tenantName}
+      />
+    );
+  }
+
   const style = stylesToCss(block.styles);
+  const columnCount = Number(block.content.columnCount ?? 2);
 
   switch (block.type) {
     case "hero": {
@@ -50,42 +80,82 @@ function PublicBlockContent({
       const showCta = block.content.showCta !== false;
       const overlayOpacity = Number(block.content.overlayOpacity ?? 0.35);
 
+      const titleStyles = stylesToCss({
+        fontSize: block.styles.fontSize,
+        fontWeight: block.styles.fontWeight,
+        textColor: block.styles.textColor,
+        textAlign: block.styles.textAlign,
+        textShadow: block.styles.textShadow,
+        ...resolveHeroTypography(block, "headingStyles", "desktop"),
+      });
+      const subStyles = stylesToCss({
+        fontSize: block.styles.fontSize,
+        fontWeight: block.styles.fontWeight,
+        textColor: block.styles.textColor,
+        textAlign: block.styles.textAlign,
+        textShadow: block.styles.textShadow,
+        ...resolveHeroTypography(block, "subheadingStyles", "desktop"),
+      });
+      const buttonPartStyles = stylesToCss({
+        textColor: block.styles.textColor,
+        textShadow: block.styles.textShadow,
+        ...resolveHeroTypography(block, "buttonStyles", "desktop"),
+      });
+
       const heroStyle: CSSProperties = {
         ...(style as CSSProperties),
         position: "relative",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        color: (style.color as string | undefined) ?? "#ffffff",
         backgroundImage: block.styles.backgroundImage
           ? `linear-gradient(rgba(0,0,0,${overlayOpacity}), rgba(0,0,0,${overlayOpacity})), url(${block.styles.backgroundImage})`
           : (style.backgroundImage as string | undefined),
       };
 
       return (
-        <section style={heroStyle}>
+        <section style={heroStyle} className={styleClass}>
           <div className="mx-auto w-full max-w-3xl px-6 py-16 text-center">
             <h1
-              className="text-4xl font-bold md:text-5xl"
+              className="career-hero-heading tracking-tight"
               style={{
-                color: block.styles.textColor ?? "#ffffff",
                 fontFamily: themeFontFamily(theme.headingFont),
+                fontSize: titleStyles.fontSize ?? "2.25rem",
+                fontWeight: titleStyles.fontWeight ?? 700,
+                color: titleStyles.color ?? (style.color as string | undefined) ?? "#ffffff",
+                textAlign: titleStyles.textAlign ?? style.textAlign ?? "center",
+                textShadow: titleStyles.textShadow,
               }}
             >
               {heading}
             </h1>
             <p
-              className="mt-4 text-lg"
-              style={{ color: block.styles.textColor ?? "#ffffff" }}
+              className="career-hero-subheading mt-4"
+              style={{
+                fontFamily: themeFontFamily(theme.bodyFont),
+                fontSize: subStyles.fontSize ?? "1.125rem",
+                fontWeight: subStyles.fontWeight ?? 400,
+                color: subStyles.color ?? (style.color as string | undefined) ?? "#ffffff",
+                textAlign: subStyles.textAlign ?? style.textAlign ?? "center",
+                textShadow: subStyles.textShadow,
+              }}
             >
               {subheading}
             </p>
             {showCta && (
               <Link
                 href={resolveCareerHref(tenantSlug, ctaHref)}
-                className="mt-8 inline-flex rounded-full border-2 px-6 py-2.5 text-sm font-semibold transition hover:opacity-90"
+                className="career-hero-button mt-8 inline-flex rounded-full border-2 px-6 py-2.5 transition hover:opacity-90"
                 style={{
                   borderColor: theme.primaryColor,
-                  color: block.styles.textColor ?? "#ffffff",
+                  fontSize: buttonPartStyles.fontSize ?? "0.875rem",
+                  fontWeight: buttonPartStyles.fontWeight ?? 600,
+                  color:
+                    buttonPartStyles.color ??
+                    (style.color as string | undefined) ??
+                    "#ffffff",
+                  textShadow: buttonPartStyles.textShadow,
                 }}
               >
                 {ctaLabel}
@@ -103,8 +173,10 @@ function PublicBlockContent({
 
       return (
         <Tag
+          className={styleClass}
           style={{
             ...style,
+            ...textBlockAlignMargins(style),
             fontFamily: themeFontFamily(theme.headingFont),
             color: style.color ?? theme.textColor,
           }}
@@ -119,10 +191,13 @@ function PublicBlockContent({
 
       return (
         <p
+          className={styleClass}
           style={{
             ...style,
+            ...textBlockAlignMargins(style),
             fontFamily: themeFontFamily(theme.bodyFont),
             color: style.color ?? theme.textColor,
+            whiteSpace: "pre-line",
           }}
         >
           {text}
@@ -148,7 +223,7 @@ function PublicBlockContent({
             };
 
       return (
-        <div style={style}>
+        <div style={style} className={styleClass}>
           <Link
             href={resolveCareerHref(tenantSlug, href)}
             className="inline-flex rounded-lg px-5 py-2.5 text-sm font-semibold transition hover:opacity-90"
@@ -166,7 +241,7 @@ function PublicBlockContent({
       const caption = String(block.content.caption ?? "");
 
       return (
-        <figure style={style}>
+        <figure style={style} className={styleClass}>
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -197,7 +272,7 @@ function PublicBlockContent({
       );
 
       return (
-        <div style={style}>
+        <div style={style} className={styleClass}>
           <h2
             className="text-2xl font-bold"
             style={{ fontFamily: themeFontFamily(theme.headingFont), color: theme.textColor }}
@@ -211,7 +286,7 @@ function PublicBlockContent({
               jobs.map((job) => (
                 <Link
                   key={job.id}
-                  href={`/careers/${tenantSlug}/${job.slug}`}
+                  href={buildCareerJobPath(tenantSlug, job)}
                   className="block rounded-xl border p-5 transition hover:shadow-md"
                   style={{ borderColor: "#e2e8f0", backgroundColor: "#ffffff" }}
                 >
@@ -236,6 +311,7 @@ function PublicBlockContent({
     case "divider":
       return (
         <hr
+          className={styleClass}
           style={{
             border: "none",
             borderTop: `${block.styles.borderWidth ?? "1px"} solid ${block.styles.borderColor ?? "#e2e8f0"}`,
@@ -248,30 +324,43 @@ function PublicBlockContent({
     case "banner": {
       const text = String(block.content.text ?? "");
       return (
-        <div style={style} className="text-sm">
+        <div style={style} className={mergeClass("text-sm", styleClass)}>
           {text}
         </div>
       );
     }
 
     case "spacer":
-      return <div style={style} aria-hidden />;
+      return <div style={style} className={styleClass} aria-hidden />;
 
     case "card": {
       const title = String(block.content.title ?? "");
       const body = String(block.content.body ?? "");
+      const cardTextColor = (style.color as string | undefined) ?? theme.textColor;
 
       return (
-        <article style={style}>
-          <h3
-            className="text-lg font-semibold"
-            style={{ fontFamily: themeFontFamily(theme.headingFont), color: theme.textColor }}
-          >
-            {title}
-          </h3>
+        <article
+          className={styleClass}
+          style={{ ...style, boxSizing: "border-box", maxWidth: "100%" }}
+        >
+          {title ? (
+            <h3
+              className="text-lg font-semibold"
+              style={{
+                fontFamily: themeFontFamily(theme.headingFont),
+                color: cardTextColor,
+              }}
+            >
+              {title}
+            </h3>
+          ) : null}
           <p
-            className="mt-2 text-sm leading-7 opacity-75"
-            style={{ fontFamily: themeFontFamily(theme.bodyFont) }}
+            className={`text-sm leading-7 opacity-75 ${title ? "mt-2" : ""}`}
+            style={{
+              fontFamily: themeFontFamily(theme.bodyFont),
+              color: cardTextColor,
+              whiteSpace: "pre-line",
+            }}
           >
             {body}
           </p>
@@ -280,54 +369,78 @@ function PublicBlockContent({
     }
 
     case "columns": {
-      const columnCount = Number(block.content.columnCount ?? 2);
       const children = block.children ?? [];
 
       return (
-        <div style={style} className="grid" data-columns={columnCount}>
-          <div
-            className="grid gap-6"
-            style={{
-              gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-              gap: block.styles.gap,
-            }}
-          >
-            {children.map((child) => (
+        <div
+          style={{
+            ...style,
+            width: "100%",
+            maxWidth: "100%",
+            display: "grid",
+            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+            gap: (style.gap as string | undefined) || "24px",
+          }}
+          className={mergeClass("min-w-0 max-w-full", styleClass)}
+          data-columns={columnCount}
+        >
+          {children.map((child) => (
+            <div key={child.id} className="min-w-0 max-w-full">
               <PublicBlockRenderer
-                key={child.id}
                 block={child}
                 theme={theme}
                 jobs={jobs}
                 tenantSlug={tenantSlug}
+                tenantName={tenantName}
+                jobContext={jobContext}
               />
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       );
     }
 
     case "section": {
-      const fullWidth = block.content.fullWidth === true;
       const children = block.children ?? [];
+      const contentMaxWidth =
+        typeof style.maxWidth === "string" &&
+        style.maxWidth !== "100%" &&
+        style.maxWidth !== "none"
+          ? style.maxWidth
+          : "1200px";
 
       return (
         <section
           style={{
             ...style,
-            marginLeft: fullWidth ? undefined : "auto",
-            marginRight: fullWidth ? undefined : "auto",
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            marginLeft: 0,
+            marginRight: 0,
           }}
-          className={fullWidth ? "w-full" : "mx-auto w-full"}
+          className={mergeClass(
+            "w-full min-w-0 max-w-full overflow-x-hidden",
+            styleClass,
+          )}
         >
-          {children.map((child) => (
-            <PublicBlockRenderer
-              key={child.id}
-              block={child}
-              theme={theme}
-              jobs={jobs}
-              tenantSlug={tenantSlug}
-            />
-          ))}
+          <div
+            className="mx-auto w-full min-w-0"
+            style={{ maxWidth: contentMaxWidth }}
+          >
+            {children.map((child) => (
+              <div key={child.id} className="min-w-0 max-w-full">
+                <PublicBlockRenderer
+                  block={child}
+                  theme={theme}
+                  jobs={jobs}
+                  tenantSlug={tenantSlug}
+                  tenantName={tenantName}
+                  jobContext={jobContext}
+                />
+              </div>
+            ))}
+          </div>
         </section>
       );
     }
@@ -342,11 +455,15 @@ export function PublicBlockRenderer({
   theme,
   jobs,
   tenantSlug,
+  tenantName,
+  jobContext,
 }: {
   block: CareerSiteBlock;
   theme: CareerSiteTheme;
   jobs: PublishedJobSummary[];
   tenantSlug: string;
+  tenantName?: string;
+  jobContext?: CareerJobContext | null;
 }) {
   return (
     <PublicBlockContent
@@ -354,6 +471,8 @@ export function PublicBlockRenderer({
       theme={theme}
       jobs={jobs}
       tenantSlug={tenantSlug}
+      tenantName={tenantName}
+      jobContext={jobContext}
     />
   );
 }

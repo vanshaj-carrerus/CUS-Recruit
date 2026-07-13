@@ -83,6 +83,19 @@ export interface InvitePreview {
   expiresAt: Date;
 }
 
+export interface JobFormData {
+  title: string;
+  team: string;
+  description: string;
+  location: string;
+  workType: WorkType;
+  employmentType: EmploymentType;
+  salaryRange: string;
+  recruiter: string;
+  requirementTags: string[];
+  status: JobStatus;
+}
+
 export interface Job {
   id: string;
   tenantId: string;
@@ -109,9 +122,23 @@ export interface Candidate {
   jobId: string;
   tenantId: string;
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
+  phoneCountryCode: string;
+  linkedinUrl: string;
+  coverLetter: string;
   resumeUrl: string;
+  additionalFileUrls: string[];
+  videoUrl: string;
+  yearsExperience: number | null;
+  expectedSalary: number | null;
+  salaryCurrency: string;
+  education: string;
+  workAuthorized: boolean | null;
+  preferredLocations: string[];
+  screeningAnswers: Record<string, unknown>;
   status: CandidateStatus;
   source: "application" | "manual";
   notes: string;

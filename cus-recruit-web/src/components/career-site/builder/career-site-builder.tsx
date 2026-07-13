@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BlockInspector } from "@/components/career-site/builder/block-inspector";
 import { BlockPalette } from "@/components/career-site/builder/block-palette";
@@ -11,6 +11,7 @@ import { BuilderToolbar } from "@/components/career-site/builder/builder-toolbar
 import { useSession } from "@/hooks/use-session";
 import type {
   BlockType,
+  CareerJobContext,
   CareerSite,
   CareerSiteBlock,
   CareerSitePage,
@@ -18,6 +19,7 @@ import type {
   PublishedJobSummary,
   ViewportMode,
 } from "@/lib/career-site/types";
+import { SAMPLE_CAREER_JOB } from "@/lib/career-site/types";
 import {
   createBlock,
   duplicateBlockInTree,
@@ -30,11 +32,34 @@ import {
   countBlocksInTree,
 } from "@/lib/career-site/utils";
 
+type PreviewJob = PublishedJobSummary & {
+  description?: string;
+  salaryRange?: string;
+  employmentType?: string;
+  recruiter?: string;
+  requirementTags?: string[];
+};
+
+type DraftSnapshot = {
+  pages: CareerSitePage[];
+  theme: CareerSiteTheme;
+};
+
+const HISTORY_LIMIT = 50;
+const HISTORY_COALESCE_MS = 450;
+
+function cloneDraftSnapshot(pages: CareerSitePage[], theme: CareerSiteTheme): DraftSnapshot {
+  return {
+    pages: structuredClone(pages),
+    theme: structuredClone(theme),
+  };
+}
+
 export function CareerSiteBuilder() {
   const { user, tenant, hasPermission, loading } = useSession();
   const [site, setSite] = useState<CareerSite | null>(null);
   const [tenantSlug, setTenantSlug] = useState("");
-  const [jobs, setJobs] = useState<PublishedJobSummary[]>([]);
+  const [jobs, setJobs] = useState<PreviewJob[]>([]);
   const [activePageId, setActivePageId] = useState<string>("");
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
@@ -44,6 +69,43 @@ export function CareerSiteBuilder() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const pastRef = useRef<DraftSnapshot[]>([]);
+  const futureRef = useRef<DraftSnapshot[]>([]);
+  const lastHistoryPushAtRef = useRef(0);
+  const siteRef = useRef<CareerSite | null>(null);
+
+  useEffect(() => {
+    siteRef.current = site;
+  }, [site]);
+
+  const syncHistoryFlags = useCallback(() => {
+    setCanUndo(pastRef.current.length > 0);
+    setCanRedo(futureRef.current.length > 0);
+  }, []);
+
+  const clearHistory = useCallback(() => {
+    pastRef.current = [];
+    futureRef.current = [];
+    lastHistoryPushAtRef.current = 0;
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
+
+  const pushHistorySnapshot = useCallback(
+    (snapshot: DraftSnapshot) => {
+      const now = Date.now();
+      if (now - lastHistoryPushAtRef.current < HISTORY_COALESCE_MS) {
+        return;
+      }
+      lastHistoryPushAtRef.current = now;
+      pastRef.current = [...pastRef.current.slice(-(HISTORY_LIMIT - 1)), snapshot];
+      futureRef.current = [];
+      syncHistoryFlags();
+    },
+    [syncHistoryFlags],
+  );
 
   const loadSite = useCallback(async () => {
     setFetching(true);
@@ -67,19 +129,31 @@ export function CareerSiteBuilder() {
     setSite(loadedSite);
     setTenantSlug(sitePayload.tenantSlug ?? tenant?.slug ?? "");
     setActivePageId(loadedSite.draft.pages[0]?.id ?? "");
+    pastRef.current = [];
+    futureRef.current = [];
+    lastHistoryPushAtRef.current = 0;
+    setCanUndo(false);
+    setCanRedo(false);
 
     if (jobsResponse.ok) {
       setJobs(
         (jobsPayload.jobs ?? [])
           .filter((job: { status: string }) => job.status === "published")
-          .map((job: PublishedJobSummary & { status: string }) => ({
-            id: job.id,
-            slug: job.slug,
-            title: job.title,
-            team: job.team,
-            location: job.location,
-            workType: job.workType,
-          })),
+          .map(
+            (job: PreviewJob & { status: string }) => ({
+              id: job.id,
+              slug: job.slug,
+              title: job.title,
+              team: job.team,
+              location: job.location,
+              workType: job.workType,
+              description: job.description,
+              salaryRange: job.salaryRange,
+              employmentType: job.employmentType,
+              recruiter: job.recruiter,
+              requirementTags: job.requirementTags,
+            }),
+          ),
       );
     }
 
@@ -96,6 +170,32 @@ export function CareerSiteBuilder() {
     () => site?.draft.pages.find((page) => page.id === activePageId) ?? null,
     [site, activePageId],
   );
+
+  const previewJobContext = useMemo<CareerJobContext>(() => {
+    const sample = jobs[0];
+    if (!sample) return SAMPLE_CAREER_JOB;
+    return {
+      id: sample.id,
+      slug: sample.slug,
+      title: sample.title,
+      description:
+        sample.description || SAMPLE_CAREER_JOB.description,
+      salaryRange: sample.salaryRange || SAMPLE_CAREER_JOB.salaryRange,
+      location: sample.location || SAMPLE_CAREER_JOB.location,
+      team: sample.team || SAMPLE_CAREER_JOB.team,
+      workType: sample.workType || SAMPLE_CAREER_JOB.workType,
+      employmentType:
+        sample.employmentType || SAMPLE_CAREER_JOB.employmentType,
+      recruiter: sample.recruiter || SAMPLE_CAREER_JOB.recruiter,
+      requirementTags:
+        sample.requirementTags?.length
+          ? sample.requirementTags
+          : SAMPLE_CAREER_JOB.requirementTags,
+    };
+  }, [jobs]);
+
+  const jobContextForPage =
+    activePage?.pageType === "job" ? previewJobContext : null;
 
   const selectedBlock = useMemo(() => {
     if (!activePage || !selectedBlockId) return null;
@@ -117,11 +217,18 @@ export function CareerSiteBuilder() {
     };
   }, [activePage, selectedBlockId]);
 
-  const updateDraft = (updater: (pages: CareerSitePage[], theme: CareerSiteTheme) => {
-    pages: CareerSitePage[];
-    theme: CareerSiteTheme;
-  }) => {
+  const updateDraft = (
+    updater: (pages: CareerSitePage[], theme: CareerSiteTheme) => {
+      pages: CareerSitePage[];
+      theme: CareerSiteTheme;
+    },
+    options?: { recordHistory?: boolean },
+  ) => {
     if (!site) return;
+    const recordHistory = options?.recordHistory !== false;
+    if (recordHistory) {
+      pushHistorySnapshot(cloneDraftSnapshot(site.draft.pages, site.draft.theme));
+    }
     const next = updater(site.draft.pages, site.draft.theme);
     setSite({
       ...site,
@@ -135,6 +242,50 @@ export function CareerSiteBuilder() {
     });
   };
 
+  const applyDraftSnapshot = useCallback((snapshot: DraftSnapshot) => {
+    setSite((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        hasUnpublishedChanges: true,
+        draft: {
+          ...current.draft,
+          pages: snapshot.pages,
+          theme: snapshot.theme,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const undo = useCallback(() => {
+    const current = siteRef.current;
+    if (!current || pastRef.current.length === 0) return;
+    const previous = pastRef.current[pastRef.current.length - 1];
+    pastRef.current = pastRef.current.slice(0, -1);
+    futureRef.current = [
+      ...futureRef.current,
+      cloneDraftSnapshot(current.draft.pages, current.draft.theme),
+    ].slice(-HISTORY_LIMIT);
+    lastHistoryPushAtRef.current = 0;
+    applyDraftSnapshot(previous);
+    syncHistoryFlags();
+  }, [applyDraftSnapshot, syncHistoryFlags]);
+
+  const redo = useCallback(() => {
+    const current = siteRef.current;
+    if (!current || futureRef.current.length === 0) return;
+    const next = futureRef.current[futureRef.current.length - 1];
+    futureRef.current = futureRef.current.slice(0, -1);
+    pastRef.current = [
+      ...pastRef.current,
+      cloneDraftSnapshot(current.draft.pages, current.draft.theme),
+    ].slice(-HISTORY_LIMIT);
+    lastHistoryPushAtRef.current = 0;
+    applyDraftSnapshot(next);
+    syncHistoryFlags();
+  }, [applyDraftSnapshot, syncHistoryFlags]);
+
   const updateActivePageBlocks = (blocks: CareerSiteBlock[]) => {
     updateDraft((pages, theme) => ({
       theme,
@@ -144,15 +295,16 @@ export function CareerSiteBuilder() {
     }));
   };
 
-  const saveDraft = async () => {
-    if (!site) return;
+  const saveDraft = useCallback(async () => {
+    const current = siteRef.current;
+    if (!current) return;
     setSaving(true);
     setError(null);
 
     const response = await fetch("/api/career-site", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ draft: site.draft }),
+      body: JSON.stringify({ draft: current.draft }),
     });
 
     const payload = await response.json();
@@ -165,10 +317,51 @@ export function CareerSiteBuilder() {
     }
 
     setSite(payload.site);
+    clearHistory();
     setError(null);
     setSuccessMessage("Draft saved successfully.");
     setTimeout(() => setSuccessMessage(null), 3000);
-  };
+  }, [clearHistory]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const meta = event.ctrlKey || event.metaKey;
+      if (!meta) return;
+
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const inField =
+        target?.isContentEditable ||
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT";
+
+      const key = event.key.toLowerCase();
+
+      if (key === "s") {
+        event.preventDefault();
+        void saveDraft();
+        return;
+      }
+
+      // Let native undo/redo work while typing in fields / contentEditable.
+      if (inField && (key === "z" || key === "y")) return;
+
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+        return;
+      }
+
+      if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        redo();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [redo, saveDraft, undo]);
 
   const publishSite = async () => {
     setPublishing(true);
@@ -268,8 +461,40 @@ export function CareerSiteBuilder() {
       updateBlockInTree(activePage.blocks, blockId, (block) => ({
         ...block,
         ...patch,
-        content: { ...(block.content ?? {}), ...(patch.content ?? {}) },
-        styles: { ...(block.styles ?? {}), ...(patch.styles ?? {}) },
+        content:
+          patch.content !== undefined
+            ? { ...(block.content ?? {}), ...patch.content }
+            : block.content,
+        contentByViewport:
+          patch.contentByViewport !== undefined
+            ? {
+                tablet:
+                  patch.contentByViewport.tablet !== undefined
+                    ? patch.contentByViewport.tablet
+                    : block.contentByViewport?.tablet,
+                mobile:
+                  patch.contentByViewport.mobile !== undefined
+                    ? patch.contentByViewport.mobile
+                    : block.contentByViewport?.mobile,
+              }
+            : block.contentByViewport,
+        styles:
+          patch.styles !== undefined
+            ? { ...(block.styles ?? {}), ...patch.styles }
+            : block.styles,
+        stylesByViewport:
+          patch.stylesByViewport !== undefined
+            ? {
+                tablet:
+                  patch.stylesByViewport.tablet !== undefined
+                    ? patch.stylesByViewport.tablet
+                    : block.stylesByViewport?.tablet,
+                mobile:
+                  patch.stylesByViewport.mobile !== undefined
+                    ? patch.stylesByViewport.mobile
+                    : block.stylesByViewport?.mobile,
+              }
+            : block.stylesByViewport,
       })),
     );
   };
@@ -370,6 +595,10 @@ export function CareerSiteBuilder() {
         status={site.status}
         tenantSlug={tenantSlug}
         activePageTitle={activePage.title}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={undo}
+        onRedo={redo}
         onSave={() => void saveDraft()}
         onPublish={() => void publishSite()}
       />
@@ -430,6 +659,7 @@ export function CareerSiteBuilder() {
           jobs={jobs}
           tenantSlug={tenantSlug}
           tenantName={tenant.name}
+          jobContext={jobContextForPage}
           viewport={viewport}
           editMode={mode === "design"}
           selectedBlockId={selectedBlockId}
@@ -457,6 +687,7 @@ export function CareerSiteBuilder() {
                 blocks={activePage.blocks}
                 selectedBlockId={selectedBlockId}
                 theme={site.draft.theme}
+                viewport={viewport}
                 onUpdateBlock={handleUpdateBlock}
                 onUpdateTheme={(theme) =>
                   updateDraft((pages) => ({ pages, theme }))
@@ -467,7 +698,11 @@ export function CareerSiteBuilder() {
               />
             </div>
             {mode === "design" && (
-              <BlockPalette onAddBlock={handleAddBlock} insertTarget={insertTarget} />
+              <BlockPalette
+                onAddBlock={handleAddBlock}
+                insertTarget={insertTarget}
+                showJobBlocks={activePage.pageType === "job"}
+              />
             )}
           </div>
         </aside>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { handleAuthError, requireAnyPermission, requireUserPermission } from "@/lib/authz";
+import { mergeJobSettings, type JobSettings } from "@/lib/job-settings";
 import { createUniqueJobSlug } from "@/lib/slug";
 import {
   buildStageCounts,
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
       recruiter?: string;
       requirementTags?: string[];
       status?: "draft" | "published";
+      settings?: Partial<JobSettings> | null;
     };
 
     if (!body.title?.trim() || !body.description?.trim()) {
@@ -100,6 +102,7 @@ export async function POST(request: Request) {
       recruiter: body.recruiter?.trim() ?? "",
       requirementTags: body.requirementTags ?? [],
       status: body.status ?? "draft",
+      settings: mergeJobSettings(body.settings),
     });
 
     return NextResponse.json(

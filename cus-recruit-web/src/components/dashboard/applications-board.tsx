@@ -2,6 +2,7 @@
 
 import {
   DndContext,
+  DragOverlay,
   PointerSensor,
   pointerWithin,
   rectIntersection,
@@ -77,9 +78,13 @@ function resolveDropTarget(id: string): { jobId: string; stage: PipelineStage } 
 }
 
 const collisionDetection: CollisionDetection = (args) => {
-  const pointerCollisions = pointerWithin(args);
+  // Exclude the active card so it cannot block droppable columns underneath.
+  const filterActive = <T extends { id: string | number }>(collisions: T[]) =>
+    collisions.filter((collision) => collision.id !== args.active.id);
+
+  const pointerCollisions = filterActive(pointerWithin(args));
   if (pointerCollisions.length > 0) return pointerCollisions;
-  return rectIntersection(args);
+  return filterActive(rectIntersection(args));
 };
 
 function reorderInStage(
@@ -145,10 +150,24 @@ function MoveIcon() {
   );
 }
 
-function DropLandingSlot({ stageLabel }: { stageLabel: string }) {
+function DropLandingSlot({
+  stageLabel,
+  emphasized,
+}: {
+  stageLabel: string;
+  emphasized?: boolean;
+}) {
   return (
-    <div className="animate-fade-up rounded-lg border-2 border-dashed border-primary/50 bg-secondary/80 px-3 py-5 text-center">
-      <p className="text-xs font-semibold text-primary">Release here</p>
+    <div
+      className={`animate-fade-up rounded-lg border-2 border-dashed px-3 py-5 text-center transition ${
+        emphasized
+          ? "border-primary/60 bg-secondary ring-2 ring-primary/20"
+          : "border-primary/35 bg-secondary/50"
+      }`}
+    >
+      <p className="text-xs font-semibold text-primary">
+        {emphasized ? "Release here" : "Drop here"}
+      </p>
       <p className="mt-0.5 text-[10px] text-primary/60">Move to {stageLabel}</p>
     </div>
   );
@@ -174,10 +193,10 @@ function CandidateCardContent({
 }) {
   return (
     <article
-      className={`box-border w-full rounded-lg border bg-white p-3 ${
+      className={`box-border w-full rounded-lg border border-border bg-surface p-3 ${
         isDragging
-          ? "scale-[1.02] cursor-grabbing border-primary/30 shadow-[0_20px_50px_-12px_rgba(79,70,229,0.22)] ring-2 ring-primary/15"
-          : "border-border transition hover:shadow-[0_4px_16px_-6px_rgba(15,23,42,0.1)]"
+          ? "scale-[1.02] cursor-grabbing border-primary/30 shadow-[0_20px_50px_-12px_rgba(var(--primary-shadow),0.28)] ring-2 ring-primary/15"
+          : "transition hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -199,6 +218,29 @@ function CandidateCardContent({
       {candidate.phone && (
         <p className="mt-0.5 truncate text-xs text-foreground/40">{candidate.phone}</p>
       )}
+      <div className="mt-2 flex flex-wrap gap-1">
+        {candidate.yearsExperience != null && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
+            {candidate.yearsExperience}y exp
+          </span>
+        )}
+        {candidate.education && (
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
+            {candidate.education}
+          </span>
+        )}
+        {candidate.resumeUrl && (
+          <a
+            href={candidate.resumeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary hover:underline"
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            CV
+          </a>
+        )}
+      </div>
     </article>
   );
 }
@@ -237,21 +279,16 @@ function SortableCandidateCard({
         ref={setNodeRef}
         style={style}
         className={`col-start-1 row-start-1 touch-none ${
-          isDragging ? "relative z-200" : ""
+          isDragging ? "pointer-events-none opacity-0" : ""
         }`}
       >
         <CandidateCardContent
           candidate={candidate}
-          isDragging={isDragging}
           moveHandle={
             <button
               type="button"
               aria-label={`Move ${candidate.name}`}
-              className={`grid h-7 w-7 shrink-0 place-content-center rounded-md transition hover:bg-muted hover:text-primary ${
-                isDragging
-                  ? "cursor-grabbing text-primary"
-                  : "cursor-grab text-foreground/35"
-              }`}
+              className="grid h-7 w-7 shrink-0 place-content-center rounded-md cursor-grab text-foreground/35 transition hover:bg-muted hover:text-primary"
               {...listeners}
               {...attributes}
             >
@@ -269,12 +306,14 @@ function StageColumn({
   stage,
   label,
   candidates,
+  isAvailableDrop,
   isDropTarget,
 }: {
   jobId: string;
   stage: PipelineStage;
   label: string;
   candidates: PipelineCandidate[];
+  isAvailableDrop: boolean;
   isDropTarget: boolean;
 }) {
   const id = dropId(jobId, stage);
@@ -284,7 +323,11 @@ function StageColumn({
     <div
       ref={setNodeRef}
       className={`min-h-[160px] border-r border-border/60 p-3 transition last:border-r-0 ${
-        isDropTarget ? "bg-secondary/50 ring-2 ring-inset ring-primary/20" : ""
+        isDropTarget
+          ? "bg-secondary/50 ring-2 ring-inset ring-primary/20"
+          : isAvailableDrop
+            ? "bg-secondary/20"
+            : ""
       }`}
     >
       <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-foreground/40">
@@ -305,9 +348,11 @@ function StageColumn({
             />
           ))}
 
-          {isDropTarget && <DropLandingSlot stageLabel={label} />}
+          {isAvailableDrop && (
+            <DropLandingSlot stageLabel={label} emphasized={isDropTarget} />
+          )}
 
-          {!isDropTarget && candidates.length === 0 && (
+          {!isAvailableDrop && candidates.length === 0 && (
             <div className="rounded-lg border border-dashed border-border/80 py-8 text-center text-[11px] text-foreground/30">
               Empty
             </div>
@@ -402,6 +447,9 @@ function JobRow({
               stage={stage.key}
               label={stage.label}
               candidates={pipeline.candidates[stage.key]}
+              isAvailableDrop={
+                activeDrag?.jobId === pipeline.id && activeDrag.stage !== stage.key
+              }
               isDropTarget={
                 activeDrag?.jobId === pipeline.id &&
                 overTarget?.jobId === pipeline.id &&
@@ -641,7 +689,7 @@ export function ApplicationsBoard() {
   };
 
   return (
-    <section className="animate-fade-up space-y-6">
+    <section className="animate-fade-up space-y-6 ">
       <PageHeader
         title="Applications"
         badge={<span className="badge badge-neutral">{totalApplications}</span>}
@@ -673,7 +721,7 @@ export function ApplicationsBoard() {
                 onClick={() => setView(value)}
                 className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition ${
                   view === value
-                    ? "bg-white text-foreground shadow-sm"
+                    ? "bg-surface text-foreground shadow-sm"
                     : "text-foreground/50 hover:text-foreground"
                 }`}
               >
@@ -742,6 +790,21 @@ export function ApplicationsBoard() {
                 />
               ))}
             </div>
+            <DragOverlay dropAnimation={null}>
+              {activeDrag ? (
+                <div className="w-[220px] cursor-grabbing">
+                  <CandidateCardContent
+                    candidate={activeDrag.candidate}
+                    isDragging
+                    moveHandle={
+                      <span className="grid h-7 w-7 shrink-0 place-content-center rounded-md text-primary">
+                        <MoveIcon />
+                      </span>
+                    }
+                  />
+                </div>
+              ) : null}
+            </DragOverlay>
           </DndContext>
         )
       ) : (
