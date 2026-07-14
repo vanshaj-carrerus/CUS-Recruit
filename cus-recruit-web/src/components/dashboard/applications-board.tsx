@@ -21,8 +21,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
 import type { Job, JobPipeline, PipelineCandidate } from "@/lib/types";
 import {
@@ -186,19 +188,21 @@ function CandidateCardContent({
   candidate,
   moveHandle,
   isDragging,
+  href,
 }: {
   candidate: PipelineCandidate;
   moveHandle?: React.ReactNode;
   isDragging?: boolean;
+  href?: string;
 }) {
-  return (
-    <article
-      className={`box-border w-full rounded-lg border border-border bg-surface p-3 ${
-        isDragging
-          ? "scale-[1.02] cursor-grabbing border-primary/30 shadow-[0_20px_50px_-12px_rgba(var(--primary-shadow),0.28)] ring-2 ring-primary/15"
-          : "transition hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
-      }`}
-    >
+  const className = `box-border block w-full rounded-lg border border-border bg-surface p-3 text-left ${
+    isDragging
+      ? "cursor-grabbing border-primary/30 shadow-[0_12px_28px_-10px_rgba(var(--primary-shadow),0.22)]"
+      : "cursor-pointer transition hover:border-primary/25 hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
+  }`;
+
+  const content = (
+    <>
       <div className="flex items-start justify-between gap-2">
         <span
           className={`grid h-8 w-8 shrink-0 place-content-center rounded-full text-xs font-bold ${candidate.avatarColor}`}
@@ -235,14 +239,25 @@ function CandidateCardContent({
             target="_blank"
             rel="noreferrer"
             className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary hover:underline"
+            onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
           >
             CV
           </a>
         )}
       </div>
-    </article>
+    </>
   );
+
+  if (href && !isDragging) {
+    return (
+      <Link href={href} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <article className={className}>{content}</article>;
 }
 
 function SortableCandidateCard({
@@ -268,7 +283,7 @@ function SortableCandidateCard({
   });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: isDragging ? undefined : CSS.Transform.toString(transform),
     transition,
   };
 
@@ -284,11 +299,13 @@ function SortableCandidateCard({
       >
         <CandidateCardContent
           candidate={candidate}
+          href={`/dashboard/candidates/${candidate.id}?from=applications`}
           moveHandle={
             <button
               type="button"
               aria-label={`Move ${candidate.name}`}
               className="grid h-7 w-7 shrink-0 place-content-center rounded-md cursor-grab text-foreground/35 transition hover:bg-muted hover:text-primary"
+              onClick={(event) => event.preventDefault()}
               {...listeners}
               {...attributes}
             >
@@ -474,6 +491,7 @@ export function ApplicationsBoard() {
   const [hideEmpty, setHideEmpty] = useState(false);
   const [collapsedJobs, setCollapsedJobs] = useState<Set<string>>(new Set());
   const [activeDrag, setActiveDrag] = useState<DragItemData | null>(null);
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [overTarget, setOverTarget] = useState<{ jobId: string; stage: PipelineStage } | null>(
     null,
   );
@@ -583,6 +601,7 @@ export function ApplicationsBoard() {
   const handleDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current as DragItemData | undefined;
     if (data) setActiveDrag(data);
+    setDragWidth(event.active.rect.current.initial?.width ?? null);
   };
 
   const handleDragOver = (event: DragOverEvent) => {
@@ -606,6 +625,7 @@ export function ApplicationsBoard() {
     const dragData = active.data.current as DragItemData | undefined;
 
     setActiveDrag(null);
+    setDragWidth(null);
     setOverTarget(null);
 
     if (!dragData || !over) return;
@@ -685,11 +705,12 @@ export function ApplicationsBoard() {
 
   const handleDragCancel = () => {
     setActiveDrag(null);
+    setDragWidth(null);
     setOverTarget(null);
   };
 
   return (
-    <section className="animate-fade-up space-y-6 ">
+    <section className="animate-fade-up space-y-6 h-[calc(100vh-100px)]">
       <PageHeader
         title="Applications"
         badge={<span className="badge badge-neutral">{totalApplications}</span>}
@@ -790,21 +811,28 @@ export function ApplicationsBoard() {
                 />
               ))}
             </div>
-            <DragOverlay dropAnimation={null}>
-              {activeDrag ? (
-                <div className="w-[220px] cursor-grabbing">
-                  <CandidateCardContent
-                    candidate={activeDrag.candidate}
-                    isDragging
-                    moveHandle={
-                      <span className="grid h-7 w-7 shrink-0 place-content-center rounded-md text-primary">
-                        <MoveIcon />
-                      </span>
-                    }
-                  />
-                </div>
-              ) : null}
-            </DragOverlay>
+            {typeof document !== "undefined" &&
+              createPortal(
+                <DragOverlay dropAnimation={null}>
+                  {activeDrag ? (
+                    <div
+                      className="cursor-grabbing"
+                      style={dragWidth != null ? { width: dragWidth } : undefined}
+                    >
+                      <CandidateCardContent
+                        candidate={activeDrag.candidate}
+                        isDragging
+                        moveHandle={
+                          <span className="grid h-7 w-7 shrink-0 place-content-center rounded-md text-primary">
+                            <MoveIcon />
+                          </span>
+                        }
+                      />
+                    </div>
+                  ) : null}
+                </DragOverlay>,
+                document.body,
+              )}
           </DndContext>
         )
       ) : (

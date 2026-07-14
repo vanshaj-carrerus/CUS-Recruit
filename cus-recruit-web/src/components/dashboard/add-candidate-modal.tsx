@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { PIPELINE_STAGES } from "@/lib/stages";
 import type { Job } from "@/lib/types";
@@ -32,8 +33,7 @@ const emptyForm: AddCandidateFormData = {
   notes: "",
 };
 
-const fieldLabel =
-  "mb-1.5 block text-sm font-medium text-foreground";
+const fieldLabel = "mb-1.5 block text-sm font-medium text-foreground";
 
 export function AddCandidateModal({
   open,
@@ -43,11 +43,16 @@ export function AddCandidateModal({
   jobs,
 }: AddCandidateModalProps) {
   const [form, setForm] = useState<AddCandidateFormData>(emptyForm);
+  const [mounted, setMounted] = useState(false);
 
   const selectedJob = useMemo(
     () => jobs.find((job) => job.id === form.jobId) ?? null,
     [form.jobId, jobs],
   );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -63,10 +68,11 @@ export function AddCandidateModal({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
     };
   }, [open, onClose, jobs]);
 
@@ -80,100 +86,25 @@ export function AddCandidateModal({
     await onSubmit(form);
   };
 
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  if (!open || !mounted) return null;
 
-  // #region agent log
-  useLayoutEffect(() => {
-    if (!open) return;
-    const overlay = overlayRef.current;
-    const dialog = dialogRef.current;
-    if (!overlay || !dialog) return;
-
-    const measure = () => {
-      const o = overlay.getBoundingClientRect();
-      const d = dialog.getBoundingClientRect();
-      const cs = getComputedStyle(overlay);
-      const ancestorInfo: Array<{
-        tag: string;
-        className: string;
-        transform: string;
-        filter: string;
-      }> = [];
-      let el: HTMLElement | null = overlay.parentElement;
-      while (el && ancestorInfo.length < 8) {
-        const s = getComputedStyle(el);
-        if (s.transform !== "none" || s.filter !== "none" || s.perspective !== "none") {
-          ancestorInfo.push({
-            tag: el.tagName,
-            className: el.className?.toString?.().slice(0, 120) ?? "",
-            transform: s.transform,
-            filter: s.filter,
-          });
-        }
-        el = el.parentElement;
-      }
-      const viewportCenterY = window.innerHeight / 2;
-      const dialogCenterY = d.top + d.height / 2;
-      fetch("http://127.0.0.1:7675/ingest/3f4cd4ba-7857-4464-a165-2f6c7a861304", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Debug-Session-Id": "cbf0f6",
-        },
-        body: JSON.stringify({
-          sessionId: "cbf0f6",
-          runId: "pre-fix",
-          hypothesisId: "A-B-C-D-E",
-          location: "add-candidate-modal.tsx:measure",
-          message: "Modal vertical geometry",
-          data: {
-            viewportH: window.innerHeight,
-            viewportW: window.innerWidth,
-            overlay: { top: o.top, height: o.height, bottom: o.bottom },
-            dialog: { top: d.top, height: d.height, bottom: d.bottom },
-            dialogCenterY,
-            viewportCenterY,
-            offsetFromCenter: dialogCenterY - viewportCenterY,
-            overlayAlignItems: cs.alignItems,
-            overlayJustifyContent: cs.justifyContent,
-            overlayDisplay: cs.display,
-            overlayPosition: cs.position,
-            dialogTransform: getComputedStyle(dialog).transform,
-            transformedAncestors: ancestorInfo,
-          },
-          timestamp: Date.now(),
-        }),
-      }).catch(() => {});
-    };
-
-    measure();
-    requestAnimationFrame(measure);
-  }, [open]);
-  // #endregion
-
-  if (!open) return null;
-
-  return (
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-    >
+  return createPortal(
+    <div className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-6 sm:pt-[8vh] sm:pb-10">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
+        className="fixed inset-0 bg-foreground/40 backdrop-blur-sm"
       />
 
       <div
-        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-candidate-title"
-        className="animate-scale-in absolute inset-0 mx-auto overflow-auto flex w-full max-w-2xl flex-col rounded-2xl border border-border bg-surface shadow-[0_24px_80px_-20px_rgba(var(--shadow-color),0.55)]"
+        className="animate-scale-in relative z-10 flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_80px_-20px_rgba(var(--shadow-color),0.55)]"
+        onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-5 sm:px-8 sm:py-6">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 py-5 sm:px-8 sm:py-6">
           <div className="min-w-0">
             <h2
               id="add-candidate-title"
@@ -198,11 +129,11 @@ export function AddCandidateModal({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} className="flex flex-col">
-          <div className="space-y-6 px-6 py-6 sm:px-8 sm:py-7">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="max-h-[min(60vh,520px)] space-y-6 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-3">
-                <label htmlFor="add-candidate-job" className={fieldLabel + " mb-0"}>
+                <label htmlFor="add-candidate-job" className={`${fieldLabel} mb-0`}>
                   Job <span className="text-primary">*</span>
                 </label>
                 {selectedJob ? (
@@ -314,7 +245,7 @@ export function AddCandidateModal({
             </div>
           </div>
 
-          <footer className="flex flex-col-reverse gap-3 border-t border-border bg-muted/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+          <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-muted/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
             <button
               type="button"
               onClick={onClose}
@@ -333,6 +264,7 @@ export function AddCandidateModal({
           </footer>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
