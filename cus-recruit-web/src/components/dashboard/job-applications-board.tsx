@@ -24,6 +24,7 @@ import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
+import { useCandidatesLiveSync } from "@/lib/extension-sync";
 import type { JobPipeline, JobWithCounts, PipelineCandidate } from "@/lib/types";
 
 type DragItemData = {
@@ -362,9 +363,11 @@ export function JobApplicationsBoard({ jobId }: { jobId: string }) {
     null,
   );
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setError("");
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setIsLoading(true);
+      setError("");
+    }
 
     try {
       const [jobRes, pipelineRes] = await Promise.all([
@@ -388,18 +391,25 @@ export function JobApplicationsBoard({ jobId }: { jobId: string }) {
 
       setJob(jobData.job);
       setPipeline(pipelineData.pipelines?.[0] ?? null);
+      setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load job applications.");
-      setJob(null);
-      setPipeline(null);
+      if (!opts?.silent) {
+        setError(err instanceof Error ? err.message : "Failed to load job applications.");
+        setJob(null);
+        setPipeline(null);
+      }
     } finally {
-      setIsLoading(false);
+      if (!opts?.silent) setIsLoading(false);
     }
   }, [jobId]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useCandidatesLiveSync(() => {
+    void loadData({ silent: true });
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),

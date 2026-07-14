@@ -107,10 +107,23 @@ export function serializeCandidate(candidate: {
   workAuthorized?: boolean | null;
   preferredLocations?: string[];
   screeningAnswers?: Record<string, unknown>;
+  department?: string;
+  role?: string;
+  tags?: string[];
+  rating?: number;
+  comments?: Array<{
+    id: string;
+    author: string;
+    body: string;
+    createdAt: string;
+  }>;
+  nurtured?: boolean;
+  meetingAt?: string;
   status: PipelineStage;
   source?: string;
   notes?: string;
   createdAt: Date;
+  updatedAt?: Date;
 }) {
   return {
     id: String(candidate._id),
@@ -134,12 +147,20 @@ export function serializeCandidate(candidate: {
     workAuthorized: candidate.workAuthorized ?? null,
     preferredLocations: candidate.preferredLocations ?? [],
     screeningAnswers: candidate.screeningAnswers ?? {},
+    department: candidate.department ?? "",
+    role: candidate.role ?? "",
+    tags: candidate.tags ?? [],
+    rating: typeof candidate.rating === "number" ? candidate.rating : 0,
+    comments: candidate.comments ?? [],
+    nurtured: Boolean(candidate.nurtured),
+    meetingAt: candidate.meetingAt ?? "",
     status: candidate.status,
     source: (candidate.source === "manual" ? "manual" : "application") as
       | "application"
       | "manual",
     notes: candidate.notes ?? "",
     createdAt: candidate.createdAt,
+    updatedAt: candidate.updatedAt ?? candidate.createdAt,
   };
 }
 
