@@ -94,13 +94,31 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       jobId?: string;
       name?: string;
+      firstName?: string;
+      lastName?: string;
       email?: string;
       phone?: string;
+      phoneCountryCode?: string;
+      linkedinUrl?: string;
+      preferredLocations?: string[];
+      expectedSalary?: number | null;
+      salaryCurrency?: string;
+      department?: string;
+      role?: string;
+      tags?: string[];
+      rating?: number;
       status?: string;
       notes?: string;
     };
 
-    if (!body.jobId || !body.name?.trim() || !body.email?.trim()) {
+    const firstName = body.firstName?.trim() ?? "";
+    const lastName = body.lastName?.trim() ?? "";
+    const name =
+      body.name?.trim() ||
+      `${firstName} ${lastName}`.trim() ||
+      "";
+
+    if (!body.jobId || !name || !body.email?.trim()) {
       return NextResponse.json(
         { message: "Job, name, and email are required." },
         { status: 400 },
@@ -136,9 +154,31 @@ export async function POST(request: Request) {
     const candidate = await CandidateModel.create({
       jobId: body.jobId,
       tenantId,
-      name: body.name.trim(),
+      name,
+      firstName,
+      lastName,
       email,
       phone: body.phone?.trim() ?? "",
+      phoneCountryCode: body.phoneCountryCode?.trim() ?? "",
+      linkedinUrl: body.linkedinUrl?.trim() ?? "",
+      preferredLocations: Array.isArray(body.preferredLocations)
+        ? body.preferredLocations.map((l) => String(l).trim()).filter(Boolean)
+        : [],
+      expectedSalary:
+        typeof body.expectedSalary === "number" ? body.expectedSalary : null,
+      salaryCurrency: body.salaryCurrency?.trim() ?? "",
+      department: body.department?.trim() ?? (job.team || ""),
+      role: body.role?.trim() ?? "",
+      tags: Array.isArray(body.tags)
+        ? body.tags.map((t) => String(t).trim()).filter(Boolean)
+        : [],
+      rating:
+        typeof body.rating === "number"
+          ? Math.max(0, Math.min(5, Math.round(body.rating)))
+          : 0,
+      comments: [],
+      nurtured: false,
+      meetingAt: "",
       resumeUrl: "",
       status: (body.status ?? "applied") as CandidateStatus,
       source: "manual",

@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
+import { useCandidatesLiveSync } from "@/lib/extension-sync";
 import type { Job, JobPipeline, PipelineCandidate } from "@/lib/types";
 import {
   AddCandidateModal,
@@ -500,8 +501,8 @@ export function ApplicationsBoard() {
   const [toast, setToast] = useState<string | null>(null);
   const canManageApplications = hasPermission("applications.manage");
 
-  const loadPipelines = useCallback(async () => {
-    setIsLoading(true);
+  const loadPipelines = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setIsLoading(true);
     try {
       const response = await fetch("/api/candidates");
       const data = (await response.json()) as {
@@ -521,15 +522,19 @@ export function ApplicationsBoard() {
       setPipelines(data.pipelines ?? []);
       setJobs(data.jobs ?? []);
     } catch {
-      setPipelines([]);
+      if (!opts?.silent) setPipelines([]);
     } finally {
-      setIsLoading(false);
+      if (!opts?.silent) setIsLoading(false);
     }
   }, [router]);
 
   useEffect(() => {
     void loadPipelines();
   }, [loadPipelines]);
+
+  useCandidatesLiveSync(() => {
+    void loadPipelines({ silent: true });
+  });
 
   useEffect(() => {
     if (!toast) return;

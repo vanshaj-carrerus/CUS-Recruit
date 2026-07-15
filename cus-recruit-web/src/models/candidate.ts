@@ -110,6 +110,47 @@ const candidateSchema = new Schema(
       type: Schema.Types.Mixed,
       default: {},
     },
+    department: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    role: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    rating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    comments: {
+      type: [
+        {
+          id: { type: String, required: true },
+          author: { type: String, default: "" },
+          body: { type: String, default: "" },
+          createdAt: { type: String, default: "" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    nurtured: {
+      type: Boolean,
+      default: false,
+    },
+    meetingAt: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     status: {
       type: String,
       enum: CANDIDATE_STATUS,
@@ -132,7 +173,7 @@ const candidateSchema = new Schema(
     },
   },
   {
-    timestamps: { createdAt: true, updatedAt: false },
+    timestamps: { createdAt: true, updatedAt: true },
     versionKey: false,
   },
 );
