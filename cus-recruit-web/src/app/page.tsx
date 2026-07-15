@@ -21,7 +21,7 @@ export default function Home() {
             </Link>
             <Link href="/careers/demo-company" className="btn-secondary rounded-xl px-7 py-3.5 text-sm font-semibold">
               View Career Page
-            </Link>
+            </Link> 
           </div>
         </header>
 
