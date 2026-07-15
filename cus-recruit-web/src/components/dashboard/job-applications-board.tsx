@@ -560,7 +560,7 @@ export function JobApplicationsBoard({ jobId }: { jobId: string }) {
     return (
       <div className="space-y-4">
         <Link
-          href="/dashboard"
+          href="/dashboard/jobs"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/60 transition hover:text-primary"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -578,7 +578,7 @@ export function JobApplicationsBoard({ jobId }: { jobId: string }) {
   return (
     <section className="animate-fade-up space-y-6">
       <Link
-        href="/dashboard"
+        href="/dashboard/jobs"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/60 transition hover:text-primary"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

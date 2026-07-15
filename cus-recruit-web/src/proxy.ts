@@ -16,7 +16,9 @@ const PUBLIC_PATHS = [
 function isPublicPath(pathname: string) {
   if (PUBLIC_PATHS.some((path) => pathname === path)) return true;
   if (pathname.startsWith("/careers/")) return true;
+  if (pathname.startsWith("/interview/")) return true;
   if (pathname.startsWith("/api/jobs/apply")) return true;
+  if (pathname.startsWith("/api/zoom/interview/")) return true;
   if (pathname.startsWith("/api/auth/accept-invite")) return true;
   if (pathname.startsWith("/api/auth/set-password")) return true;
   if (pathname.startsWith("/api/auth/send-verification")) return true;
@@ -86,6 +88,10 @@ export async function proxy(request: NextRequest) {
     }
 
     if (pathname.startsWith("/api/jobs/apply")) {
+      return NextResponse.next({ request });
+    }
+
+    if (pathname.startsWith("/api/zoom/interview/")) {
       return NextResponse.next({ request });
     }
 

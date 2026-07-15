@@ -14,6 +14,8 @@ interface PermissionsSelectorProps {
   onChange: (permissions: Permission[]) => void;
   disabled?: boolean;
   showPresets?: boolean;
+  /** When true, empty selection is allowed (no access). */
+  allowEmpty?: boolean;
 }
 
 const PERMISSION_ICONS: Record<(typeof PERMISSION_GROUPS)[number]["key"], ReactNode> = {
@@ -69,6 +71,7 @@ export function PermissionsSelector({
   onChange,
   disabled,
   showPresets = true,
+  allowEmpty = false,
 }: PermissionsSelectorProps) {
   const toggle = (permission: Permission) => {
     if (disabled) return;
@@ -82,22 +85,33 @@ export function PermissionsSelector({
   const activePreset = PERMISSION_PRESETS.find((preset) =>
     arraysEqual(value, preset.permissions),
   );
+  const isNoAccess = value.length === 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {showPresets && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium uppercase tracking-wider text-foreground/45">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/45">
               Quick presets
             </p>
-            {value.length > 0 && (
-              <span className="text-xs text-foreground/40">
-                {value.length} of {ALL_PERMISSIONS.length} enabled
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground/50">
+                {value.length}/{ALL_PERMISSIONS.length} enabled
               </span>
-            )}
+              {allowEmpty && value.length > 0 && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onChange([])}
+                  className="text-[11px] font-medium text-foreground/45 transition hover:text-foreground/70 disabled:opacity-60"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className={`grid gap-2 ${allowEmpty ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
             {PERMISSION_PRESETS.map((preset) => {
               const isActive = activePreset?.key === preset.key;
 
@@ -107,17 +121,36 @@ export function PermissionsSelector({
                   type="button"
                   disabled={disabled}
                   onClick={() => onChange([...preset.permissions])}
-                  className={`rounded-full border px-3 py-1.5 text-left transition ${
+                  className={`rounded-xl border px-2.5 py-2.5 text-center transition ${
                     isActive
-                      ? "border-primary/40 bg-secondary text-primary shadow-[inset_0_0_0_1px_rgba(79,70,229,0.12)]"
-                      : "border-border bg-white text-foreground/65 hover:border-primary/25 hover:bg-secondary/50"
+                      ? "border-primary/45 bg-secondary text-primary shadow-[inset_0_0_0_1px_rgba(var(--primary-shadow),0.12)]"
+                      : "border-border/80 bg-surface text-foreground/65 hover:border-primary/30 hover:bg-muted/40"
                   } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
                 >
-                  <span className="block text-xs font-semibold">{preset.label}</span>
-                  <span className="block text-[10px] text-foreground/40">{preset.description}</span>
+                  <span className="block text-xs font-semibold leading-tight">{preset.label}</span>
+                  <span className="mt-0.5 block text-[10px] leading-tight text-foreground/40">
+                    {preset.description}
+                  </span>
                 </button>
               );
             })}
+            {allowEmpty && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange([])}
+                className={`rounded-xl border px-2.5 py-2.5 text-center transition ${
+                  isNoAccess
+                    ? "border-primary/45 bg-secondary text-primary shadow-[inset_0_0_0_1px_rgba(var(--primary-shadow),0.12)]"
+                    : "border-border/80 bg-surface text-foreground/65 hover:border-primary/30 hover:bg-muted/40"
+                } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+              >
+                <span className="block text-xs font-semibold leading-tight">No access</span>
+                <span className="mt-0.5 block text-[10px] leading-tight text-foreground/40">
+                  Nothing enabled
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -129,14 +162,14 @@ export function PermissionsSelector({
           return (
             <label
               key={group.key}
-              className={`group relative flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 transition-all duration-200 ${
+              className={`group relative flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-all duration-200 ${
                 checked
-                  ? "border-primary/35 bg-secondary/80 shadow-[0_0_0_1px_rgba(79,70,229,0.08)]"
-                  : "border-border bg-white hover:border-foreground/15 hover:bg-muted/30"
+                  ? "border-primary/40 bg-secondary/70 shadow-[0_0_0_1px_rgba(var(--primary-shadow),0.08)]"
+                  : "border-border/80 bg-surface hover:border-foreground/15 hover:bg-muted/35"
               } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
             >
               {checked && (
-                <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full bg-primary" />
+                <span className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-primary" />
               )}
 
               <input
@@ -148,30 +181,30 @@ export function PermissionsSelector({
               />
 
               <span
-                className={`mt-0.5 grid h-[18px] w-[18px] shrink-0 place-content-center rounded-[5px] border-2 transition-all duration-200 ${
+                className={`grid h-[18px] w-[18px] shrink-0 place-content-center rounded-[5px] border-2 transition-all duration-200 ${
                   checked
-                    ? "border-primary bg-primary text-white"
-                    : "border-foreground/20 bg-white group-hover:border-primary/40"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-foreground/20 bg-surface group-hover:border-primary/40"
                 }`}
               >
                 {checked && <CheckIcon />}
               </span>
 
               <span
-                className={`grid h-9 w-9 shrink-0 place-content-center rounded-lg transition-colors ${
+                className={`grid h-8 w-8 shrink-0 place-content-center rounded-lg transition-colors ${
                   checked
-                    ? "bg-primary/10 text-primary"
+                    ? "bg-primary/12 text-primary"
                     : "bg-muted text-foreground/40 group-hover:text-foreground/55"
                 }`}
               >
                 {PERMISSION_ICONS[group.key]}
               </span>
 
-              <span className="min-w-0 flex-1 pt-0.5">
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-foreground">
                   {group.label}
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-foreground/50">
+                <span className="mt-0.5 block text-xs leading-snug text-foreground/50">
                   {group.description}
                 </span>
               </span>
@@ -181,8 +214,16 @@ export function PermissionsSelector({
       </div>
 
       {value.length === 0 && (
-        <p className="rounded-lg border border-dashed border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800">
-          Select at least one permission so this employee can access your workspace.
+        <p
+          className={`rounded-xl border border-dashed px-3.5 py-2.5 text-xs leading-relaxed ${
+            allowEmpty
+              ? "border-border/80 bg-muted/40 text-foreground/55"
+              : "border-warning/35 bg-[var(--warning-bg)] text-warning"
+          }`}
+        >
+          {allowEmpty
+            ? "No permissions selected — this employee won’t be able to manage anything until you grant access."
+            : "Select at least one permission so this employee can access your workspace."}
         </p>
       )}
     </div>

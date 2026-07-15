@@ -47,7 +47,7 @@ export function ReportSidebar({
       </div>
       <div className="mt-4 border-t border-border pt-3">
         <Link
-          href="/dashboard"
+          href="/dashboard/jobs"
           className="block rounded-xl px-3 py-2 text-xs font-medium text-foreground/45 transition hover:bg-muted hover:text-foreground"
         >
           ← Back to jobs

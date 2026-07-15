@@ -124,7 +124,7 @@ export function JobAnalyticsView({ jobId }: JobAnalyticsViewProps) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
         <p className="text-sm text-foreground/50">Job not found.</p>
-        <Link href="/dashboard" className={btnSecondary}>
+        <Link href="/dashboard/jobs" className={btnSecondary}>
           Back to jobs
         </Link>
       </div>

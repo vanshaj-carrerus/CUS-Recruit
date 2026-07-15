@@ -466,7 +466,7 @@ export function JobEditShell({
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
         <p className="text-sm text-foreground/50">Job not found.</p>
-        <Link href="/dashboard" className={btnPrimary}>
+        <Link href="/dashboard/jobs" className={btnPrimary}>
           Back to jobs
         </Link>
       </div>
@@ -519,7 +519,7 @@ export function JobEditShell({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link
-            href="/dashboard"
+            href="/dashboard/jobs"
             className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-foreground/50 transition hover:text-primary"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

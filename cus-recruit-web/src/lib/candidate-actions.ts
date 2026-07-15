@@ -54,8 +54,7 @@ const NOTES: CandidateActionDef = {
 const SCHEDULE: CandidateActionDef = {
   id: "schedule_meeting",
   label: "Schedule meeting",
-  description: "Book Google Meet, Zoom, or Microsoft Teams",
-  comingSoon: true,
+  description: "Create a Zoom interview lobby link for this candidate",
 };
 
 /** Actions available for each pipeline status. */
@@ -95,11 +94,9 @@ export const ACTIONS_BY_STATUS: Record<CandidateStatus, CandidateActionDef[]> = 
   ],
   interview: [
     {
-      id: "schedule_meeting",
+      ...SCHEDULE,
       label: "Schedule interview",
-      description: "Book Google Meet, Zoom, or Microsoft Teams",
       primary: true,
-      comingSoon: true,
     },
     {
       id: "send_interview_invite",

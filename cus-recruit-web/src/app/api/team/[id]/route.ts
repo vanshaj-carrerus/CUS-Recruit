@@ -21,13 +21,6 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const permissions = normalizePermissions(body.permissions);
 
-    if (permissions.length === 0) {
-      return NextResponse.json(
-        { message: "Select at least one permission." },
-        { status: 400 },
-      );
-    }
-
     await connectToDatabase();
 
     const member = await UserModel.findOne({
