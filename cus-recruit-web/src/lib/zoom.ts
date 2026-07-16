@@ -6,12 +6,21 @@ const ZOOM_API_BASE = "https://api.zoom.us/v2";
 let cachedAccessToken: { token: string; expiresAt: number } | null = null;
 
 export function getZoomSdkCredentials() {
+  // Must come from a Meeting SDK (or General+Meeting SDK) app — NOT Server-to-Server OAuth.
+  // S2S Client ID/Secret can create meetings via REST, but cannot sign Meeting SDK JWTs.
   const sdkKey = process.env.ZOOM_SDK_KEY?.trim();
   const sdkSecret = process.env.ZOOM_SDK_SECRET?.trim();
 
   if (!sdkKey || !sdkSecret) {
     throw new Error(
-      "Zoom Meeting SDK is not configured. Set ZOOM_SDK_KEY and ZOOM_SDK_SECRET.",
+      "Zoom Meeting SDK is not configured. Create a Meeting SDK app in Zoom Marketplace and set ZOOM_SDK_KEY / ZOOM_SDK_SECRET to that app's Client ID / Client Secret (not your Server-to-Server OAuth credentials).",
+    );
+  }
+
+  const s2sClientId = process.env.ZOOM_CLIENT_ID?.trim();
+  if (s2sClientId && sdkKey === s2sClientId) {
+    throw new Error(
+      "ZOOM_SDK_KEY matches ZOOM_CLIENT_ID. Meeting SDK signatures require a separate Meeting SDK app — Server-to-Server OAuth credentials produce \"Signature is invalid\".",
     );
   }
 
@@ -80,6 +89,7 @@ export type ZoomMeetingRole = 0 | 1;
 /**
  * Meeting SDK JWT signature (server-side only).
  * role 0 = attendee/candidate, role 1 = host/interviewer
+ * @see https://developers.zoom.us/docs/meeting-sdk/auth/
  */
 export async function generateZoomSdkSignature(
   meetingNumber: string,
@@ -87,13 +97,14 @@ export async function generateZoomSdkSignature(
 ): Promise<{ signature: string; sdkKey: string }> {
   const { sdkKey, sdkSecret } = getZoomSdkCredentials();
   const iat = Math.floor(Date.now() / 1000) - 30;
+  // Zoom requires exp/tokenExp at least 1800s after iat
   const exp = iat + 60 * 60 * 2;
 
   const signature = await new SignJWT({
-    sdkKey,
     appKey: sdkKey,
+    sdkKey,
     mn: String(meetingNumber),
-    role,
+    role: Number(role),
     tokenExp: exp,
   })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -166,7 +177,11 @@ export async function createZoomMeeting(
 
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`Failed to create Zoom meeting: ${detail}`);
+    const hostHint =
+      hostUserId === "me"
+        ? " Set ZOOM_HOST_EMAIL (or ZOOM_HOST_USER_ID) to a Zoom user email/id — S2S OAuth does not support \"me\"."
+        : "";
+    throw new Error(`Failed to create Zoom meeting: ${detail}.${hostHint}`);
   }
 
   const meeting = (await response.json()) as {

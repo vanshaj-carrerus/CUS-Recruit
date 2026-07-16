@@ -8,6 +8,16 @@ interface RouteContext {
   params: Promise<{ token: string }>;
 }
 
+function isMeetingSdkConfigured() {
+  const sdkKey = process.env.ZOOM_SDK_KEY?.trim();
+  const sdkSecret = process.env.ZOOM_SDK_SECRET?.trim();
+  const s2sClientId = process.env.ZOOM_CLIENT_ID?.trim();
+  if (!sdkKey || !sdkSecret) return false;
+  // Same value as S2S Client ID cannot sign Meeting SDK JWTs
+  if (s2sClientId && sdkKey === s2sClientId) return false;
+  return true;
+}
+
 /**
  * Public endpoint for candidates joining via /interview/[token].
  * Returns meeting credentials + a fresh attendee (role 0) SDK signature.
@@ -37,6 +47,17 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    if (!isMeetingSdkConfigured()) {
+      return NextResponse.json(
+        {
+          message:
+            "In-browser join is not set up yet. Use “Open in Zoom instead”, or ask your admin to add Meeting SDK credentials.",
+          zoomJoinUrl: interview.zoomJoinUrl,
+        },
+        { status: 503 },
+      );
+    }
+
     // Host joins from authenticated create flow; public lobby is always attendee.
     const role: 0 | 1 = body.role === 1 ? 1 : 0;
     const { signature, sdkKey } = await generateZoomSdkSignature(
@@ -55,6 +76,7 @@ export async function POST(request: Request, context: RouteContext) {
       durationMinutes: interview.durationMinutes,
       timezone: interview.timezone,
       userName: body.userName?.trim() || null,
+      zoomJoinUrl: interview.zoomJoinUrl,
     });
   } catch (error) {
     const message =
@@ -75,7 +97,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const interview = await InterviewModel.findOne({
       token: token.trim(),
       status: "scheduled",
-    }).select("topic startTime durationMinutes timezone status");
+    }).select("topic startTime durationMinutes timezone status zoomJoinUrl");
 
     if (!interview) {
       return NextResponse.json(
@@ -90,6 +112,8 @@ export async function GET(_request: Request, context: RouteContext) {
       durationMinutes: interview.durationMinutes,
       timezone: interview.timezone,
       status: interview.status,
+      zoomJoinUrl: interview.zoomJoinUrl,
+      sdkConfigured: isMeetingSdkConfigured(),
     });
   } catch (error) {
     const message =

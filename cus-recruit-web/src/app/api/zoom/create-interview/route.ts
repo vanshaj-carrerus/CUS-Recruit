@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { handleAuthError, requireUserPermission } from "@/lib/authz";
-import {
-  createZoomMeeting,
-  generateZoomSdkSignature,
-  getZoomSdkCredentials,
-} from "@/lib/zoom";
+import { createZoomMeeting } from "@/lib/zoom";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   InterviewModel,
@@ -23,7 +19,6 @@ export async function POST(request: Request) {
       agenda?: string;
       candidateId?: string;
       jobId?: string;
-      role?: 0 | 1;
     };
 
     const topic =
@@ -52,16 +47,6 @@ export async function POST(request: Request) {
       timezone: body.timezone,
       agenda: body.agenda,
     });
-
-    // Candidates join as attendees (role 0). Hosts use role 1.
-    const role: 0 | 1 = body.role === 1 ? 1 : 0;
-    const { signature, sdkKey } = await generateZoomSdkSignature(
-      meeting.meetingNumber,
-      role,
-    );
-
-    // Verify SDK credentials are present (also exposes sdkKey consistently)
-    getZoomSdkCredentials();
 
     await connectToDatabase();
     const token = createInterviewToken();
@@ -96,9 +81,6 @@ export async function POST(request: Request) {
         : `/interview/${interview.token}`,
       meetingNumber: meeting.meetingNumber,
       password: meeting.password,
-      signature,
-      sdkKey,
-      role,
       topic: meeting.topic,
       startTime: meeting.startTime,
       durationMinutes: meeting.duration,

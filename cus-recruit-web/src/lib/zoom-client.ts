@@ -1,6 +1,9 @@
 /**
  * Browser-only Zoom Meeting SDK helpers.
- * Kept in a separate module so the lobby UI can load without pulling Zoom on first paint.
+ *
+ * The npm package `@zoom/meetingsdk` peers on React 18 and crashes under React 19
+ * (`ReactCurrentOwner` undefined) when bundled with Next.js. Client View is loaded
+ * from Zoom's CDN in an isolated page instead (`/zoom-meeting.html`).
  */
 
 export type ZoomJoinCredentials = {
@@ -10,44 +13,28 @@ export type ZoomJoinCredentials = {
   sdkKey: string;
   userName: string;
   leaveUrl: string;
+  token?: string;
 };
 
+const STORAGE_KEY = "cus-recruit-zoom-join";
+
+/**
+ * Hands credentials to the CDN-based Zoom page and navigates there.
+ * Keeps React 19 and Zoom's bundled React 18 in separate documents.
+ */
 export async function joinZoomMeeting(credentials: ZoomJoinCredentials) {
-  const { ZoomMtg } = await import("@zoom/meetingsdk");
-
-  ZoomMtg.preLoadWasm();
-  ZoomMtg.prepareWebSDK();
-
-  await new Promise<void>((resolve, reject) => {
-    ZoomMtg.init({
-      leaveUrl: credentials.leaveUrl,
-      patchJsMedia: true,
-      leaveOnPageUnload: true,
-      disableCORP: !window.crossOriginIsolated,
-      success: () => resolve(),
-      error: (error: unknown) =>
-        reject(
-          error instanceof Error
-            ? error
-            : new Error("Zoom SDK failed to initialize."),
-        ),
-    });
-  });
-
-  await new Promise<void>((resolve, reject) => {
-    ZoomMtg.join({
+  sessionStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      meetingNumber: credentials.meetingNumber,
+      password: credentials.password,
       signature: credentials.signature,
       sdkKey: credentials.sdkKey,
-      meetingNumber: credentials.meetingNumber,
-      passWord: credentials.password,
       userName: credentials.userName,
-      success: () => resolve(),
-      error: (error: unknown) =>
-        reject(
-          error instanceof Error
-            ? error
-            : new Error("Failed to join the Zoom meeting."),
-        ),
-    });
-  });
+      leaveUrl: credentials.leaveUrl,
+      token: credentials.token,
+    }),
+  );
+
+  window.location.assign("/zoom-meeting.html");
 }

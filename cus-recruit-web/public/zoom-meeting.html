@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CUS Recruit Interview</title>
+    <!--
+      Zoom Meeting SDK Client View via CDN.
+      Loaded outside the Next.js/React 19 bundle — the npm SDK requires React 18
+      and crashes with ReactCurrentOwner when bundled into React 19 apps.
+    -->
+    <link
+      type="text/css"
+      rel="stylesheet"
+      href="https://source.zoom.us/6.2.0/css/bootstrap.css"
+    />
+    <link
+      type="text/css"
+      rel="stylesheet"
+      href="https://source.zoom.us/6.2.0/css/react-select.css"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0f1115;
+        color: #f5f5f5;
+        font-family: system-ui, sans-serif;
+      }
+      #status {
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        text-align: center;
+      }
+      #status[hidden] {
+        display: none;
+      }
+      #status p {
+        max-width: 28rem;
+        line-height: 1.5;
+        opacity: 0.8;
+      }
+      #status .error {
+        color: #f87171;
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status">
+      <p id="status-text">Preparing your interview room…</p>
+    </div>
+    <div id="zmmtg-root"></div>
+    <div id="aria-notify-area"></div>
+
+    <script src="https://source.zoom.us/6.2.0/lib/vendor/react.min.js"></script>
+    <script src="https://source.zoom.us/6.2.0/lib/vendor/react-dom.min.js"></script>
+    <script src="https://source.zoom.us/6.2.0/lib/vendor/redux.min.js"></script>
+    <script src="https://source.zoom.us/6.2.0/lib/vendor/redux-thunk.min.js"></script>
+    <script src="https://source.zoom.us/6.2.0/lib/vendor/lodash.min.js"></script>
+    <script src="https://source.zoom.us/zoom-meeting-6.2.0.min.js"></script>
+    <script>
+      (function () {
+        var STORAGE_KEY = "cus-recruit-zoom-join";
+        var statusEl = document.getElementById("status");
+        var statusText = document.getElementById("status-text");
+
+        function showError(message) {
+          statusEl.hidden = false;
+          statusText.className = "error";
+          statusText.textContent = message;
+        }
+
+        function readCredentials() {
+          try {
+            var raw = sessionStorage.getItem(STORAGE_KEY);
+            if (!raw) return null;
+            sessionStorage.removeItem(STORAGE_KEY);
+            return JSON.parse(raw);
+          } catch (err) {
+            return null;
+          }
+        }
+
+        var credentials = readCredentials();
+        if (
+          !credentials ||
+          !credentials.meetingNumber ||
+          !credentials.signature ||
+          !credentials.sdkKey ||
+          !credentials.userName
+        ) {
+          showError(
+            "Missing meeting credentials. Return to the interview lobby and join again.",
+          );
+          return;
+        }
+
+        if (typeof ZoomMtg === "undefined") {
+          showError("Zoom Meeting SDK failed to load. Check your network and try again.");
+          return;
+        }
+
+        ZoomMtg.setZoomJSLib("https://source.zoom.us/6.2.0/lib", "/av");
+        ZoomMtg.preLoadWasm();
+        ZoomMtg.prepareWebSDK();
+
+        var leaveUrl =
+          credentials.leaveUrl ||
+          window.location.origin + "/interview/" + (credentials.token || "");
+
+        ZoomMtg.init({
+          leaveUrl: leaveUrl,
+          patchJsMedia: true,
+          leaveOnPageUnload: true,
+          disableCORP: !window.crossOriginIsolated,
+          success: function () {
+            statusEl.hidden = true;
+            ZoomMtg.join({
+              signature: credentials.signature,
+              meetingNumber: String(credentials.meetingNumber),
+              passWord: credentials.password || "",
+              userName: credentials.userName,
+              success: function () {},
+              error: function (error) {
+                var detail =
+                  (error && (error.reason || error.message || error.errorMessage)) ||
+                  "Failed to join the Zoom meeting.";
+                showError(String(detail));
+              },
+            });
+          },
+          error: function (error) {
+            var detail =
+              (error && (error.reason || error.message || error.errorMessage)) ||
+              "Zoom SDK failed to initialize.";
+            showError(String(detail));
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>

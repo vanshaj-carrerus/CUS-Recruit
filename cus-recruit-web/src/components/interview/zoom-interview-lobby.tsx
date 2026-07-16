@@ -7,6 +7,8 @@ type LobbyMeta = {
   startTime: string | null;
   durationMinutes: number;
   timezone: string;
+  zoomJoinUrl: string | null;
+  sdkConfigured: boolean;
 };
 
 type JoinPayload = {
@@ -58,6 +60,8 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
             startTime: payload.startTime,
             durationMinutes: payload.durationMinutes,
             timezone: payload.timezone,
+            zoomJoinUrl: payload.zoomJoinUrl || null,
+            sdkConfigured: Boolean(payload.sdkConfigured),
           });
         }
       } catch (error) {
@@ -81,6 +85,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
       await joinZoomMeeting({
         ...credentials,
         userName: name,
+        token,
         leaveUrl: `${window.location.origin}/interview/${token}?left=1`,
       });
     },
@@ -107,6 +112,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
       });
       const payload = (await response.json()) as JoinPayload & {
         message?: string;
+        zoomJoinUrl?: string;
       };
 
       if (!response.ok) {
@@ -115,8 +121,6 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
 
       setInMeeting(true);
       joinedOnce.current = true;
-
-      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
       await startMeeting(payload, name);
     } catch (error) {
       joinedOnce.current = false;
@@ -145,6 +149,9 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
     );
   }
 
+  const canEmbed = Boolean(meta?.sdkConfigured);
+  const zoomJoinUrl = meta?.zoomJoinUrl;
+
   return (
     <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       {!inMeeting && (
@@ -162,24 +169,26 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
             )}
 
             <form onSubmit={(e) => void handleJoin(e)} className="mt-8 space-y-5">
-              <div>
-                <label
-                  htmlFor="candidate-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground/80"
-                >
-                  Enter your full name
-                </label>
-                <input
-                  id="candidate-name"
-                  type="text"
-                  autoComplete="name"
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  placeholder="Jane Candidate"
-                  disabled={joining || !meta}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-(--ring) disabled:opacity-60"
-                />
-              </div>
+              {canEmbed && (
+                <div>
+                  <label
+                    htmlFor="candidate-name"
+                    className="mb-1.5 block text-sm font-medium text-foreground/80"
+                  >
+                    Enter your full name
+                  </label>
+                  <input
+                    id="candidate-name"
+                    type="text"
+                    autoComplete="name"
+                    value={userName}
+                    onChange={(e) => setUserName(e.target.value)}
+                    placeholder="Jane Candidate"
+                    disabled={joining || !meta}
+                    className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-(--ring) disabled:opacity-60"
+                  />
+                </div>
+              )}
 
               {joinError && (
                 <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -187,17 +196,42 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={joining || !meta}
-                className="btn-primary w-full justify-center py-3 text-sm disabled:opacity-60"
-              >
-                {joining ? "Joining interview room…" : "Join Interview Room"}
-              </button>
+              {!canEmbed && meta && (
+                <p className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground/65">
+                  In-browser join needs a Zoom Meeting SDK app. Until then, open
+                  the meeting in Zoom.
+                </p>
+              )}
+
+              {canEmbed && (
+                <button
+                  type="submit"
+                  disabled={joining || !meta}
+                  className="btn-primary w-full justify-center py-3 text-sm disabled:opacity-60"
+                >
+                  {joining ? "Joining interview room…" : "Join Interview Room"}
+                </button>
+              )}
+
+              {zoomJoinUrl && (
+                <a
+                  href={zoomJoinUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={
+                    canEmbed
+                      ? "btn-secondary flex w-full items-center justify-center py-3 text-sm"
+                      : "btn-primary flex w-full items-center justify-center py-3 text-sm"
+                  }
+                >
+                  {canEmbed ? "Open in Zoom instead" : "Open in Zoom"}
+                </a>
+              )}
 
               <p className="text-center text-xs text-foreground/40">
-                No Zoom account required. You will join as a guest inside this
-                page.
+                {canEmbed
+                  ? "No Zoom account required for in-browser join."
+                  : "You’ll join in the Zoom app or zoom.us in a new tab."}
               </p>
             </form>
           </div>
