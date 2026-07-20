@@ -7,6 +7,7 @@ const PUBLIC_PATHS = [
   "/",
   "/privacy",
   "/login",
+  "/forgot-password",
   "/verify-email",
   "/admin/login",
   "/accept-invite",

@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "www.teamtailor.com", pathname: "/images/**" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+    ],
+  },
   // Zoom Client View needs COOP/COEP for SharedArrayBuffer.
   // Use credentialless so Zoom CDN assets can load under React 19 isolation page.
   async headers() {

@@ -1,6 +1,13 @@
 import Link from "next/link";
 
+import { MarketingHomePage } from "@/components/home/marketing-home-page";
+
 export default function Home() {
+  return <MarketingHomePage />;
+}
+
+/** Previous homepage — kept (not deleted) for reference / fallback. */
+export function ClassicHomePage() {
   return (
     <main className="noise-texture relative min-h-screen overflow-hidden bg-background">
       <div className="gradient-mesh pointer-events-none absolute inset-0" />
@@ -21,7 +28,7 @@ export default function Home() {
             </Link>
             <Link href="/careers/demo-company" className="btn-secondary rounded-xl px-7 py-3.5 text-sm font-semibold">
               View Career Page
-            </Link> 
+            </Link>
           </div>
         </header>
 

@@ -68,6 +68,37 @@
   --accent: #a5b4fc;
 }
 
+/* CUS Tech marketing homepage — yellowfield studio */
+.theme-cus-tech {
+  --background: #f6f5f1;
+  --foreground: #121212;
+  --primary: #f0d84a;
+  --primary-foreground: #121212;
+  --secondary: #ebe8e0;
+  --muted: #e4e0d6;
+  --border: #d9d4c8;
+  --surface: #fffcf7;
+  --accent: #e2c63a;
+  --ring: rgba(240, 216, 74, 0.4);
+  --primary-shadow: 200, 170, 40;
+}
+
+.theme-cus-tech .cus-atmosphere {
+  background:
+    radial-gradient(ellipse 90% 60% at 8% -10%, rgba(240, 216, 74, 0.38), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 92% 8%, rgba(240, 216, 74, 0.18), transparent 50%),
+    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(235, 232, 224, 0.9), transparent 60%),
+    linear-gradient(180deg, #faf8f3 0%, #f6f5f1 45%, #f0eee8 100%);
+}
+
+.theme-cus-tech .cus-grid-fade {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(180deg, black 0%, transparent 78%);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -413,6 +444,94 @@ body {
 
 .animate-float-subtle {
   animation: float-subtle 6s ease-in-out infinite;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-image-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes brand-underline {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.cus-hero-rise {
+  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cus-hero-rise-2 {
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.cus-hero-rise-3 {
+  animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+.cus-hero-image {
+  animation: hero-image-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.cus-brand-mark-line {
+  transform-origin: left center;
+  animation: brand-underline 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+@keyframes logo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.logo-marquee {
+  overflow: hidden;
+}
+
+.logo-marquee-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: logo-marquee 55s linear infinite;
+}
+
+.logo-marquee:hover .logo-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee-track,
+  .cus-hero-rise,
+  .cus-hero-rise-2,
+  .cus-hero-rise-3,
+  .cus-hero-image,
+  .cus-brand-mark-line,
+  .animate-float-subtle {
+    animation: none !important;
+  }
 }
 
 /* ── Career site builder (unchanged dark tool aesthetic) ── */
