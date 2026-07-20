@@ -6,6 +6,7 @@ export const CANDIDATE_STATUS = [
   "interview",
   "offered",
   "hired",
+  "rejected",
 ] as const;
 
 export type CandidateStatus = (typeof CANDIDATE_STATUS)[number];

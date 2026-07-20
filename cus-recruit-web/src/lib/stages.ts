@@ -19,6 +19,7 @@ export function emptyStageCounts(): Record<PipelineStage, number> {
     interview: 0,
     offered: 0,
     hired: 0,
+    rejected: 0,
   };
 }
 
@@ -31,5 +32,6 @@ export function emptyCandidatesByStage(): Record<PipelineStage, PipelineCandidat
     interview: [],
     offered: [],
     hired: [],
+    rejected: [],
   };
 }

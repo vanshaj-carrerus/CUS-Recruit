@@ -124,10 +124,11 @@ export function normalizeJobDescriptionResult(
 
   // Double-encoded JSON string
   if (typeof payload === "string") {
+    const asString = payload;
     try {
-      payload = JSON.parse(payload) as unknown;
+      payload = JSON.parse(asString) as unknown;
     } catch {
-      return { description: payload.trim() };
+      return { description: asString.trim() };
     }
   }
 
