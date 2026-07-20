@@ -1,9 +1,9 @@
 /**
  * Browser-only Zoom Meeting SDK helpers.
  *
- * The npm package `@zoom/meetingsdk` peers on React 18 and crashes under React 19
- * (`ReactCurrentOwner` undefined) when bundled with Next.js. Client View is loaded
- * from Zoom's CDN in an isolated page instead (`/zoom-meeting.html`).
+ * Do not add `@zoom/meetingsdk` as an npm dependency: it peers on React 18.2.0 and
+ * breaks installs / runtime under React 19. Client View is loaded from Zoom's CDN
+ * in an isolated page instead (`/zoom-meeting.html`).
  */
 
 export type ZoomJoinCredentials = {

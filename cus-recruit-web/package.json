@@ -15,19 +15,14 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@google/generative-ai": "^0.24.1",
-    "@zoom/meetingsdk": "^6.2.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
-    "lodash": "^4.18.1",
     "mongoose": "^9.7.4",
     "next": "16.2.10",
     "nodemailer": "^9.0.3",
     "pdfkit": "^0.19.1",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "react-redux": "^8.1.2",
-    "redux": "^4.2.1",
-    "redux-thunk": "^2.4.2"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
