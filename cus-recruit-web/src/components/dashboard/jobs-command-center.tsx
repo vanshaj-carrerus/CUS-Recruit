@@ -12,11 +12,11 @@ import type { JobWithCounts } from "@/lib/types";
 import { btnPrimary } from "@/lib/ui";
 
 const avatarColors = [
-  "bg-rose-100 text-rose-600",
-  "bg-amber-100 text-amber-600",
-  "bg-sky-100 text-sky-600",
-  "bg-violet-100 text-violet-600",
-  "bg-emerald-100 text-emerald-600",
+  "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+  "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300",
+  "bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300",
+  "bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300",
+  "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300",
 ];
 
 function formatWorkType(value: string) {
@@ -259,6 +259,7 @@ export function JobsCommandCenter() {
       <section className="animate-fade-up space-y-6">
         <PageHeader
           title="Jobs"
+          description="Every open role in one place — publish, edit, and track how each position is performing."
           badge={
             <span className="badge badge-neutral">{jobs.length}</span>
           }
@@ -292,6 +293,25 @@ export function JobsCommandCenter() {
             </div>
           ))}
         </div>
+
+        {canManageJobs && publishedCount === 0 && jobs.length === 0 && (
+          <div className="flex flex-wrap items-start gap-4 rounded-xl border border-primary/15 bg-primary/5 px-5 py-4">
+            <span className="text-2xl">🚀</span>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Ready to start hiring?</p>
+              <p className="mt-1 max-w-lg text-sm leading-relaxed text-foreground/50">
+                Post your first role and share it on your career site. Most teams get their first
+                applicant within 48 hours of publishing.
+              </p>
+              <Link
+                href="/dashboard/jobs/new"
+                className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline"
+              >
+                Create your first job →
+              </Link>
+            </div>
+          </div>
+        )}
 
         <div className="surface-card overflow-hidden rounded-xl border border-border">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">

@@ -1,3 +1,4 @@
+import { BrandColorSettingsPanel } from "@/components/settings/brand-color-settings-panel";
 import { ThemeSettingsPanel } from "@/components/settings/theme-settings-panel";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -15,6 +16,7 @@ export default function DashboardSettingsPage() {
         />
 
         <ThemeSettingsPanel />
+        <BrandColorSettingsPanel />
       </div>
     </div>
   );

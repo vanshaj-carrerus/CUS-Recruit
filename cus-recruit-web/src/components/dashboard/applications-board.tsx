@@ -35,6 +35,11 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
+import {
+  ApplicationsListToolbar,
+  ApplicationsListView,
+  type SortKey,
+} from "@/components/dashboard/applications-list-view";
 import { btnPrimary } from "@/lib/ui";
 
 type DragItemData = {
@@ -489,6 +494,10 @@ export function ApplicationsBoard() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [view, setView] = useState<"board" | "list">("board");
+  const [listSearch, setListSearch] = useState("");
+  const [listStageFilter, setListStageFilter] = useState<PipelineStage | "all">("all");
+  const [listJobFilter, setListJobFilter] = useState("all");
+  const [listSort, setListSort] = useState<SortKey>("newest");
   const [hideEmpty, setHideEmpty] = useState(false);
   const [collapsedJobs, setCollapsedJobs] = useState<Set<string>>(new Set());
   const [activeDrag, setActiveDrag] = useState<DragItemData | null>(null);
@@ -714,10 +723,77 @@ export function ApplicationsBoard() {
     setOverTarget(null);
   };
 
+  const handleStatusChange = async (
+    candidateId: string,
+    jobId: string,
+    toStage: PipelineStage,
+  ) => {
+    const job = pipelines.find((item) => item.id === jobId);
+    if (!job) return;
+
+    let fromStage: PipelineStage | null = null;
+    for (const stage of PIPELINE_STAGES) {
+      if (job.candidates[stage.key].some((item) => item.id === candidateId)) {
+        fromStage = stage.key;
+        break;
+      }
+    }
+    if (!fromStage || fromStage === toStage) return;
+
+    const previous = pipelines;
+    setPipelines((current) =>
+      moveCandidateToStage(current, jobId, candidateId, fromStage, toStage),
+    );
+
+    try {
+      const response = await fetch(`/api/candidates/${candidateId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: toStage }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update candidate.");
+      }
+    } catch {
+      setPipelines(previous);
+      setToast("Could not update candidate stage.");
+    }
+  };
+
+  const listJobOptions = useMemo(
+    () => pipelines.map((pipeline) => ({ id: pipeline.id, title: pipeline.title })),
+    [pipelines],
+  );
+
+  const listResultCount = useMemo(() => {
+    const q = listSearch.trim().toLowerCase();
+    let count = 0;
+    for (const pipeline of pipelines) {
+      for (const stage of PIPELINE_STAGES) {
+        for (const candidate of pipeline.candidates[stage.key]) {
+          if (listStageFilter !== "all" && candidate.status !== listStageFilter) continue;
+          if (listJobFilter !== "all" && pipeline.id !== listJobFilter) continue;
+          if (q) {
+            const matches =
+              candidate.name.toLowerCase().includes(q) ||
+              candidate.email.toLowerCase().includes(q) ||
+              pipeline.title.toLowerCase().includes(q) ||
+              (pipeline.team || "").toLowerCase().includes(q);
+            if (!matches) continue;
+          }
+          count++;
+        }
+      }
+    }
+    return count;
+  }, [pipelines, listSearch, listStageFilter, listJobFilter]);
+
   return (
-    <section className="animate-fade-up space-y-6 h-[calc(100vh-100px)]">
+    <section className="animate-fade-up min-h-[calc(100vh-100px)] space-y-6">
       <PageHeader
         title="Applications"
+        description="Your hiring pipeline at a glance — drag candidates between stages as you review them."
         badge={<span className="badge badge-neutral">{totalApplications}</span>}
         action={
           canManageApplications ? (
@@ -740,42 +816,70 @@ export function ApplicationsBoard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-lg border border-border bg-muted p-0.5">
-            {(["board", "list"] as const).map((value) => (
+            {(
+              [
+                ["board", "Board view", "M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"],
+                ["list", "List view", "M4 6h16M4 12h16M4 18h16"],
+              ] as const
+            ).map(([value, label, iconPath]) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setView(value)}
-                className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
                   view === value
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-foreground/50 hover:text-foreground"
                 }`}
               >
-                {value} view
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={iconPath} />
+                </svg>
+                {label}
               </button>
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setHideEmpty((value) => !value)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              hideEmpty
-                ? "border-primary/30 bg-secondary text-primary"
-                : "border-border text-foreground/60 hover:bg-muted"
-            }`}
-          >
-            Hide empty stages
-          </button>
+          {view === "board" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setHideEmpty((value) => !value)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  hideEmpty
+                    ? "border-primary/30 bg-secondary text-primary"
+                    : "border-border text-foreground/60 hover:bg-muted"
+                }`}
+              >
+                Hide empty stages
+              </button>
 
-          <button
-            type="button"
-            onClick={collapsedJobs.size > 0 ? expandAll : collapseAll}
-            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition hover:bg-muted"
-          >
-            {collapsedJobs.size > 0 ? "Expand all" : "Collapse all"}
-          </button>
+              <button
+                type="button"
+                onClick={collapsedJobs.size > 0 ? expandAll : collapseAll}
+                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition hover:bg-muted"
+              >
+                {collapsedJobs.size > 0 ? "Expand all" : "Collapse all"}
+              </button>
+            </>
+          )}
         </div>
+
+        {view === "list" && !isLoading && (
+          <ApplicationsListToolbar
+            search={listSearch}
+            onSearchChange={setListSearch}
+            stageFilter={listStageFilter}
+            onStageFilterChange={setListStageFilter}
+            jobFilter={listJobFilter}
+            onJobFilterChange={setListJobFilter}
+            sort={listSort}
+            onSortChange={setListSort}
+            jobs={listJobOptions}
+            resultCount={listResultCount}
+            totalCount={totalApplications}
+          />
+        )}
       </div>
 
       {isLoading ? (
@@ -841,12 +945,15 @@ export function ApplicationsBoard() {
           </DndContext>
         )
       ) : (
-        <div className="surface-card rounded-xl border border-border p-8 text-center">
-          <p className="text-sm font-medium text-foreground/50">List view coming soon</p>
-          <p className="mt-1 text-xs text-foreground/40">
-            Switch to board view to manage applications by pipeline stage.
-          </p>
-        </div>
+        <ApplicationsListView
+          pipelines={pipelines}
+          canManage={canManageApplications}
+          search={listSearch}
+          stageFilter={listStageFilter}
+          jobFilter={listJobFilter}
+          sort={listSort}
+          onStatusChange={handleStatusChange}
+        />
       )}
 
       <AddCandidateModal

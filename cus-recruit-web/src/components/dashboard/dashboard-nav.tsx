@@ -1,6 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,6 +18,12 @@ type NavItem = {
   permission?: Permission;
   match?: (pathname: string, href: string) => boolean;
   icon: ReactNode;
+};
+
+type IndicatorMetrics = {
+  left: number;
+  width: number;
+  ready: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -62,7 +74,6 @@ const navItems: NavItem[] = [
   {
     label: "Analytics",
     href: "/dashboard/analytics",
-    // Shown if user has jobs OR applications — filtered in getVisibleItems
     match: (pathname, href) =>
       pathname === href || pathname.startsWith("/dashboard/analytics"),
     icon: (
@@ -135,14 +146,173 @@ function getVisibleItems(permissions: Permission[]) {
   ];
 }
 
-const desktopActive =
-  "bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgba(var(--primary-shadow),0.12)]";
-const desktopInactive =
-  "text-foreground/55 hover:bg-muted/80 hover:text-foreground";
+function useNavIndicator(
+  containerRef: React.RefObject<HTMLElement | null>,
+  itemRefs: React.MutableRefObject<(HTMLElement | null)[]>,
+  targetIndex: number,
+  itemCount: number,
+) {
+  const [indicator, setIndicator] = useState<IndicatorMetrics>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const measure = useCallback(
+    (index: number) => {
+      const container = containerRef.current;
+      const item = itemRefs.current[index];
+      if (!container || !item || index < 0) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+
+      setIndicator({
+        left: itemRect.left - containerRect.left,
+        width: itemRect.width,
+        ready: true,
+      });
+    },
+    [containerRef, itemRefs],
+  );
+
+  useLayoutEffect(() => {
+    if (targetIndex >= 0) measure(targetIndex);
+  }, [targetIndex, itemCount, measure]);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleResize = () => {
+      if (targetIndex >= 0) measure(targetIndex);
+    };
+
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(container);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [containerRef, targetIndex, measure]);
+
+  return { indicator, measure };
+}
+
+function DesktopDashboardNav({ items, pathname }: { items: NavItem[]; pathname: string }) {
+  const containerRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  const activeIndex = items.findIndex((item) => isActive(pathname, item.href, item.match));
+  const { indicator } = useNavIndicator(containerRef, itemRefs, activeIndex, items.length);
+
+  return (
+    <nav ref={containerRef} className="relative hidden items-center gap-0.5 lg:flex">
+      <div
+        className="nav-indicator-track pointer-events-none absolute inset-x-0 bottom-0 h-px"
+        aria-hidden
+      />
+
+      <div
+        className="nav-indicator-bar pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-primary"
+        style={{
+          transform: `translateX(${indicator.left}px)`,
+          width: indicator.width,
+          opacity: indicator.ready ? 1 : 0,
+        }}
+        aria-hidden
+      />
+
+      {items.map((item, index) => {
+        const active = isActive(pathname, item.href, item.match);
+
+        return (
+          <Link
+            key={item.label}
+            ref={(element) => {
+              itemRefs.current[index] = element;
+            }}
+            href={item.href}
+            className="relative px-2.5 py-4 xl:px-3"
+            aria-current={active ? "page" : undefined}
+          >
+            <span
+              className={`nav-link-label block text-[13px] font-medium ${
+                active
+                  ? "text-foreground"
+                  : "text-foreground/45 hover:text-foreground/80"
+              }`}
+            >
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function MobileDashboardNav({ items, pathname }: { items: NavItem[]; pathname: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  const activeIndex = items.findIndex((item) => isActive(pathname, item.href, item.match));
+  const { indicator } = useNavIndicator(containerRef, itemRefs, activeIndex, items.length);
+
+  useLayoutEffect(() => {
+    const activeItem = itemRefs.current[activeIndex];
+    activeItem?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeIndex, pathname]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative flex gap-1 overflow-x-auto border-t border-border px-4 py-2.5 lg:hidden"
+    >
+      <div
+        className="nav-mobile-pill pointer-events-none absolute top-2.5 h-[calc(100%-1.25rem)] rounded-lg"
+        style={{
+          transform: `translateX(${indicator.left}px)`,
+          width: indicator.width,
+          opacity: indicator.ready ? 1 : 0,
+        }}
+        aria-hidden
+      />
+
+      {items.map((item, index) => {
+        const active = isActive(pathname, item.href, item.match);
+
+        return (
+          <Link
+            key={item.label}
+            ref={(element) => {
+              itemRefs.current[index] = element;
+            }}
+            href={item.href}
+            className="relative z-1 shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200"
+            aria-current={active ? "page" : undefined}
+          >
+            <span
+              className={`nav-link-label block ${active ? "text-primary" : "text-foreground/45"}`}
+            >
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 export function DashboardNav({
   variant,
-  tenantSlug,
+  tenantSlug: _tenantSlug,
   permissions,
 }: {
   variant: "desktop" | "mobile" | "sidebar";
@@ -163,13 +333,13 @@ export function DashboardNav({
               href={item.href}
               className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
                 active
-                  ? "bg-primary text-white shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.45)]"
+                  ? "bg-primary text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.45)]"
                   : "text-foreground/65 hover:bg-secondary hover:text-primary"
               }`}
             >
               <span
                 className={`grid h-9 w-9 shrink-0 place-content-center rounded-lg transition ${
-                  active ? "bg-white/20" : "bg-secondary group-hover:bg-surface"
+                  active ? "bg-primary-foreground/20" : "bg-secondary group-hover:bg-surface"
                 }`}
               >
                 {item.icon}
@@ -183,38 +353,8 @@ export function DashboardNav({
   }
 
   if (variant === "mobile") {
-    return (
-      <div className="flex gap-1 overflow-x-auto border-t border-border/50 px-5 py-2.5 lg:hidden">
-        {items.map((item) => (
-          <Link
-            key={item.label}
-            href={item.href}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              isActive(pathname, item.href, item.match)
-                ? "bg-primary/10 text-primary"
-                : "text-foreground/55 hover:bg-muted"
-            }`}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
-    );
+    return <MobileDashboardNav items={items} pathname={pathname} />;
   }
 
-  return (
-    <nav className="hidden items-center gap-1 lg:flex">
-      {items.map((item) => (
-        <Link
-          key={item.label}
-          href={item.href}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-150 ${
-            isActive(pathname, item.href, item.match) ? desktopActive : desktopInactive
-          }`}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <DesktopDashboardNav items={items} pathname={pathname} />;
 }

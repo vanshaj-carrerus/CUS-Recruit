@@ -1,5 +1,11 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeCareerSite } from "@/lib/career-site/serialize";
+import {
+  createPageFromTemplate,
+  findExistingUniquePage,
+  PAGE_TEMPLATES,
+  type PageTemplateId,
+} from "@/lib/career-site/templates";
 import type { CareerSitePage, CareerSiteSnapshot } from "@/lib/career-site/types";
 import { JOB_TEMPLATE_SLUG } from "@/lib/career-site/types";
 import {
@@ -10,6 +16,8 @@ import {
   getJobTemplatePage,
 } from "@/lib/career-site/utils";
 import { CareerSiteModel } from "@/models/careerSite";
+
+export type { PageTemplateId };
 
 export async function getOrCreateCareerSite(tenantId: string) {
   await connectToDatabase();
@@ -94,6 +102,7 @@ export function getPageFromSnapshot(
     ) ?? null
   );
 }
+
 export function slugifyPageTitle(title: string) {
   return title
     .trim()
@@ -134,5 +143,33 @@ export function createPageFromTitle(title: string, pages: CareerSitePage[]) {
     visible: true,
     order,
     blocks: [],
+  };
+}
+
+export function addPageFromTemplate(
+  pages: CareerSitePage[],
+  options: { templateId: PageTemplateId; title?: string },
+) {
+  const meta = PAGE_TEMPLATES.find((item) => item.id === options.templateId);
+
+  if (meta?.uniqueKey) {
+    const existing = findExistingUniquePage(pages, meta.uniqueKey);
+    if (existing) {
+      return { page: existing, alreadyExists: true as const, pages };
+    }
+  }
+
+  const page = createPageFromTemplate({
+    templateId: options.templateId,
+    title: options.title?.trim() || meta?.defaultTitle || "New page",
+    pages,
+    slugify: slugifyPageTitle,
+    ensureUniqueSlug: ensureUniquePageSlug,
+  });
+
+  return {
+    page,
+    alreadyExists: false as const,
+    pages: [...pages, page],
   };
 }

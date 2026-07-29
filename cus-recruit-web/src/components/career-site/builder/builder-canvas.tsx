@@ -80,7 +80,7 @@ function BuilderSortableBlock({
       {editMode && (
         <button
           type="button"
-          className="absolute -left-3 top-3 z-10 flex h-7 w-7 cursor-grab items-center justify-center rounded-md border border-white/20 bg-[#12151a] text-white/70 opacity-0 shadow-lg transition group-hover/block:opacity-100 active:cursor-grabbing"
+          className="absolute -left-3 top-3 z-10 flex h-7 w-7 cursor-grab items-center justify-center rounded-full border border-white/15 bg-[#1a1d23] text-white/70 opacity-0 shadow-lg transition group-hover/block:opacity-100 active:cursor-grabbing"
           aria-label="Drag to reorder"
           {...attributes}
           {...listeners}
@@ -203,21 +203,37 @@ export function BuilderCanvas({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-white/5 bg-[#0a0c0f]/80 px-4 py-2">
-        <div className="flex items-center gap-2 text-xs text-white/50">
+      <div className="flex shrink-0 items-center justify-between px-4 py-2.5">
+        <div className="flex items-center gap-2 text-xs text-white/45">
           <span className="font-medium text-white/70">{page.title}</span>
-          <span className="text-white/20">·</span>
-          <span>{blockCount} block{blockCount !== 1 ? "s" : ""}</span>
+          <span className="text-white/15">·</span>
+          <span>
+            {blockCount} block{blockCount !== 1 ? "s" : ""}
+          </span>
+          {!editMode && (
+            <>
+              <span className="text-white/15">·</span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-300/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Preview
+              </span>
+            </>
+          )}
         </div>
-        <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-white/50">
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-white/50">
           {viewportLabel(viewport)}
         </span>
       </div>
 
-      <div className="career-site-builder-scroll career-site-canvas-grid min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-6">
-        <div className="mx-auto w-full" style={{ maxWidth: viewport === "desktop" ? "1280px" : viewportWidth(viewport) }}>
+      <div className="career-site-builder-scroll career-site-canvas-grid min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-6 pt-1 sm:px-6">
+        <div
+          className="mx-auto w-full transition-[max-width] duration-300 ease-out"
+          style={{
+            maxWidth: viewport === "desktop" ? "1280px" : viewportWidth(viewport),
+          }}
+        >
           <div
-            className="h-fit min-h-[min(80vh,720px)] overflow-x-hidden rounded-xl border border-white/10 bg-white shadow-2xl shadow-black/40 transition-all"
+            className="h-fit min-h-[min(80vh,720px)] overflow-x-hidden rounded-2xl border border-white/10 bg-white shadow-[0_24px_80px_-28px_rgba(0,0,0,0.7)] ring-1 ring-white/5 transition-all duration-300"
             style={{
               width: "100%",
               maxWidth: "100%",
@@ -226,16 +242,6 @@ export function BuilderCanvas({
             }}
             onClick={() => editMode && onSelectBlock(null)}
           >
-            {editMode && (
-              <div
-                className="flex items-center justify-center gap-2 border-b px-4 py-2 text-center text-[11px] font-medium text-amber-800"
-                style={{ backgroundColor: "#fef3c7" }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Draft preview — publish to make changes live
-              </div>
-            )}
-
             {theme.showHeader !== false && (
               <header className="flex h-14 items-center justify-between gap-3 border-b px-4">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -272,8 +278,8 @@ export function BuilderCanvas({
             )}
 
             {page.pageType === "job" && (
-              <div className="border-b px-4 py-2 text-center text-[11px] text-black/50">
-                Previewing with sample job data — live pages use each published role
+              <div className="border-b px-4 py-1.5 text-center text-[10px] text-black/40">
+                Sample job data for preview
               </div>
             )}
 

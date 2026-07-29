@@ -34,7 +34,7 @@ export function CreateJobForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-border bg-white p-7 shadow-[0_20px_60px_-45px_rgba(15,23,42,0.5)]"
+      className="rounded-2xl border border-border bg-surface p-7 shadow-[0_20px_60px_-45px_rgba(var(--shadow-color),0.5)]"
     >
       <div className="mb-6 border-b border-border pb-4">
         <h2 className="text-xl font-semibold text-primary">Create Job Listing</h2>
@@ -127,7 +127,7 @@ export function CreateJobForm() {
       <div className="mt-7 flex items-center gap-4 border-t border-border pt-5">
         <button
           type="submit"
-          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-95"
+          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:-translate-y-0.5 hover:opacity-95"
         >
           Save Job Listing
         </button>

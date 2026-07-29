@@ -33,6 +33,12 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
+      if (parsed.getTime() < Date.now() - 60_000) {
+        return NextResponse.json(
+          { message: "Interview start time must be in the future." },
+          { status: 400 },
+        );
+      }
     }
 
     const durationMinutes =

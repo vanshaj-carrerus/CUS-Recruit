@@ -6,6 +6,8 @@ export default function Home() {
   return <MarketingHomePage />;
 }
 
+// credit card ki price? fees? yearly fees?
+
 /** Previous homepage — kept (not deleted) for reference / fallback. */
 export function ClassicHomePage() {
   return (

@@ -62,7 +62,7 @@ function PermissionBadges({ permissions }: { permissions: Permission[] }) {
       {activeGroups.map((group) => (
         <span
           key={group.key}
-          className="inline-flex items-center rounded-full border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-foreground/60"
+          className="inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground/60"
         >
           {group.label}
         </span>
@@ -285,14 +285,14 @@ export function TeamPanel() {
                       <button
                         type="button"
                         onClick={() => setEditingMember(member)}
-                        className="rounded-xl border border-border bg-white px-3.5 py-2 text-sm font-medium text-foreground/70 transition hover:border-primary/25 hover:bg-secondary/40 hover:text-foreground"
+                        className="rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground/70 transition hover:border-primary/25 hover:bg-secondary/40 hover:text-foreground"
                       >
                         Edit access
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmRemoveId(member.id)}
-                        className="rounded-xl border border-red-200/80 bg-white px-3.5 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                        className="rounded-xl border border-destructive/25 bg-surface px-3.5 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5"
                       >
                         Remove
                       </button>
@@ -332,7 +332,7 @@ export function TeamPanel() {
             onClick={() => setConfirmRemoveId(null)}
             className="absolute inset-0 bg-foreground/25 backdrop-blur-sm"
           />
-          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-white p-6 shadow-[0_32px_64px_-24px_rgba(15,23,42,0.28)]">
+          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
             <h2 className="text-lg font-semibold text-foreground">Remove employee?</h2>
             <p className="mt-2 text-sm leading-relaxed text-foreground/55">
               <span className="font-medium text-foreground/75">{memberToRemove.name}</span> will
@@ -350,7 +350,7 @@ export function TeamPanel() {
                 type="button"
                 disabled={removingId === memberToRemove.id}
                 onClick={() => void removeMember(memberToRemove.id)}
-                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
               >
                 {removingId === memberToRemove.id ? "Removing…" : "Remove"}
               </button>

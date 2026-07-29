@@ -47,25 +47,47 @@
 }
 
 .theme-tenant-admin {
-  --background: #f7f8fc;
+  --background: #f8f7fc;
   --foreground: #0c1222;
-  --primary: #4338ca;
-  --secondary: #eef0f8;
-  --muted: #e8ebf4;
-  --border: #dde1ee;
+  --primary: #9333ea;
+  --primary-foreground: #ffffff;
+  --secondary: #f0edf8;
+  --muted: #ebe8f4;
+  --border: #ddd8ee;
   --surface: #ffffff;
-  --accent: #6366f1;
+  --accent: #a855f7;
+  --ring: rgba(147, 51, 234, 0.2);
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --destructive: #dc2626;
+  --destructive-bg: #fef2f2;
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --shadow-color: 15, 23, 42;
+  --primary-shadow: 147, 51, 234;
 }
 
 .dark .theme-tenant-admin {
-  --background: #080a12;
+  --background: #0b0e14;
   --foreground: #eceef5;
-  --primary: #818cf8;
-  --secondary: #141828;
-  --muted: #1a1f30;
+  --primary: #a855f7;
+  --primary-foreground: #ffffff;
+  --secondary: #141824;
+  --muted: #1a1f2e;
   --border: #2a3048;
-  --surface: #10131f;
-  --accent: #a5b4fc;
+  --surface: #12161f;
+  --accent: #c084fc;
+  --ring: rgba(168, 85, 247, 0.28);
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --destructive: #f87171;
+  --destructive-bg: rgba(239, 68, 68, 0.12);
+  --header-bg: rgba(11, 14, 20, 0.88);
+  --shadow-color: 0, 0, 0;
+  --primary-shadow: 168, 85, 247;
 }
 
 /* CUS Tech marketing homepage — yellowfield studio */
@@ -400,6 +422,33 @@ body {
   }
 }
 
+.interview-atmosphere {
+  background:
+    radial-gradient(ellipse 85% 55% at 12% -8%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 58%),
+    radial-gradient(ellipse 65% 45% at 95% 12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 52%),
+    radial-gradient(ellipse 50% 35% at 50% 100%, color-mix(in srgb, var(--secondary) 80%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--background) 0%, color-mix(in srgb, var(--secondary) 40%, var(--background)) 100%);
+}
+
+.interview-grid-fade {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 20%, transparent 75%);
+}
+
+.interview-shimmer {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted) 60%, transparent) 0%,
+    color-mix(in srgb, var(--muted) 30%, transparent) 50%,
+    color-mix(in srgb, var(--muted) 60%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -534,7 +583,7 @@ body {
   }
 }
 
-/* ── Career site builder (unchanged dark tool aesthetic) ── */
+/* ── Career site builder ── */
 
 .career-site-inspector .career-site-select {
   color-scheme: dark;
@@ -548,7 +597,7 @@ body {
 
 .career-site-builder-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 .career-site-builder-scroll::-webkit-scrollbar {
@@ -562,16 +611,54 @@ body {
 
 .career-site-builder-scroll::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .career-site-builder-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .career-site-canvas-grid {
-  background-color: #0a0c0f;
+  background-color: transparent;
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0);
-  background-size: 24px 24px;
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* ── Dashboard nav indicator ── */
+
+.nav-indicator-track {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--border) 80%, transparent) 8%,
+    color-mix(in srgb, var(--border) 80%, transparent) 92%,
+    transparent 100%
+  );
+}
+
+.nav-indicator-bar {
+  transition:
+    transform 0.48s cubic-bezier(0.34, 1.28, 0.64, 1),
+    width 0.42s cubic-bezier(0.34, 1.15, 0.64, 1),
+    opacity 0.25s ease;
+}
+
+.nav-link-label {
+  transition: color 0.25s ease;
+}
+
+.nav-mobile-pill {
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.2, 0.64, 1),
+    width 0.38s cubic-bezier(0.34, 1.1, 0.64, 1),
+    opacity 0.2s ease;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--primary-shadow), 0.18) 0%,
+    rgba(var(--primary-shadow), 0.1) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 16px -4px rgba(var(--primary-shadow), 0.35);
 }

@@ -6,6 +6,7 @@ export const CANDIDATE_STATUS = [
   "interview",
   "offered",
   "hired",
+  "on_hold",
   "rejected",
 ] as const;
 

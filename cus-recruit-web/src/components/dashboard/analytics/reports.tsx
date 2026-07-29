@@ -59,7 +59,11 @@ export function OverviewReport({ data }: { data: AnalyticsSnapshot }) {
             title="Applications over time"
             description="Daily applications in the selected range"
           >
-            <Sparkline values={spark} />
+            <Sparkline
+              values={spark}
+              labels={data.timeline.map((d) => d.label)}
+              valueLabel="Applications"
+            />
           </ReportPanel>
         </div>
         <div className="lg:col-span-2">
@@ -90,27 +94,17 @@ export function OverviewReport({ data }: { data: AnalyticsSnapshot }) {
           {data.jobRows.filter((j) => j.applications > 0).length === 0 ? (
             <p className="text-sm text-foreground/45">No applications in this period.</p>
           ) : (
-            <ul className="divide-y divide-border">
-              {[...data.jobRows]
+            <HorizontalBars
+              unit="applications"
+              data={[...data.jobRows]
                 .sort((a, b) => b.applications - a.applications)
                 .slice(0, 6)
-                .map((job) => (
-                  <li
-                    key={job.id}
-                    className="flex items-center justify-between gap-3 py-3 text-sm"
-                  >
-                    <Link
-                      href={`/dashboard/jobs/${job.id}/analytics`}
-                      className="truncate font-medium text-foreground hover:text-primary"
-                    >
-                      {job.title}
-                    </Link>
-                    <span className="tabular-nums text-foreground/50">
-                      {job.applications}
-                    </span>
-                  </li>
-                ))}
-            </ul>
+                .map((job) => ({
+                  label: job.title,
+                  value: job.applications,
+                  hint: `${job.hired} hired · ${job.conversionRate}% conversion`,
+                }))}
+            />
           )}
         </ReportPanel>
       </div>
@@ -159,17 +153,29 @@ export function PipelineReport({ data }: { data: AnalyticsSnapshot }) {
 
       <ReportPanel title="Live stage counts">
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {PIPELINE_STAGES.map((s) => (
-            <div
-              key={s.key}
-              className="rounded-xl border border-border bg-surface/60 px-4 py-4 text-center"
-            >
-              <p className="text-2xl font-semibold tabular-nums text-foreground">
-                {data.stageTotals[s.key]}
-              </p>
-              <p className="mt-1 text-xs font-medium text-foreground/50">{s.label}</p>
-            </div>
-          ))}
+          {PIPELINE_STAGES.map((s) => {
+            const count = data.stageTotals[s.key];
+            const total = data.kpis.candidateCount || 1;
+            const pct = Math.round((count / total) * 1000) / 10;
+            return (
+              <div
+                key={s.key}
+                className="group relative rounded-xl border border-border bg-surface/60 px-4 py-4 text-center transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_10px_28px_-12px_rgba(var(--primary-shadow),0.3)]"
+              >
+                <div
+                  className="mx-auto mb-2 h-1 w-8 rounded-full opacity-70 transition-all duration-300 group-hover:w-12 group-hover:opacity-100"
+                  style={{ backgroundColor: STAGE_CHART_COLORS[s.key] }}
+                />
+                <p className="text-2xl font-semibold tabular-nums text-foreground">
+                  {count}
+                </p>
+                <p className="mt-1 text-xs font-medium text-foreground/50">{s.label}</p>
+                <p className="mt-1 text-[10px] font-medium text-transparent transition-colors group-hover:text-foreground/45">
+                  {pct}% of pipeline
+                </p>
+              </div>
+            );
+          })}
         </div>
       </ReportPanel>
     </div>
@@ -482,10 +488,10 @@ export function EmployeesReport({ data }: { data: AnalyticsSnapshot }) {
             top.map((person) => (
               <div
                 key={person.name}
-                className="surface-card rounded-2xl border border-border p-4"
+                className="group surface-card rounded-2xl border border-border p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_12px_32px_-14px_rgba(var(--primary-shadow),0.28)]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-content-center rounded-full bg-secondary text-sm font-bold text-primary">
+                  <span className="grid h-10 w-10 place-content-center rounded-full bg-secondary text-sm font-bold text-primary transition-transform duration-300 group-hover:scale-105">
                     {person.name.charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0">
@@ -496,7 +502,7 @@ export function EmployeesReport({ data }: { data: AnalyticsSnapshot }) {
                   </div>
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-muted/50 px-2 py-2">
+                  <div className="rounded-lg bg-muted/50 px-2 py-2 transition-colors group-hover:bg-primary/8">
                     <dt className="text-[10px] uppercase tracking-wide text-foreground/40">
                       Moves
                     </dt>
@@ -504,7 +510,7 @@ export function EmployeesReport({ data }: { data: AnalyticsSnapshot }) {
                       {person.applications}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-muted/50 px-2 py-2">
+                  <div className="rounded-lg bg-muted/50 px-2 py-2 transition-colors group-hover:bg-primary/8">
                     <dt className="text-[10px] uppercase tracking-wide text-foreground/40">
                       Hires
                     </dt>
@@ -512,7 +518,7 @@ export function EmployeesReport({ data }: { data: AnalyticsSnapshot }) {
                       {person.hired}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-muted/50 px-2 py-2">
+                  <div className="rounded-lg bg-muted/50 px-2 py-2 transition-colors group-hover:bg-primary/8">
                     <dt className="text-[10px] uppercase tracking-wide text-foreground/40">
                       Jobs
                     </dt>
@@ -521,6 +527,11 @@ export function EmployeesReport({ data }: { data: AnalyticsSnapshot }) {
                     </dd>
                   </div>
                 </dl>
+                <p className="mt-3 text-center text-[11px] text-transparent transition-colors group-hover:text-foreground/45">
+                  {person.sourced > 0
+                    ? `${person.sourced} sourced · ${person.applications} applications`
+                    : `${person.applications} applications attributed`}
+                </p>
               </div>
             ))
           )}

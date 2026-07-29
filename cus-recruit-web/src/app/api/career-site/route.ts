@@ -3,10 +3,11 @@ import { NextResponse } from "next/server";
 import { handleAuthError, requireUserPermission } from "@/lib/authz";
 import { serializeCareerSite, toPlainSubdocument } from "@/lib/career-site/serialize";
 import {
-  createPageFromTitle,
+  addPageFromTemplate,
   ensureUniquePageSlug,
   getOrCreateCareerSite,
   slugifyPageTitle,
+  type PageTemplateId,
 } from "@/lib/career-site/service";
 import type {
   CareerSiteBlock,
@@ -65,6 +66,7 @@ export async function PUT(request: Request) {
       draft?: Partial<CareerSiteSnapshot>;
       action?: "save" | "add_page" | "delete_page";
       pageTitle?: string;
+      pageTemplate?: PageTemplateId;
       pageId?: string;
     };
 
@@ -77,12 +79,24 @@ export async function PUT(request: Request) {
     }
 
     if (body.action === "add_page") {
-      const title = body.pageTitle?.trim() || "New page";
       const pages = normalizePages(site.draft.pages as CareerSitePage[]);
-      const newPage = createPageFromTitle(title, pages);
+      const templateId = body.pageTemplate ?? "blank";
+      const result = addPageFromTemplate(pages, {
+        templateId,
+        title: body.pageTitle,
+      });
+
+      if (result.alreadyExists) {
+        return NextResponse.json({
+          message: "Page already exists.",
+          site: serializeCareerSite(site),
+          page: result.page,
+          alreadyExists: true,
+        });
+      }
 
       site.set("draft", {
-        pages: [...pages, newPage],
+        pages: result.pages,
         theme: site.draft.theme,
         updatedAt: new Date(),
       });
@@ -92,7 +106,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({
         message: "Page added.",
         site: serializeCareerSite(site),
-        page: newPage,
+        page: result.page,
+        alreadyExists: false,
       });
     }
 

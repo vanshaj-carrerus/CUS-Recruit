@@ -147,6 +147,17 @@ export const ACTIONS_BY_STATUS: Record<CandidateStatus, CandidateActionDef[]> = 
     EMAIL,
     MOVE,
   ],
+  on_hold: [
+    {
+      id: "move_stage",
+      label: "Resume in pipeline",
+      description: "Move back into active review when you are ready",
+      primary: true,
+    },
+    EMAIL,
+    NOTES,
+    REJECT,
+  ],
   rejected: [
     {
       id: "reopen",
@@ -167,6 +178,7 @@ export const DEFAULT_NEXT_STAGE: Partial<
   screening: "interview",
   interview: "offered",
   offered: "hired",
+  on_hold: "screening",
   rejected: "applied",
 };
 

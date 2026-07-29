@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 
+import {
+  formatInterviewScheduleMessage,
+  getInterviewScheduleState,
+} from "@/lib/interview-schedule";
 import { generateZoomSdkSignature } from "@/lib/zoom";
 import { connectToDatabase } from "@/lib/mongodb";
 import { InterviewModel } from "@/models/interview";
@@ -44,6 +48,33 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json(
         { message: "Interview not found or no longer available." },
         { status: 404 },
+      );
+    }
+
+    const schedule = getInterviewScheduleState({
+      startTime: interview.startTime,
+      durationMinutes: interview.durationMinutes,
+    });
+
+    if (schedule.status === "waiting") {
+      return NextResponse.json(
+        {
+          message: formatInterviewScheduleMessage(schedule, interview.timezone),
+          scheduleStatus: schedule.status,
+          opensAt: schedule.opensAt?.toISOString() ?? null,
+          startsAt: schedule.startsAt?.toISOString() ?? null,
+        },
+        { status: 403 },
+      );
+    }
+
+    if (schedule.status === "ended") {
+      return NextResponse.json(
+        {
+          message: formatInterviewScheduleMessage(schedule, interview.timezone),
+          scheduleStatus: schedule.status,
+        },
+        { status: 403 },
       );
     }
 
@@ -106,6 +137,11 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
+    const schedule = getInterviewScheduleState({
+      startTime: interview.startTime,
+      durationMinutes: interview.durationMinutes,
+    });
+
     return NextResponse.json({
       topic: interview.topic,
       startTime: interview.startTime,
@@ -114,6 +150,16 @@ export async function GET(_request: Request, context: RouteContext) {
       status: interview.status,
       zoomJoinUrl: interview.zoomJoinUrl,
       sdkConfigured: isMeetingSdkConfigured(),
+      scheduleStatus: schedule.status,
+      opensAt: schedule.opensAt?.toISOString() ?? null,
+      startsAt: schedule.startsAt?.toISOString() ?? null,
+      endsAt: schedule.endsAt?.toISOString() ?? null,
+      minutesUntilOpen: schedule.minutesUntilOpen,
+      minutesUntilStart: schedule.minutesUntilStart,
+      scheduleMessage: formatInterviewScheduleMessage(
+        schedule,
+        interview.timezone,
+      ),
     });
   } catch (error) {
     const message =

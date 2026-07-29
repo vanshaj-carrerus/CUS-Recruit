@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { AddBlockModal } from "@/components/career-site/builder/add-block-modal";
+import { AddPageModal } from "@/components/career-site/builder/add-page-modal";
 import { BlockInspector } from "@/components/career-site/builder/block-inspector";
 import { BlockPalette } from "@/components/career-site/builder/block-palette";
 import { BuilderCanvas } from "@/components/career-site/builder/builder-canvas";
@@ -10,7 +12,6 @@ import { BuilderSidebar } from "@/components/career-site/builder/builder-sidebar
 import { BuilderToolbar } from "@/components/career-site/builder/builder-toolbar";
 import { useSession } from "@/hooks/use-session";
 import type {
-  BlockType,
   CareerJobContext,
   CareerSite,
   CareerSiteBlock,
@@ -20,8 +21,8 @@ import type {
   ViewportMode,
 } from "@/lib/career-site/types";
 import { SAMPLE_CAREER_JOB } from "@/lib/career-site/types";
+import type { PageTemplateId } from "@/lib/career-site/templates";
 import {
-  createBlock,
   duplicateBlockInTree,
   findBlockById,
   getBlockInsertParentId,
@@ -71,6 +72,9 @@ export function CareerSiteBuilder() {
   const [fetching, setFetching] = useState(true);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [addPageOpen, setAddPageOpen] = useState(false);
+  const [addBlockOpen, setAddBlockOpen] = useState(false);
+  const [addingPage, setAddingPage] = useState(false);
 
   const pastRef = useRef<DraftSnapshot[]>([]);
   const futureRef = useRef<DraftSnapshot[]>([]);
@@ -385,24 +389,41 @@ export function CareerSiteBuilder() {
     setTimeout(() => setSuccessMessage(null), 4000);
   };
 
-  const handleAddPage = async () => {
-    const title = window.prompt("Page title");
-    if (!title?.trim()) return;
+  const handleAddPage = async (input: {
+    templateId: PageTemplateId;
+    title: string;
+  }) => {
+    setAddingPage(true);
+    setError(null);
 
-    const response = await fetch("/api/career-site", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add_page", pageTitle: title }),
-    });
+    try {
+      const response = await fetch("/api/career-site", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add_page",
+          pageTitle: input.title,
+          pageTemplate: input.templateId,
+        }),
+      });
 
-    const payload = await response.json();
-    if (!response.ok) {
-      setError(payload.message ?? "Failed to add page.");
-      return;
+      const payload = await response.json();
+      if (!response.ok) {
+        setError(payload.message ?? "Failed to add page.");
+        return;
+      }
+
+      setSite(payload.site);
+      setActivePageId(payload.page.id);
+      setSelectedBlockId(null);
+      setAddPageOpen(false);
+      setSuccessMessage(
+        payload.alreadyExists ? "Opened existing page." : "Page added.",
+      );
+      setTimeout(() => setSuccessMessage(null), 2500);
+    } finally {
+      setAddingPage(false);
     }
-
-    setSite(payload.site);
-    setActivePageId(payload.page.id);
   };
 
   const handleDeletePage = async (pageId: string) => {
@@ -424,13 +445,20 @@ export function CareerSiteBuilder() {
     setActivePageId(payload.site.draft.pages[0]?.id ?? "");
   };
 
-  const handleAddBlock = (type: BlockType) => {
-    if (!activePage) return;
-    const block = createBlock(type);
+  const handleAddBlocks = (blocks: CareerSiteBlock[]) => {
+    if (!activePage || blocks.length === 0) return;
+
+    let nextBlocks = activePage.blocks;
     const parentId = getBlockInsertParentId(activePage.blocks, selectedBlockId);
-    const nextBlocks = insertBlockInTree(activePage.blocks, parentId, block);
+    let lastId: string | null = null;
+
+    for (const block of blocks) {
+      nextBlocks = insertBlockInTree(nextBlocks, parentId, block);
+      lastId = block.id;
+    }
+
     updateActivePageBlocks(nextBlocks);
-    setSelectedBlockId(block.id);
+    if (lastId) setSelectedBlockId(lastId);
   };
 
   const handleSelectBlock = (blockId: string | null) => {
@@ -555,7 +583,7 @@ export function CareerSiteBuilder() {
 
   if (loading || fetching) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-[#0f1115] text-white">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-[#0b0d11] text-white">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-primary" />
         <p className="text-sm text-white/50">Loading career site builder…</p>
       </div>
@@ -564,7 +592,7 @@ export function CareerSiteBuilder() {
 
   if (!hasPermission("career_site.manage")) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2 bg-[#0f1115] px-6 text-center text-white">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2 bg-[#0b0d11] px-6 text-center text-white">
         <p className="text-base font-medium">Access restricted</p>
         <p className="max-w-sm text-sm text-white/50">
           You do not have permission to manage the career site.
@@ -575,7 +603,7 @@ export function CareerSiteBuilder() {
 
   if (!site || !activePage || !tenant) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2 bg-[#0f1115] px-6 text-center text-white">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2 bg-[#0b0d11] px-6 text-center text-white">
         <p className="text-base font-medium text-red-300">Unable to load builder</p>
         <p className="max-w-sm text-sm text-white/50">{error ?? "Career site unavailable."}</p>
       </div>
@@ -583,7 +611,16 @@ export function CareerSiteBuilder() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#0f1115]">
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0b0d11]">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-70"
+        aria-hidden
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59,130,246,0.08), transparent 55%), radial-gradient(ellipse 40% 30% at 90% 20%, rgba(255,255,255,0.03), transparent)",
+        }}
+      />
+
       <BuilderToolbar
         viewport={viewport}
         onViewportChange={setViewport}
@@ -604,39 +641,31 @@ export function CareerSiteBuilder() {
       />
 
       {(error || successMessage) && (
-        <div
-          className={`flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-sm ${
-            error
-              ? "border-red-500/30 bg-red-500/10 text-red-200"
-              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-          }`}
-        >
-          <span>{error ?? successMessage}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setSuccessMessage(null);
-            }}
-            className="shrink-0 rounded p-1 opacity-60 transition hover:opacity-100"
-            aria-label="Dismiss"
+        <div className="pointer-events-none absolute right-6 top-6 z-40 flex justify-end">
+          <div
+            className={`pointer-events-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-[0_12px_40px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl ${
+              error
+                ? "border-red-500/35 bg-red-950/90 text-red-100"
+                : "border-emerald-500/35 bg-emerald-950/90 text-emerald-100"
+            }`}
           >
-            ×
-          </button>
+            <span className="min-w-0">{error ?? successMessage}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              className="shrink-0 rounded-full p-1 opacity-60 transition hover:bg-white/10 hover:opacity-100"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
 
-      {mode === "design" && selectedBlock && (
-        <BuilderSelectionBar
-          blockLabel={getBlockLabel(selectedBlock)}
-          blockType={selectedBlock.type}
-          childCount={selectedBlock.children?.length ? countBlocksInTree(selectedBlock.children) : 0}
-          onDuplicate={() => handleDuplicateBlock()}
-          onDelete={() => handleDeleteBlock()}
-        />
-      )}
-
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative z-0 flex min-h-0 flex-1 gap-3 overflow-hidden p-3 pt-3 sm:p-4 sm:pt-3">
         <BuilderSidebar
           pages={site.draft.pages}
           activePageId={activePageId}
@@ -648,34 +677,50 @@ export function CareerSiteBuilder() {
           onSelectBlock={handleSelectBlock}
           onDuplicateBlock={handleDuplicateBlock}
           onDeleteBlock={handleDeleteBlock}
-          onAddPage={() => void handleAddPage()}
+          onAddPage={() => setAddPageOpen(true)}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
         />
 
-        <BuilderCanvas
-          page={activePage}
-          pages={site.draft.pages}
-          theme={site.draft.theme}
-          jobs={jobs}
-          tenantSlug={tenantSlug}
-          tenantName={tenant.name}
-          jobContext={jobContextForPage}
-          viewport={viewport}
-          editMode={mode === "design"}
-          selectedBlockId={selectedBlockId}
-          onSelectBlock={handleSelectBlock}
-          onReorderBlocks={updateActivePageBlocks}
-          onUpdateContent={handleUpdateContent}
-        />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#101319]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          {mode === "design" && selectedBlock && (
+            <BuilderSelectionBar
+              blockLabel={getBlockLabel(selectedBlock)}
+              blockType={selectedBlock.type}
+              childCount={
+                selectedBlock.children?.length
+                  ? countBlocksInTree(selectedBlock.children)
+                  : 0
+              }
+              onDuplicate={() => handleDuplicateBlock()}
+              onDelete={() => handleDeleteBlock()}
+            />
+          )}
 
-        <aside className="flex min-h-0 w-80 shrink-0 flex-col overflow-hidden border-l border-white/10 bg-[#12151a] text-white">
-          <div className="shrink-0 border-b border-white/10 px-4 py-3">
-            <p className="text-sm font-semibold">
+          <BuilderCanvas
+            page={activePage}
+            pages={site.draft.pages}
+            theme={site.draft.theme}
+            jobs={jobs}
+            tenantSlug={tenantSlug}
+            tenantName={tenant.name}
+            jobContext={jobContextForPage}
+            viewport={viewport}
+            editMode={mode === "design"}
+            selectedBlockId={selectedBlockId}
+            onSelectBlock={handleSelectBlock}
+            onReorderBlocks={updateActivePageBlocks}
+            onUpdateContent={handleUpdateContent}
+          />
+        </div>
+
+        <aside className="flex min-h-0 w-80 shrink-0 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#12151a]/90 text-white shadow-[0_8px_30px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+          <div className="shrink-0 border-b border-white/[0.06] px-4 py-3.5">
+            <p className="text-sm font-semibold tracking-tight">
               {selectedBlockId ? "Block settings" : "Site theme"}
             </p>
-            <p className="text-[11px] text-white/40">
+            <p className="mt-0.5 text-[11px] text-white/40">
               {selectedBlockId
-                ? "Edit content, typography, and spacing"
+                ? "Content, typography, and spacing"
                 : "Global colors and typography"}
             </p>
           </div>
@@ -699,14 +744,33 @@ export function CareerSiteBuilder() {
             </div>
             {mode === "design" && (
               <BlockPalette
-                onAddBlock={handleAddBlock}
+                onOpenLibrary={() => setAddBlockOpen(true)}
                 insertTarget={insertTarget}
-                showJobBlocks={activePage.pageType === "job"}
               />
             )}
           </div>
         </aside>
       </div>
+
+      <AddPageModal
+        open={addPageOpen}
+        onClose={() => setAddPageOpen(false)}
+        pages={site.draft.pages}
+        submitting={addingPage}
+        onSubmit={handleAddPage}
+        onOpenExisting={(pageId) => {
+          setActivePageId(pageId);
+          setSelectedBlockId(null);
+        }}
+      />
+
+      <AddBlockModal
+        open={addBlockOpen}
+        onClose={() => setAddBlockOpen(false)}
+        showJobBlocks={activePage.pageType === "job"}
+        insertHint={insertTarget?.label ?? null}
+        onAddBlocks={handleAddBlocks}
+      />
     </div>
   );
 }

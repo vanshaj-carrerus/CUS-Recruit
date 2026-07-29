@@ -1,6 +1,6 @@
 import type { CandidateStatus } from "@/models/candidate";
 import type { Candidate, JobWithCounts, TeamMember } from "@/lib/types";
-import { PIPELINE_STAGES, emptyStageCounts } from "@/lib/stages";
+import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, emptyStageCounts } from "@/lib/stages";
 
 export type AnalyticsTab = "overview" | "jobs" | "employees";
 export type DateRangeKey = "7" | "28" | "90";
@@ -399,17 +399,16 @@ export function buildAnalyticsSnapshot(input: {
   }));
 
   let running = candidateCount;
-  const conversionFunnel = PIPELINE_STAGES.map((stage, index) => {
+  const conversionFunnel = PRIMARY_PIPELINE_STAGES.map((stage, index) => {
     const count = stageTotals[stage.key];
-    // Cumulative-style: count still at or past this stage (sum from this stage onward)
-    const remaining = PIPELINE_STAGES.slice(index).reduce(
+    const remaining = PRIMARY_PIPELINE_STAGES.slice(index).reduce(
       (sum, s) => sum + stageTotals[s.key],
       0,
     );
     const prevRemaining =
       index === 0
         ? null
-        : PIPELINE_STAGES.slice(index - 1).reduce(
+        : PRIMARY_PIPELINE_STAGES.slice(index - 1).reduce(
             (sum, s) => sum + stageTotals[s.key],
             0,
           );

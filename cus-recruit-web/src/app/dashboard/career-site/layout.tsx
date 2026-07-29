@@ -6,7 +6,7 @@ interface CareerSiteLayoutProps {
 
 export default function CareerSiteLayout({ children }: CareerSiteLayoutProps) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#0f1115]">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#0b0d11]">
       {children}
     </div>
   );

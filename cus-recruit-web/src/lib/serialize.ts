@@ -7,6 +7,7 @@ export function serializeTenant(tenant: {
   name: string;
   slug: string;
   status?: string;
+  themeColor?: string | null;
   createdAt: Date;
 }) {
   return {
@@ -14,6 +15,7 @@ export function serializeTenant(tenant: {
     name: tenant.name,
     slug: tenant.slug,
     status: tenant.status === "deactivated" ? "deactivated" : "active",
+    themeColor: tenant.themeColor ?? null,
     createdAt: tenant.createdAt,
   };
 }

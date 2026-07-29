@@ -3,9 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useState } from "react";
-
-const REGIONS = ["India"];
+import { FormEvent, Suspense, useEffect, useState } from "react";
 
 const fieldBase =
   "w-full rounded-xl border px-4 py-3.5 text-[15px] outline-none transition";
@@ -18,9 +16,51 @@ function LoginForm() {
   const [step, setStep] = useState<"email" | "password">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [region, setRegion] = useState("India");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(!deactivated);
+
+  useEffect(() => {
+    if (deactivated) return;
+
+    let cancelled = false;
+
+    const redirectIfLoggedIn = async () => {
+      try {
+        const response = await fetch("/api/auth/me");
+        const payload = await response.json();
+        if (cancelled) return;
+
+        const user = payload.user;
+        if (!user) {
+          setCheckingSession(false);
+          return;
+        }
+
+        if (user.role === "platform_admin") {
+          router.replace("/admin");
+          return;
+        }
+
+        if (
+          (user.role === "tenant_admin" || user.role === "employee") &&
+          user.tenantId
+        ) {
+          router.replace("/dashboard");
+          return;
+        }
+
+        setCheckingSession(false);
+      } catch {
+        if (!cancelled) setCheckingSession(false);
+      }
+    };
+
+    void redirectIfLoggedIn();
+    return () => {
+      cancelled = true;
+    };
+  }, [deactivated, router]);
 
   const goToPassword = (event: FormEvent) => {
     event.preventDefault();
@@ -73,6 +113,14 @@ function LoginForm() {
       setLoading(false);
     }
   };
+
+  if (checkingSession) {
+    return (
+      <div className="w-full max-w-[420px] rounded-2xl border border-black/[0.06] bg-white px-8 py-16 text-center text-sm text-foreground/45 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.2)]">
+        Loading…
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-[420px]">
@@ -137,38 +185,6 @@ function LoginForm() {
               value={email}
               className={`${fieldBase} mt-2 cursor-default border-transparent bg-[#eef2f6] text-foreground`}
             />
-
-            <label htmlFor="region" className="mt-5 block text-sm text-foreground/55">
-              Data center region
-            </label>
-            <div className="relative mt-2">
-              <select
-                id="region"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className={`${fieldBase} appearance-none border-border bg-white pr-10 text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30`}
-              >
-                {REGIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-foreground/40"
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path
-                    d="M3.5 5.25L7 2.5l3.5 2.75M3.5 8.75L7 11.5l3.5-2.75"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-            </div>
 
             <label htmlFor="password" className="mt-5 block text-sm text-foreground/55">
               Password

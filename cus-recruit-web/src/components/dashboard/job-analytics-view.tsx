@@ -88,17 +88,21 @@ export function JobAnalyticsView({ jobId }: JobAnalyticsViewProps) {
 
   const timeline = useMemo(() => {
     const days = 28;
-    const buckets: number[] = [];
+    const buckets: { value: number; label: string }[] = [];
     const now = new Date();
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(d.getDate() - i);
       const key = d.toISOString().slice(0, 10);
-      buckets.push(
-        allCandidates.filter(
+      buckets.push({
+        value: allCandidates.filter(
           (c) => new Date(c.createdAt).toISOString().slice(0, 10) === key,
         ).length,
-      );
+        label: d.toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+        }),
+      });
     }
     return buckets;
   }, [allCandidates]);
@@ -186,24 +190,34 @@ export function JobAnalyticsView({ jobId }: JobAnalyticsViewProps) {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {PIPELINE_STAGES.slice(0, 4).map((stage) => (
-          <div
-            key={stage.key}
-            className="overflow-hidden rounded-2xl border border-border"
-            style={{
-              background: `linear-gradient(135deg, color-mix(in srgb, ${STAGE_CHART_COLORS[stage.key]} 18%, transparent), var(--surface))`,
-            }}
-          >
-            <div className="px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-foreground/45">
-                {stage.label}
-              </p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
-                {job.stageCounts[stage.key]}
-              </p>
+        {PIPELINE_STAGES.slice(0, 4).map((stage) => {
+          const count = job.stageCounts[stage.key];
+          const pct =
+            totalCandidates > 0
+              ? Math.round((count / totalCandidates) * 1000) / 10
+              : 0;
+          return (
+            <div
+              key={stage.key}
+              className="group relative overflow-hidden rounded-2xl border border-border transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_32px_-14px_rgba(var(--primary-shadow),0.3)]"
+              style={{
+                background: `linear-gradient(135deg, color-mix(in srgb, ${STAGE_CHART_COLORS[stage.key]} 18%, transparent), var(--surface))`,
+              }}
+            >
+              <div className="px-5 py-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-foreground/45">
+                  {stage.label}
+                </p>
+                <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
+                  {count}
+                </p>
+                <p className="mt-1 text-xs text-transparent transition-colors duration-200 group-hover:text-foreground/50">
+                  {pct}% of candidates · {count === 1 ? "1 person" : `${count} people`}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
@@ -212,7 +226,11 @@ export function JobAnalyticsView({ jobId }: JobAnalyticsViewProps) {
             title="Applications over time"
             description="Last 28 days"
           >
-            <Sparkline values={timeline} />
+            <Sparkline
+              values={timeline.map((d) => d.value)}
+              labels={timeline.map((d) => d.label)}
+              valueLabel="Applications"
+            />
           </ReportPanel>
         </div>
         <div className="lg:col-span-2">

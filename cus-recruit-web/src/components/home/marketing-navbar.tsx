@@ -280,11 +280,17 @@ function MegaTrigger({
   );
 }
 
+type AuthLink = { href: string; label: string };
+
 export function MarketingNavbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeMega, setActiveMega] = useState<MegaId | null>(null);
   const [mobileMega, setMobileMega] = useState<MegaId | null>(null);
+  const [authLink, setAuthLink] = useState<AuthLink>({
+    href: "/login",
+    label: "Log in",
+  });
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openMega = (id: MegaId) => {
@@ -308,6 +314,42 @@ export function MarketingNavbar() {
       document.body.style.overflow = "";
     };
   }, [open]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadAuthLink = async () => {
+      try {
+        const response = await fetch("/api/auth/me");
+        const payload = await response.json();
+        if (cancelled) return;
+
+        const user = payload.user;
+        if (
+          user &&
+          (user.role === "tenant_admin" || user.role === "employee") &&
+          user.tenantId
+        ) {
+          setAuthLink({ href: "/dashboard", label: "Dashboard" });
+          return;
+        }
+
+        if (user?.role === "platform_admin") {
+          setAuthLink({ href: "/admin", label: "Admin" });
+          return;
+        }
+
+        setAuthLink({ href: "/login", label: "Log in" });
+      } catch {
+        if (!cancelled) setAuthLink({ href: "/login", label: "Log in" });
+      }
+    };
+
+    void loadAuthLink();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -368,10 +410,10 @@ export function MarketingNavbar() {
 
         <div className="ml-auto hidden items-center gap-5 lg:flex" onMouseEnter={closeMega}>
           <Link
-            href="/login"
+            href={authLink.href}
             className="cursor-pointer text-[15px] font-medium text-foreground/75 transition hover:text-foreground"
           >
-            Log in
+            {authLink.label}
           </Link>
           <Link
             href="/book-a-demo"
@@ -453,11 +495,11 @@ export function MarketingNavbar() {
           </nav>
           <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
             <Link
-              href="/login"
+              href={authLink.href}
               onClick={() => setOpen(false)}
               className="rounded-xl px-3 py-3 text-center text-[15px] font-medium text-foreground/80 hover:bg-primary/20"
             >
-              Log in
+              {authLink.label}
             </Link>
             <Link
               href="/book-a-demo"

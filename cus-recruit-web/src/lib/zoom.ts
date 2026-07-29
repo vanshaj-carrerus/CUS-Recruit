@@ -1,5 +1,7 @@
 import { SignJWT } from "jose";
 
+import { formatZoomLocalStartTime } from "@/lib/interview-schedule";
+
 const ZOOM_TOKEN_URL = "https://zoom.us/oauth/token";
 const ZOOM_API_BASE = "https://api.zoom.us/v2";
 
@@ -141,10 +143,17 @@ export async function createZoomMeeting(
   const accessToken = await getZoomAccessToken();
   const { hostUserId } = getZoomRestCredentials();
 
-  const startTime =
-    input.startTime ?? new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  const duration = input.durationMinutes ?? 60;
   const timezone = input.timezone ?? "UTC";
+  const duration = input.durationMinutes ?? 60;
+  const startDate = input.startTime
+    ? new Date(input.startTime)
+    : new Date(Date.now() + 5 * 60 * 1000);
+
+  if (Number.isNaN(startDate.getTime())) {
+    throw new Error("Invalid startTime for Zoom meeting.");
+  }
+
+  const startTime = formatZoomLocalStartTime(startDate, timezone);
 
   const response = await fetch(
     `${ZOOM_API_BASE}/users/${encodeURIComponent(hostUserId)}/meetings`,

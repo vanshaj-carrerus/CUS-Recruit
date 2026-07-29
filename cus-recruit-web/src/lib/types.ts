@@ -10,6 +10,7 @@ export interface Tenant {
   name: string;
   slug: string;
   status: TenantStatus;
+  themeColor: string | null;
   createdAt: Date;
 }
 
@@ -139,6 +140,10 @@ export interface Candidate {
   workAuthorized: boolean | null;
   preferredLocations: string[];
   screeningAnswers: Record<string, unknown>;
+  department?: string;
+  role?: string;
+  tags: string[];
+  rating: number;
   status: CandidateStatus;
   source: "application" | "manual";
   notes: string;

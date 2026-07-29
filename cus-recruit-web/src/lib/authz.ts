@@ -57,6 +57,16 @@ export async function requireTenantContext() {
   return { session, user, tenant };
 }
 
+export async function requireTenantAdmin() {
+  const context = await requireTenantContext();
+
+  if (context.user.role !== "tenant_admin") {
+    throw new AuthError("Only company admins can perform this action.", 403);
+  }
+
+  return context;
+}
+
 export async function requireUserPermission(permission: Permission) {
   const context = await requireTenantContext();
 

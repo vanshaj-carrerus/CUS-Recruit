@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import { redirectIfDeactivated } from "@/lib/api-auth";
-import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
+import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, getNextPipelineStage, type PipelineStage } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
 import { btnGhost, btnPrimary, btnSecondary } from "@/lib/ui";
@@ -513,11 +513,11 @@ export function CandidateDetailModal({
                   </div>
 
                   <div className="mt-4 flex gap-1">
-                    {PIPELINE_STAGES.map((s, i) => {
-                      const currentIdx = PIPELINE_STAGES.findIndex(
+                    {PRIMARY_PIPELINE_STAGES.map((s, i) => {
+                      const currentIdx = PRIMARY_PIPELINE_STAGES.findIndex(
                         (x) => x.key === candidate.status,
                       );
-                      const filled = i <= currentIdx;
+                      const filled = currentIdx >= 0 && i <= currentIdx;
                       return (
                         <div
                           key={s.key}
@@ -696,19 +696,18 @@ export function CandidateDetailModal({
             <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-1 sm:gap-2">
               {onStatusChange &&
                 (() => {
-                  const currentIdx = PIPELINE_STAGES.findIndex(
-                    (s) => s.key === candidate.status,
-                  );
-                  const next = PIPELINE_STAGES[currentIdx + 1];
+                  const next = getNextPipelineStage(candidate.status);
                   if (!next) return null;
+                  const nextLabel =
+                    PIPELINE_STAGES.find((stage) => stage.key === next)?.label ?? next;
                   return (
                     <button
                       type="button"
                       disabled={isUpdating}
-                      onClick={() => void handleStageChange(next.key)}
+                      onClick={() => void handleStageChange(next)}
                       className={`${btnPrimary} text-xs`}
                     >
-                      Next stage · {next.label}
+                      Next stage · {nextLabel}
                     </button>
                   );
                 })()}

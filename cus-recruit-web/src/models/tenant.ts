@@ -26,6 +26,11 @@ const tenantSchema = new Schema(
       type: Date,
       default: null,
     },
+    themeColor: {
+      type: String,
+      default: null,
+      trim: true,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

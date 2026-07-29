@@ -418,10 +418,22 @@ export function BlockInspector({
   return (
     <div key={selected.id} className="career-site-inspector space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold capitalize text-white">
-          {selected.type.replace("-", " ")}
-        </p>
-        <div className="flex items-center gap-1">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold capitalize text-white">
+            {selected.type.replace("-", " ")}
+          </p>
+          <p className="mt-0.5 truncate text-[10px] text-white/40">
+            {viewportLabel} styles
+            {isOverrideLayer ? " · overrides desktop" : " · base"}
+            {canBlockHoldChildren(selected.type) && (
+              <>
+                {" · "}
+                {selected.children?.length ?? 0} nested
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => onDuplicateBlock(selected.id)}
@@ -438,29 +450,6 @@ export function BlockInspector({
           </button>
         </div>
       </div>
-
-      <div
-        className={`rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
-          isOverrideLayer
-            ? "border-amber-500/30 bg-amber-500/10 text-amber-100/90"
-            : "border-primary/20 bg-primary/10 text-primary/90"
-        }`}
-      >
-        Editing <span className="font-semibold">{viewportLabel}</span> styles
-        {isOverrideLayer
-          ? ". Changes here override desktop from this breakpoint down, until a smaller breakpoint sets its own value."
-          : ". These are the base styles used on large screens and inherited by tablet/mobile unless overridden."}
-      </div>
-
-      {canBlockHoldChildren(selected.type) && (
-        <div className="rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-[11px] leading-relaxed text-primary/90">
-          Container block — new elements from the palette will be added inside this{" "}
-          {selected.type}.
-          {selected.children?.length
-            ? ` Currently holds ${selected.children.length} child block${selected.children.length !== 1 ? "s" : ""}.`
-            : " It is empty — add headings, paragraphs, images, and more."}
-        </div>
-      )}
 
       {selected.type === "heading" && (
         <Field label="Heading level">

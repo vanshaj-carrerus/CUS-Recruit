@@ -12,17 +12,32 @@ export function KpiStrip({
       {items.map((item) => (
         <div
           key={item.label}
-          className="surface-card rounded-2xl border border-border px-5 py-4"
+          className="group surface-card relative isolate overflow-hidden rounded-2xl border border-border px-5 py-4 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_24px_48px_-20px_rgba(var(--primary-shadow),0.4)]"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/40">
-            {item.label}
-          </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-            {item.value}
-          </p>
-          {item.hint ? (
-            <p className="mt-1 text-xs text-foreground/45">{item.hint}</p>
-          ) : null}
+          {/* soft corner spotlight */}
+          <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/25 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100" />
+          {/* diagonal shimmer sweep */}
+          <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-primary/10 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:left-full group-hover:opacity-100" />
+          {/* hairline glow ring */}
+          <div className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 shadow-[inset_0_0_0_1px_rgba(var(--primary-shadow),0.35)] transition-opacity duration-300 group-hover:opacity-100" />
+
+          <div className="relative">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/40 transition-colors duration-300 group-hover:text-primary/70">
+              {item.label}
+            </p>
+            <p className="mt-2 origin-left text-2xl font-semibold tracking-tight text-foreground transition-transform duration-300 ease-out group-hover:scale-[1.04]">
+              {item.value}
+            </p>
+            {item.hint ? (
+              <p className="mt-1 text-xs text-foreground/45 transition-colors duration-300 group-hover:text-foreground/65">
+                {item.hint}
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-transparent transition-colors duration-300 group-hover:text-foreground/40">
+                Selected period
+              </p>
+            )}
+          </div>
         </div>
       ))}
     </div>
@@ -41,8 +56,8 @@ export function ReportPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="surface-card overflow-hidden rounded-2xl border border-border">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+    <section className="surface-card rounded-2xl border border-border">
+      <div className="flex flex-wrap items-start justify-between gap-3 overflow-hidden rounded-t-2xl border-b border-border px-5 py-4 sm:px-6">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-foreground">
             {title}
@@ -53,7 +68,7 @@ export function ReportPanel({
         </div>
         {actions}
       </div>
-      <div className="p-5 sm:p-6">{children}</div>
+      <div className="overflow-visible p-5 sm:p-6">{children}</div>
     </section>
   );
 }

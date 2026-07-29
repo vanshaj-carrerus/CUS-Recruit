@@ -29,24 +29,43 @@ function isPublicPath(pathname: string) {
   return false;
 }
 
+function isCompanySession(
+  session: Awaited<ReturnType<typeof verifySessionToken>>,
+) {
+  return Boolean(
+    session &&
+      (session.role === "tenant_admin" || session.role === "employee") &&
+      session.tenantId,
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  const session = token ? await verifySessionToken(token) : null;
+
+  if (pathname === "/login") {
+    if (session?.role === "platform_admin") {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    if (isCompanySession(session)) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    return NextResponse.next({ request });
+  }
+
+  if (pathname === "/admin/login") {
+    if (session?.role === "platform_admin") {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    return NextResponse.next({ request });
+  }
 
   if (isPublicPath(pathname)) {
     return NextResponse.next({ request });
   }
 
-  const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const session = token ? await verifySessionToken(token) : null;
-
   if (pathname.startsWith("/admin")) {
-    if (pathname === "/admin/login") {
-      if (session?.role === "platform_admin") {
-        return NextResponse.redirect(new URL("/admin", request.url));
-      }
-      return NextResponse.next({ request });
-    }
-
     if (!session || session.role !== "platform_admin") {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
@@ -79,6 +98,7 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/api/")) {
     if (
+      pathname.startsWith("/api/auth/me") ||
       pathname.startsWith("/api/auth/login") ||
       pathname.startsWith("/api/auth/accept-invite") ||
       pathname.startsWith("/api/auth/set-password") ||
