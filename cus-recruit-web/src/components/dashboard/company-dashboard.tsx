@@ -1,9 +1,22 @@
 "use client";
 
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useSession } from "@/hooks/use-session";
+import { useDashboardLayout, type DashboardWidgetId } from "@/hooks/use-dashboard-layout";
+import { DashboardWidgetFrame } from "@/components/dashboard/dashboard-widget-frame";
+import { WIDGET_REGISTRY } from "@/components/dashboard/dashboard-widget-registry";
+import { WidgetLibraryTray } from "@/components/dashboard/widget-library-tray";
 import {
   ScheduleInterviewModal,
   type ScheduleInterviewFormData,
@@ -202,6 +215,32 @@ export function CompanyDashboard() {
   const [copied, setCopied] = useState(false);
   const canManageApps = hasPermission("applications.manage");
   const canManageJobs = hasPermission("jobs.manage");
+
+  const [editing, setEditing] = useState(false);
+  const {
+    visibleOrder,
+    hiddenWidgets,
+    reorderVisible,
+    hideWidget,
+    showWidget,
+    resetLayout,
+  } = useDashboardLayout(user?.id);
+
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+
+  const handleWidgetDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id) return;
+      const oldIndex = visibleOrder.indexOf(active.id as DashboardWidgetId);
+      const newIndex = visibleOrder.indexOf(over.id as DashboardWidgetId);
+      if (oldIndex === -1 || newIndex === -1) return;
+      reorderVisible(arrayMove(visibleOrder, oldIndex, newIndex));
+    },
+    [visibleOrder, reorderVisible],
+  );
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -456,6 +495,284 @@ export function CompanyDashboard() {
   const isLoading = loading || sessionLoading;
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  const renderWidget = (id: DashboardWidgetId): ReactNode => {
+    switch (id) {
+      case "kpi-jobs":
+        return (
+          <KpiCard
+            label="Total Active Jobs"
+            value={stats?.openJobs}
+            hint={
+              typeof stats?.jobsThisWeek === "number" && stats.jobsThisWeek > 0
+                ? `+${stats.jobsThisWeek} this week`
+                : "Published roles"
+            }
+            hintTone="success"
+            href={canManageJobs ? "/dashboard/jobs" : undefined}
+            loading={isLoading}
+            icon={
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            }
+          />
+        );
+      case "kpi-applications":
+        return (
+          <KpiCard
+            label="Active Applications"
+            value={stats?.activeApplications}
+            hint={
+              typeof stats?.pendingAudit === "number"
+                ? `${stats.pendingAudit} pending AI audit`
+                : "In pipeline"
+            }
+            hintTone="primary"
+            href={canManageApps ? "/dashboard/applications" : undefined}
+            loading={isLoading}
+            icon={
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            }
+          />
+        );
+      case "kpi-interviews":
+        return (
+          <KpiCard
+            label="Upcoming Interviews"
+            value={stats?.interviewsNext48h}
+            hint="Next 48h"
+            hintTone="muted"
+            loading={isLoading}
+            onClick={canManageApps ? () => setScheduleOpen(true) : undefined}
+            icon={
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            }
+          />
+        );
+      case "kpi-time-to-hire":
+        return (
+          <KpiCard
+            label="Avg Time-To-Hire"
+            valueDisplay={
+              stats?.avgTimeToHireDays != null ? `${stats.avgTimeToHireDays} days` : "—"
+            }
+            hint="(Benchmark: 22)"
+            hintTone="muted"
+            href={canManageApps || canManageJobs ? "/dashboard/analytics" : undefined}
+            loading={isLoading}
+            icon={
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
+          />
+        );
+      case "application-feed":
+        return (
+          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+              <h2 className="text-base font-semibold text-foreground">Application Feed</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSortMode((m) => (m === "match" ? "recent" : "match"))
+                  }
+                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
+                >
+                  Sort: {sortMode === "match" ? "High Match" : "Recent"}
+                </button>
+                <Link
+                  href="/dashboard/applications"
+                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
+                >
+                  Filter
+                </Link>
+              </div>
+            </div>
+
+            <div className="divide-y divide-border">
+              {!canManageApps ? (
+                <div className="px-5 py-10 text-center text-sm text-foreground/45">
+                  Applications permission required to view the feed.
+                </div>
+              ) : isLoading ? (
+                <div className="space-y-3 p-5">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/60" />
+                  ))}
+                </div>
+              ) : sortedFeed.length === 0 ? (
+                <div className="px-5 py-12 text-center">
+                  <p className="text-sm font-medium text-foreground/70">No applications yet</p>
+                  <p className="mt-1 text-xs text-foreground/40">
+                    New candidates will appear here as they apply.
+                  </p>
+                </div>
+              ) : (
+                sortedFeed.map((item) => <FeedRow key={item.id} item={item} />)
+              )}
+            </div>
+          </section>
+        );
+      case "daily-schedule":
+        return (
+          <section className="h-full rounded-2xl border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-base font-semibold text-foreground">Daily Schedule</h2>
+              {canManageApps && (
+                <button
+                  type="button"
+                  onClick={() => setScheduleOpen(true)}
+                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
+                >
+                  Next 48h
+                </button>
+              )}
+            </div>
+
+            <div className="px-5 py-4">
+              {!canManageApps ? (
+                <p className="py-6 text-center text-xs text-foreground/40">
+                  Applications permission required.
+                </p>
+              ) : isLoading ? (
+                <div className="space-y-3">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/60" />
+                  ))}
+                </div>
+              ) : scheduleGroups.length === 0 ? (
+                <div className="py-8 text-center">
+                  <p className="text-sm text-foreground/60">No interviews scheduled</p>
+                  <button
+                    type="button"
+                    onClick={() => setScheduleOpen(true)}
+                    className="mt-3 text-xs font-medium text-primary hover:underline"
+                  >
+                    Schedule interview
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {scheduleGroups.map((group) => (
+                    <div key={group.label}>
+                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/35">
+                        {group.label}
+                      </p>
+                      <ul className="space-y-3">
+                        {group.items.map((item) => (
+                          <li key={item.id} className="flex gap-3">
+                            <div className="w-16 shrink-0 pt-0.5 text-right text-xs font-medium tabular-nums text-foreground/45">
+                              {formatInterviewTime(item.startTime, item.timezone)}
+                            </div>
+                            <div className="min-w-0 flex-1 border-l border-border pl-3">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                Interview: {item.topic}
+                              </p>
+                              <p className="mt-0.5 text-xs text-foreground/40">
+                                {item.durationMinutes} min · Zoom lobby
+                              </p>
+                              <div className="mt-2 flex items-center gap-1">
+                                <span className="grid h-6 w-6 place-content-center rounded-full bg-primary/25 text-[9px] font-bold text-primary ring-2 ring-surface">
+                                  {(user?.name ?? "Y").slice(0, 1)}
+                                </span>
+                                <Link
+                                  href={item.candidateJoinPath}
+                                  target="_blank"
+                                  className="ml-1 text-[11px] font-medium text-primary hover:underline"
+                                >
+                                  Open lobby
+                                </Link>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      case "agent-status":
+        return (
+          <section className="relative h-full overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="flex items-center gap-2 border-b border-border px-5 py-3.5">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/80">
+                Agent Engine Status
+              </h2>
+            </div>
+            <div className="relative px-5 py-4 font-mono text-[12px] leading-relaxed">
+              {agentLogs.map((log) => (
+                <p key={`${log.time}-${log.message}`} className="text-foreground/70">
+                  <span className="text-success">[{log.time}]</span> {log.message}
+                </p>
+              ))}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute bottom-3 right-4 opacity-[0.12]"
+              >
+                <svg className="h-16 w-16 text-primary" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9 3a1 1 0 00-1 1v1H6a2 2 0 00-2 2v1H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v1a2 2 0 002 2h2v1a1 1 0 102 0v-1h2v1a1 1 0 102 0v-1h2a2 2 0 002-2v-1h1a1 1 0 100-2h-1v-2h1a1 1 0 100-2h-1V9h1a1 1 0 100-2h-1V6a2 2 0 00-2-2h-2V3a1 1 0 10-2 0v1h-2V3a1 1 0 00-1-1zm1 5h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1V9a1 1 0 011-1z" />
+                </svg>
+              </div>
+            </div>
+          </section>
+        );
+      case "boost-roles":
+        return (
+          <section className="relative h-full overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[0_16px_40px_-16px_rgba(var(--primary-shadow),0.65)]">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-30"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35), transparent 40%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.25), transparent 45%), linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.08) 41%, transparent 41%)",
+              }}
+            />
+            <div className="relative">
+              <div className="mb-3 grid h-9 w-9 place-content-center rounded-lg bg-primary-foreground/15">
+                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold leading-snug">Boost Active Roles</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-primary-foreground/80">
+                Leverage our autonomous sourcing agent to find 20+ candidates in minutes.
+              </p>
+              {canManageJobs ? (
+                <Link
+                  href="/dashboard/jobs/new"
+                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
+                >
+                  Enable Auto-Source
+                </Link>
+              ) : (
+                <Link
+                  href="/dashboard/jobs"
+                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
+                >
+                  View roles
+                </Link>
+              )}
+            </div>
+          </section>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <main className="animate-fade-up space-y-5">
       {/* Welcome hero */}
@@ -576,272 +893,72 @@ export function CompanyDashboard() {
         </div>
       )}
 
-      {/* KPI cards */}
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Total Active Jobs"
-          value={stats?.openJobs}
-          hint={
-            typeof stats?.jobsThisWeek === "number" && stats.jobsThisWeek > 0
-              ? `+${stats.jobsThisWeek} this week`
-              : "Published roles"
-          }
-          hintTone="success"
-          href={canManageJobs ? "/dashboard/jobs" : undefined}
-          loading={isLoading}
-          icon={
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      {/* Dashboard customization toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/40">
+          Your dashboard
+        </h2>
+        {editing ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={resetLayout}
+              className="rounded-lg border border-border bg-secondary px-3.5 py-2 text-xs font-medium text-foreground/70 transition hover:border-primary/30 hover:text-foreground"
+            >
+              Reset layout
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.5)] transition hover:opacity-95"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Done
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
-          }
-        />
-        <KpiCard
-          label="Active Applications"
-          value={stats?.activeApplications}
-          hint={
-            typeof stats?.pendingAudit === "number"
-              ? `${stats.pendingAudit} pending AI audit`
-              : "In pipeline"
-          }
-          hintTone="primary"
-          href={canManageApps ? "/dashboard/applications" : undefined}
-          loading={isLoading}
-          icon={
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          }
-        />
-        <KpiCard
-          label="Upcoming Interviews"
-          value={stats?.interviewsNext48h}
-          hint="Next 48h"
-          hintTone="muted"
-          loading={isLoading}
-          onClick={canManageApps ? () => setScheduleOpen(true) : undefined}
-          icon={
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          }
-        />
-        <KpiCard
-          label="Avg Time-To-Hire"
-          valueDisplay={
-            stats?.avgTimeToHireDays != null ? `${stats.avgTimeToHireDays} days` : "—"
-          }
-          hint="(Benchmark: 22)"
-          hintTone="muted"
-          href={canManageApps || canManageJobs ? "/dashboard/analytics" : undefined}
-          loading={isLoading}
-          icon={
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          }
-        />
-      </section>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.9fr)]">
-        <div className="space-y-4">
-          {/* Application Feed */}
-          <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Application Feed</h2>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSortMode((m) => (m === "match" ? "recent" : "match"))
-                  }
-                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
-                >
-                  Sort: {sortMode === "match" ? "High Match" : "Recent"}
-                </button>
-                <Link
-                  href="/dashboard/applications"
-                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
-                >
-                  Filter
-                </Link>
-              </div>
-            </div>
-
-            <div className="divide-y divide-border">
-              {!canManageApps ? (
-                <div className="px-5 py-10 text-center text-sm text-foreground/45">
-                  Applications permission required to view the feed.
-                </div>
-              ) : isLoading ? (
-                <div className="space-y-3 p-5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/60" />
-                  ))}
-                </div>
-              ) : sortedFeed.length === 0 ? (
-                <div className="px-5 py-12 text-center">
-                  <p className="text-sm font-medium text-foreground/70">No applications yet</p>
-                  <p className="mt-1 text-xs text-foreground/40">
-                    New candidates will appear here as they apply.
-                  </p>
-                </div>
-              ) : (
-                sortedFeed.map((item) => (
-                  <FeedRow key={item.id} item={item} />
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* Agent Engine Status */}
-          <section className="relative overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center gap-2 border-b border-border px-5 py-3.5">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-              </span>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/80">
-                Agent Engine Status
-              </h2>
-            </div>
-            <div className="relative px-5 py-4 font-mono text-[12px] leading-relaxed">
-              {agentLogs.map((log) => (
-                <p key={`${log.time}-${log.message}`} className="text-foreground/70">
-                  <span className="text-success">[{log.time}]</span> {log.message}
-                </p>
-              ))}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute bottom-3 right-4 opacity-[0.12]"
-              >
-                <svg className="h-16 w-16 text-primary" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 3a1 1 0 00-1 1v1H6a2 2 0 00-2 2v1H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v1a2 2 0 002 2h2v1a1 1 0 102 0v-1h2v1a1 1 0 102 0v-1h2a2 2 0 002-2v-1h1a1 1 0 100-2h-1v-2h1a1 1 0 100-2h-1V9h1a1 1 0 100-2h-1V6a2 2 0 00-2-2h-2V3a1 1 0 10-2 0v1h-2V3a1 1 0 00-1-1zm1 5h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1V9a1 1 0 011-1z" />
-                </svg>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* Right column */}
-        <div className="space-y-4">
-          <section className="rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Daily Schedule</h2>
-              {canManageApps && (
-                <button
-                  type="button"
-                  onClick={() => setScheduleOpen(true)}
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
-                >
-                  Next 48h
-                </button>
-              )}
-            </div>
-
-            <div className="px-5 py-4">
-              {!canManageApps ? (
-                <p className="py-6 text-center text-xs text-foreground/40">
-                  Applications permission required.
-                </p>
-              ) : isLoading ? (
-                <div className="space-y-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/60" />
-                  ))}
-                </div>
-              ) : scheduleGroups.length === 0 ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-foreground/60">No interviews scheduled</p>
-                  <button
-                    type="button"
-                    onClick={() => setScheduleOpen(true)}
-                    className="mt-3 text-xs font-medium text-primary hover:underline"
-                  >
-                    Schedule interview
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  {scheduleGroups.map((group) => (
-                    <div key={group.label}>
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/35">
-                        {group.label}
-                      </p>
-                      <ul className="space-y-3">
-                        {group.items.map((item) => (
-                          <li key={item.id} className="flex gap-3">
-                            <div className="w-16 shrink-0 pt-0.5 text-right text-xs font-medium tabular-nums text-foreground/45">
-                              {formatInterviewTime(item.startTime, item.timezone)}
-                            </div>
-                            <div className="min-w-0 flex-1 border-l border-border pl-3">
-                              <p className="truncate text-sm font-medium text-foreground">
-                                Interview: {item.topic}
-                              </p>
-                              <p className="mt-0.5 text-xs text-foreground/40">
-                                {item.durationMinutes} min · Zoom lobby
-                              </p>
-                              <div className="mt-2 flex items-center gap-1">
-                                <span className="grid h-6 w-6 place-content-center rounded-full bg-primary/25 text-[9px] font-bold text-primary ring-2 ring-surface">
-                                  {(user?.name ?? "Y").slice(0, 1)}
-                                </span>
-                                <Link
-                                  href={item.candidateJoinPath}
-                                  target="_blank"
-                                  className="ml-1 text-[11px] font-medium text-primary hover:underline"
-                                >
-                                  Open lobby
-                                </Link>
-                              </div>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Promo */}
-          <section className="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[0_16px_40px_-16px_rgba(var(--primary-shadow),0.65)]">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 opacity-30"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35), transparent 40%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.25), transparent 45%), linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.08) 41%, transparent 41%)",
-              }}
-            />
-            <div className="relative">
-              <div className="mb-3 grid h-9 w-9 place-content-center rounded-lg bg-primary-foreground/15">
-                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold leading-snug">Boost Active Roles</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-primary-foreground/80">
-                Leverage our autonomous sourcing agent to find 20+ candidates in minutes.
-              </p>
-              {canManageJobs ? (
-                <Link
-                  href="/dashboard/jobs/new"
-                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
-                >
-                  Enable Auto-Source
-                </Link>
-              ) : (
-                <Link
-                  href="/dashboard/jobs"
-                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
-                >
-                  View roles
-                </Link>
-              )}
-            </div>
-          </section>
-        </div>
+            Edit dashboard
+          </button>
+        )}
       </div>
+
+      {/* Widget grid */}
+      <DndContext
+        sensors={dndSensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleWidgetDragEnd}
+      >
+        <SortableContext items={visibleOrder} strategy={rectSortingStrategy}>
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {visibleOrder.map((id) => (
+              <DashboardWidgetFrame
+                key={id}
+                id={id}
+                title={WIDGET_REGISTRY[id].title}
+                span={WIDGET_REGISTRY[id].span}
+                editing={editing}
+                onRemove={() => hideWidget(id)}
+              >
+                {renderWidget(id)}
+              </DashboardWidgetFrame>
+            ))}
+          </section>
+        </SortableContext>
+      </DndContext>
+
+      {editing && (
+        <WidgetLibraryTray hiddenWidgets={hiddenWidgets} onAdd={showWidget} />
+      )}
 
       <ScheduleInterviewModal
         open={scheduleOpen}

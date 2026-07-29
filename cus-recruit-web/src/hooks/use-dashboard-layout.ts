@@ -49,22 +49,14 @@ function storageKey(userId: string | undefined) {
 
 export function useDashboardLayout(userId: string | undefined) {
   const [layout, setLayout] = useState<LayoutState>(DEFAULT_STATE);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setReady(false);
-    if (typeof window === "undefined") {
-      setLayout(DEFAULT_STATE);
-      setReady(true);
-      return;
-    }
+    if (typeof window === "undefined") return;
     try {
       const raw = window.localStorage.getItem(storageKey(userId));
       setLayout(raw ? sanitize(JSON.parse(raw)) : DEFAULT_STATE);
     } catch {
       setLayout(DEFAULT_STATE);
-    } finally {
-      setReady(true);
     }
   }, [userId]);
 
@@ -137,7 +129,6 @@ export function useDashboardLayout(userId: string | undefined) {
   );
 
   return {
-    ready,
     visibleOrder,
     hiddenWidgets,
     reorderVisible,

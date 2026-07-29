@@ -81,6 +81,8 @@ export function useAnalyticsData(range: DateRangeKey) {
                 workAuthorized: null,
                 preferredLocations: [],
                 screeningAnswers: {},
+                tags: [],
+                rating: 0,
                 status,
                 source: "application" as const,
                 notes: "",
