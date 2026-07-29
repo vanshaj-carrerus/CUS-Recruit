@@ -15,13 +15,20 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useSession } from "@/hooks/use-session";
 import { useDashboardLayout, type DashboardWidgetId } from "@/hooks/use-dashboard-layout";
 import { DashboardWidgetFrame } from "@/components/dashboard/dashboard-widget-frame";
-import { WIDGET_REGISTRY } from "@/components/dashboard/dashboard-widget-registry";
+import { WIDGET_REGISTRY, widgetIcon } from "@/components/dashboard/dashboard-widget-registry";
 import { WidgetLibraryTray } from "@/components/dashboard/widget-library-tray";
+import { MyTodosWidget } from "@/components/dashboard/my-todos-widget";
 import {
   ScheduleInterviewModal,
   type ScheduleInterviewFormData,
 } from "@/components/dashboard/schedule-interview-modal";
-import { AWAITING_REVIEW_STAGES, isExcludedFromActivePipeline } from "@/lib/stages";
+import {
+  AWAITING_REVIEW_STAGES,
+  PRIMARY_PIPELINE_STAGES,
+  emptyStageCounts,
+  isExcludedFromActivePipeline,
+  type PipelineStage,
+} from "@/lib/stages";
 import type { JobPipeline, PipelineCandidate } from "@/lib/types";
 
 type DashboardStats = {
@@ -60,6 +67,33 @@ type FeedItem = {
 type AgentLog = {
   time: string;
   message: string;
+};
+
+type TopJobItem = {
+  id: string;
+  title: string;
+  applicants: number;
+  hired: number;
+};
+
+type StaleCandidateItem = {
+  id: string;
+  name: string;
+  initials: string;
+  avatarColor: string;
+  jobTitle: string;
+  status: PipelineStage;
+  daysWaiting: number;
+};
+
+type TagCount = {
+  tag: string;
+  count: number;
+};
+
+type TeamSnapshot = {
+  total: number;
+  pendingInvites: number;
 };
 
 function getGreeting() {
@@ -213,8 +247,14 @@ export function CompanyDashboard() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [lastCreatedLink, setLastCreatedLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [stageFunnel, setStageFunnel] = useState<Record<PipelineStage, number> | null>(null);
+  const [topJobs, setTopJobs] = useState<TopJobItem[]>([]);
+  const [staleCandidates, setStaleCandidates] = useState<StaleCandidateItem[]>([]);
+  const [trendingTags, setTrendingTags] = useState<TagCount[]>([]);
+  const [teamSnapshot, setTeamSnapshot] = useState<TeamSnapshot | null>(null);
   const canManageApps = hasPermission("applications.manage");
   const canManageJobs = hasPermission("jobs.manage");
+  const canManageTeam = hasPermission("team.manage");
 
   const [editing, setEditing] = useState(false);
   const {
@@ -258,6 +298,11 @@ export function CompanyDashboard() {
     let nextInterviews: InterviewItem[] = [];
     let nextFeed: FeedItem[] = [];
     let nextTitles: string[] = [];
+    let nextStageFunnel: Record<PipelineStage, number> = emptyStageCounts();
+    let nextTopJobs: TopJobItem[] = [];
+    let nextTeamSnapshot: TeamSnapshot | null = null;
+    let nextStaleCandidates: StaleCandidateItem[] = [];
+    let nextTrendingTags: TagCount[] = [];
 
     const requests: Promise<void>[] = [];
 
@@ -268,6 +313,7 @@ export function CompanyDashboard() {
             if (!res.ok) return;
             const payload = await res.json();
             const jobs = (payload.jobs ?? []) as Array<{
+              id: string;
               title: string;
               status: string;
               createdAt: string;
@@ -282,18 +328,54 @@ export function CompanyDashboard() {
 
             let active = 0;
             let pending = 0;
+            const funnel = emptyStageCounts();
+            const ranked: TopJobItem[] = [];
             for (const job of jobs) {
               const counts = job.stageCounts ?? {};
+              let jobTotal = 0;
               for (const [stage, count] of Object.entries(counts)) {
                 const n = typeof count === "number" ? count : 0;
                 if (!isExcludedFromActivePipeline(stage)) active += n;
                 if (AWAITING_REVIEW_STAGES.includes(stage as (typeof AWAITING_REVIEW_STAGES)[number])) {
                   pending += n;
                 }
+                if (stage in funnel) {
+                  funnel[stage as PipelineStage] += n;
+                }
+                jobTotal += n;
+              }
+              if (job.status === "published") {
+                ranked.push({
+                  id: job.id,
+                  title: job.title,
+                  applicants: jobTotal,
+                  hired: counts.hired ?? 0,
+                });
               }
             }
             nextStats.activeApplications = active;
             nextStats.pendingAudit = pending;
+            nextStageFunnel = funnel;
+            nextTopJobs = ranked
+              .filter((job) => job.applicants > 0)
+              .sort((a, b) => b.applicants - a.applicants)
+              .slice(0, 5);
+          })
+          .catch(() => undefined),
+      );
+    }
+
+    if (canManageTeam) {
+      requests.push(
+        fetch("/api/team")
+          .then(async (res) => {
+            if (!res.ok) return;
+            const payload = await res.json();
+            const team = (payload.team ?? []) as Array<{ invitePending?: boolean }>;
+            nextTeamSnapshot = {
+              total: team.length,
+              pendingInvites: team.filter((m) => m.invitePending).length,
+            };
           })
           .catch(() => undefined),
       );
@@ -329,6 +411,9 @@ export function CompanyDashboard() {
             );
             const flat: FeedItem[] = [];
             const hiredDays: number[] = [];
+            const tagFreq = new Map<string, number>();
+            const stale: StaleCandidateItem[] = [];
+            const now = Date.now();
 
             for (const pipeline of pipelines) {
               const jobTags = jobsById.get(pipeline.id) ?? [];
@@ -347,6 +432,29 @@ export function CompanyDashboard() {
                   }
                   if (isExcludedFromActivePipeline(c.status)) continue;
                   const tags = (c.tags?.length ? c.tags : jobTags).slice(0, 3);
+                  for (const tag of c.tags?.length ? c.tags : jobTags) {
+                    tagFreq.set(tag, (tagFreq.get(tag) ?? 0) + 1);
+                  }
+                  if (
+                    AWAITING_REVIEW_STAGES.includes(
+                      c.status as (typeof AWAITING_REVIEW_STAGES)[number],
+                    )
+                  ) {
+                    const daysWaiting = Math.floor(
+                      (now - createdAt) / (24 * 60 * 60 * 1000),
+                    );
+                    if (daysWaiting >= 2) {
+                      stale.push({
+                        id: c.id,
+                        name: c.name,
+                        initials: c.initials,
+                        avatarColor: c.avatarColor,
+                        jobTitle: pipeline.title,
+                        status: c.status,
+                        daysWaiting,
+                      });
+                    }
+                  }
                   flat.push({
                     id: c.id,
                     name: c.name,
@@ -370,6 +478,13 @@ export function CompanyDashboard() {
                 hiredDays.reduce((a, b) => a + b, 0) / hiredDays.length,
               );
             }
+            nextStaleCandidates = stale
+              .sort((a, b) => b.daysWaiting - a.daysWaiting)
+              .slice(0, 5);
+            nextTrendingTags = [...tagFreq.entries()]
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 8)
+              .map(([tag, count]) => ({ tag, count }));
           })
           .catch(() => undefined),
       );
@@ -380,8 +495,13 @@ export function CompanyDashboard() {
     setInterviews(nextInterviews);
     setFeed(nextFeed);
     setOpenJobTitles(nextTitles);
+    setStageFunnel(nextStageFunnel);
+    setTopJobs(nextTopJobs);
+    setTeamSnapshot(nextTeamSnapshot);
+    setStaleCandidates(nextStaleCandidates);
+    setTrendingTags(nextTrendingTags);
     setLoading(false);
-  }, [canManageApps, canManageJobs]);
+  }, [canManageApps, canManageJobs, canManageTeam]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -768,6 +888,339 @@ export function CompanyDashboard() {
             </div>
           </section>
         );
+      case "pipeline-funnel": {
+        const funnel = stageFunnel;
+        const maxCount = funnel
+          ? Math.max(1, ...PRIMARY_PIPELINE_STAGES.map((s) => funnel[s.key]))
+          : 1;
+        const hasActivity = funnel
+          ? PRIMARY_PIPELINE_STAGES.some((s) => funnel[s.key] > 0)
+          : false;
+
+        return (
+          <section className="rounded-2xl border border-border bg-surface p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-foreground">Hiring Funnel</h2>
+              <span className="text-xs text-foreground/40">All open roles</span>
+            </div>
+            {!canManageApps && !canManageJobs ? (
+              <p className="py-8 text-center text-sm text-foreground/40">
+                Jobs or applications permission required.
+              </p>
+            ) : isLoading ? (
+              <div className="space-y-3">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-6 animate-pulse rounded-full bg-muted/60" />
+                ))}
+              </div>
+            ) : !hasActivity ? (
+              <p className="py-8 text-center text-sm text-foreground/40">
+                No pipeline activity yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {PRIMARY_PIPELINE_STAGES.map((stage, index) => {
+                  const count = funnel?.[stage.key] ?? 0;
+                  const widthPct = Math.max(3, Math.round((count / maxCount) * 100));
+                  const prevCount =
+                    index > 0 ? funnel?.[PRIMARY_PIPELINE_STAGES[index - 1].key] ?? 0 : null;
+                  const conversion =
+                    prevCount && prevCount > 0 ? Math.round((count / prevCount) * 100) : null;
+                  return (
+                    <div key={stage.key} className="flex items-center gap-3">
+                      <span className="w-20 shrink-0 text-xs font-medium text-foreground/50">
+                        {stage.label}
+                      </span>
+                      <div className="h-6 flex-1 overflow-hidden rounded-full bg-muted/50">
+                        <div
+                          className="h-full rounded-full bg-primary/70 transition-all duration-500"
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </div>
+                      <span className="w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-foreground">
+                        {count}
+                      </span>
+                      <span className="w-12 shrink-0 text-right text-[11px] font-medium text-foreground/35">
+                        {conversion != null ? `${conversion}%` : "—"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      }
+      case "stale-candidates":
+        return (
+          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-base font-semibold text-foreground">Needs Follow-Up</h2>
+              {canManageApps && (
+                <Link
+                  href="/dashboard/applications"
+                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
+                >
+                  Review all
+                </Link>
+              )}
+            </div>
+            <div className="divide-y divide-border">
+              {!canManageApps ? (
+                <div className="px-5 py-10 text-center text-sm text-foreground/45">
+                  Applications permission required.
+                </div>
+              ) : isLoading ? (
+                <div className="space-y-3 p-5">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-14 animate-pulse rounded-xl bg-muted/60" />
+                  ))}
+                </div>
+              ) : staleCandidates.length === 0 ? (
+                <div className="px-5 py-12 text-center">
+                  <p className="text-sm font-medium text-foreground/70">All caught up</p>
+                  <p className="mt-1 text-xs text-foreground/40">
+                    No candidates are waiting on a response.
+                  </p>
+                </div>
+              ) : (
+                staleCandidates.map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/dashboard/candidates/${c.id}`}
+                    className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-muted/50"
+                  >
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-content-center rounded-full text-[11px] font-bold ${c.avatarColor}`}
+                    >
+                      {c.initials}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
+                      <p className="truncate text-xs text-foreground/40">
+                        {c.jobTitle} · {c.status === "applied" ? "Applied" : "Screening"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-500">
+                      {c.daysWaiting}d
+                    </span>
+                  </Link>
+                ))
+              )}
+            </div>
+          </section>
+        );
+      case "top-jobs":
+        return (
+          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 className="text-base font-semibold text-foreground">Top Performing Jobs</h2>
+              {canManageJobs && (
+                <Link
+                  href="/dashboard/jobs"
+                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
+                >
+                  View all
+                </Link>
+              )}
+            </div>
+            <div className="divide-y divide-border">
+              {!canManageJobs && !canManageApps ? (
+                <div className="px-5 py-10 text-center text-sm text-foreground/45">
+                  Jobs permission required.
+                </div>
+              ) : isLoading ? (
+                <div className="space-y-3 p-5">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-14 animate-pulse rounded-xl bg-muted/60" />
+                  ))}
+                </div>
+              ) : topJobs.length === 0 ? (
+                <div className="px-5 py-12 text-center">
+                  <p className="text-sm font-medium text-foreground/70">No applicants yet</p>
+                  <p className="mt-1 text-xs text-foreground/40">
+                    Rankings appear once candidates start applying.
+                  </p>
+                </div>
+              ) : (
+                topJobs.map((job, index) => (
+                  <Link
+                    key={job.id}
+                    href={`/dashboard/jobs/${job.id}`}
+                    className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-muted/50"
+                  >
+                    <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-secondary text-xs font-bold text-foreground/50">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{job.title}</p>
+                      <p className="text-xs text-foreground/40">{job.hired} hired</p>
+                    </div>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-base font-semibold tabular-nums text-foreground">
+                        {job.applicants}
+                      </span>
+                      <span className="block text-[10px] uppercase tracking-wide text-foreground/35">
+                        Applicants
+                      </span>
+                    </span>
+                  </Link>
+                ))
+              )}
+            </div>
+          </section>
+        );
+      case "trending-tags":
+        return (
+          <section className="h-full rounded-2xl border border-border bg-surface">
+            <div className="border-b border-border px-5 py-4">
+              <h2 className="text-base font-semibold text-foreground">Trending Skills</h2>
+            </div>
+            <div className="px-5 py-5">
+              {!canManageApps ? (
+                <p className="py-6 text-center text-xs text-foreground/40">
+                  Applications permission required.
+                </p>
+              ) : isLoading ? (
+                <div className="flex flex-wrap gap-2">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="h-7 w-20 animate-pulse rounded-full bg-muted/60" />
+                  ))}
+                </div>
+              ) : trendingTags.length === 0 ? (
+                <p className="py-6 text-center text-xs text-foreground/40">
+                  Tags will appear as candidates apply.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {trendingTags.map((t, index) => (
+                    <span
+                      key={t.tag}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                        index < 2
+                          ? "bg-primary/15 text-primary"
+                          : "bg-secondary text-foreground/60"
+                      }`}
+                    >
+                      {t.tag} <span className="ml-1 opacity-60">{t.count}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      case "team-snapshot":
+        return (
+          <div className="flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/40">
+                Team Snapshot
+              </p>
+              <span className="grid h-8 w-8 place-content-center rounded-lg bg-secondary text-foreground/50">
+                {widgetIcon("team-snapshot")}
+              </span>
+            </div>
+            {!canManageTeam ? (
+              <p className="mt-3 text-xs text-foreground/40">Team permission required.</p>
+            ) : (
+              <>
+                <p className="mt-3 text-[1.75rem] font-semibold tabular-nums tracking-tight text-foreground">
+                  {isLoading ? (
+                    <span className="inline-block h-8 w-14 animate-pulse rounded bg-muted" />
+                  ) : (
+                    (teamSnapshot?.total ?? 0)
+                  )}
+                </p>
+                <p className="mt-1 text-xs font-medium text-foreground/45">
+                  {teamSnapshot && teamSnapshot.pendingInvites > 0
+                    ? `${teamSnapshot.pendingInvites} invite${teamSnapshot.pendingInvites === 1 ? "" : "s"} pending`
+                    : "Active teammates"}
+                </p>
+                <Link
+                  href="/dashboard/team"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  Manage team →
+                </Link>
+              </>
+            )}
+          </div>
+        );
+      case "my-todos":
+        return <MyTodosWidget userId={user?.id} />;
+      case "quick-actions": {
+        const actions = [
+          {
+            label: "Post a role",
+            href: "/dashboard/jobs/new",
+            show: canManageJobs,
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            ),
+          },
+          {
+            label: "Review pipeline",
+            href: "/dashboard/applications",
+            show: canManageApps,
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            ),
+          },
+          {
+            label: "Invite teammate",
+            href: "/dashboard/team",
+            show: canManageTeam,
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3M13.5 6.75a3 3 0 11-6 0 3 3 0 016 0zM3 20.25a6.75 6.75 0 0113.5 0v.01H3v-.01z" />
+              </svg>
+            ),
+          },
+          {
+            label: "View analytics",
+            href: "/dashboard/analytics",
+            show: canManageApps || canManageJobs,
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            ),
+          },
+        ].filter((action) => action.show);
+
+        return (
+          <section className="h-full rounded-2xl border border-border bg-surface p-4">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/40">
+              Quick Actions
+            </p>
+            {actions.length === 0 ? (
+              <p className="text-xs text-foreground/40">
+                No quick actions available for your role.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {actions.map((action) => (
+                  <Link
+                    key={action.href}
+                    href={action.href}
+                    className="flex flex-col items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2.5 transition hover:border-primary/30 hover:bg-primary/5"
+                  >
+                    <span className="grid h-7 w-7 place-content-center rounded-lg bg-secondary text-foreground/50">
+                      {action.icon}
+                    </span>
+                    <span className="text-xs font-medium text-foreground/75">{action.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      }
       default:
         return null;
     }

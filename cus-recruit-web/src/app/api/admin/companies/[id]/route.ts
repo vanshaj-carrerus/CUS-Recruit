@@ -1,6 +1,3 @@
-import { unlink } from "node:fs/promises";
-import path from "node:path";
-
 import { NextResponse } from "next/server";
 
 import { ensurePlatformAdmin } from "@/lib/auth";
@@ -9,6 +6,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { slugify } from "@/lib/slug";
 import { serializeTenant } from "@/lib/serialize";
 import { getSession } from "@/lib/session";
+import { deleteUploadedFile } from "@/lib/uploads";
 import { CandidateModel } from "@/models/candidate";
 import { InviteModel } from "@/models/invite";
 import { JobModel } from "@/models/job";
@@ -31,15 +29,7 @@ async function requirePlatformAdminSession() {
 }
 
 async function deleteResumeFile(resumeUrl: string) {
-  if (!resumeUrl.startsWith("/uploads/")) {
-    return;
-  }
-
-  try {
-    await unlink(path.join(process.cwd(), "public", resumeUrl));
-  } catch {
-    // File may already be missing.
-  }
+  await deleteUploadedFile(resumeUrl);
 }
 
 async function loadCompanyDetail(id: string) {

@@ -58,6 +58,48 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetMeta> = {
     description: "Shortcut to auto-source candidates.",
     span: "half",
   },
+  "pipeline-funnel": {
+    id: "pipeline-funnel",
+    title: "Hiring Funnel",
+    description: "Conversion across every stage of your pipeline.",
+    span: "full",
+  },
+  "stale-candidates": {
+    id: "stale-candidates",
+    title: "Needs Follow-Up",
+    description: "Candidates waiting the longest for a response.",
+    span: "half",
+  },
+  "top-jobs": {
+    id: "top-jobs",
+    title: "Top Performing Jobs",
+    description: "Your roles ranked by applicant volume.",
+    span: "half",
+  },
+  "trending-tags": {
+    id: "trending-tags",
+    title: "Trending Skills",
+    description: "Most common skills across current applicants.",
+    span: "half",
+  },
+  "team-snapshot": {
+    id: "team-snapshot",
+    title: "Team Snapshot",
+    description: "Headcount and pending invites at a glance.",
+    span: "quarter",
+  },
+  "my-todos": {
+    id: "my-todos",
+    title: "My To-Dos",
+    description: "A personal scratchpad only you can see.",
+    span: "quarter",
+  },
+  "quick-actions": {
+    id: "quick-actions",
+    title: "Quick Actions",
+    description: "Jump straight into your most common tasks.",
+    span: "quarter",
+  },
 };
 
 export function widgetIcon(id: DashboardWidgetId) {
@@ -109,6 +151,48 @@ export function widgetIcon(id: DashboardWidgetId) {
       return (
         <svg className={common} fill="currentColor" viewBox="0 0 24 24">
           <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
+        </svg>
+      );
+    case "pipeline-funnel":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18l-7 9v6l-4 2v-8L3 4z" />
+        </svg>
+      );
+    case "stale-candidates":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.007v.008H12v-.008zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      );
+    case "top-jobs":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.006 0H9.497m5.006 0a1.5 1.5 0 001.5-1.5v-1.5a1.5 1.5 0 00-1.5-1.5h-.75V4.5a1.5 1.5 0 00-1.5-1.5h-1.5a1.5 1.5 0 00-1.5 1.5v6.75h-.75a1.5 1.5 0 00-1.5 1.5v1.5a1.5 1.5 0 001.5 1.5" />
+        </svg>
+      );
+    case "trending-tags":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+        </svg>
+      );
+    case "team-snapshot":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+        </svg>
+      );
+    case "my-todos":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      );
+    case "quick-actions":
+      return (
+        <svg className={common} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h.007v.008H3.75V6.75zm0 5.25h.007v.008H3.75v-.008zm0 5.25h.007v.008H3.75v-.008zm4.5-10.5h11.25M8.25 12h11.25m-11.25 5.25h11.25" />
         </svg>
       );
     default:

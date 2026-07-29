@@ -314,10 +314,10 @@ function RangeQuestion({
       />
       <div className="flex justify-between text-xs text-neutral-400">
         <span>
-          {min.toLocaleString()} {unitLabel}
+          {min.toLocaleString("en-US")} {unitLabel}
         </span>
         <span>
-          {max.toLocaleString()} {unitLabel}
+          {max.toLocaleString("en-US")} {unitLabel}
         </span>
       </div>
     </div>

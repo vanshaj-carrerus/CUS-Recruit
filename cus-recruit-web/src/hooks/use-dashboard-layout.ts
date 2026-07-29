@@ -11,6 +11,13 @@ export const DASHBOARD_WIDGET_IDS = [
   "daily-schedule",
   "agent-status",
   "boost-roles",
+  "pipeline-funnel",
+  "stale-candidates",
+  "top-jobs",
+  "trending-tags",
+  "team-snapshot",
+  "my-todos",
+  "quick-actions",
 ] as const;
 
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number];
