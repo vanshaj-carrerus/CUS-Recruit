@@ -217,3 +217,53 @@ export async function createZoomMeeting(
     timezone: meeting.timezone,
   };
 }
+
+export interface UpdateZoomMeetingInput {
+  topic?: string;
+  startTime?: string;
+  durationMinutes?: number;
+  timezone?: string;
+  agenda?: string;
+}
+
+export async function updateZoomMeeting(
+  zoomMeetingId: number | string,
+  input: UpdateZoomMeetingInput,
+): Promise<void> {
+  const accessToken = await getZoomAccessToken();
+
+  const body: Record<string, unknown> = {};
+  if (input.topic !== undefined) body.topic = input.topic;
+  if (input.durationMinutes !== undefined) body.duration = input.durationMinutes;
+  if (input.timezone !== undefined) body.timezone = input.timezone;
+  if (input.agenda !== undefined) body.agenda = input.agenda;
+
+  if (input.startTime !== undefined) {
+    const timezone = input.timezone ?? "UTC";
+    const startDate = new Date(input.startTime);
+    if (Number.isNaN(startDate.getTime())) {
+      throw new Error("Invalid startTime for Zoom meeting.");
+    }
+    body.start_time = formatZoomLocalStartTime(startDate, timezone);
+  }
+
+  const response = await fetch(
+    `${ZOOM_API_BASE}/meetings/${encodeURIComponent(String(zoomMeetingId))}`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+
+  if (!response.ok) {
+    const detail = await response.text();
+    const scopeHint = detail.includes("scopes")
+      ? " Add the \"meeting:update:meeting\" (or \"meeting:update\") scope to your Server-to-Server OAuth app in the Zoom Marketplace, reactivate it, then retry — cached access tokens won't pick up new scopes until they're reissued."
+      : "";
+    throw new Error(`Failed to update Zoom meeting: ${detail}.${scopeHint}`);
+  }
+}

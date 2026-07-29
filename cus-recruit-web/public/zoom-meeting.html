@@ -79,7 +79,11 @@
           try {
             var raw = sessionStorage.getItem(STORAGE_KEY);
             if (!raw) return null;
-            sessionStorage.removeItem(STORAGE_KEY);
+            // Keep credentials in sessionStorage until join succeeds — Zoom's own
+            // "Invalid signature" / "Joining meeting timeout" dialog can reload this
+            // page when the user clicks Retry, and clearing eagerly turned that retry
+            // into a misleading "Missing meeting credentials" error instead of
+            // surfacing the real Zoom error again.
             return JSON.parse(raw);
           } catch (err) {
             return null;
@@ -125,7 +129,13 @@
               meetingNumber: String(credentials.meetingNumber),
               passWord: credentials.password || "",
               userName: credentials.userName,
-              success: function () {},
+              success: function () {
+                try {
+                  sessionStorage.removeItem(STORAGE_KEY);
+                } catch (err) {
+                  // ignore
+                }
+              },
               error: function (error) {
                 var detail =
                   (error && (error.reason || error.message || error.errorMessage)) ||

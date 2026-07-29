@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
+import { ScheduleInterviewModal } from "@/components/dashboard/schedule-interview-modal";
+import { useInterviewScheduler } from "@/hooks/use-interview-scheduler";
+import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
+import { buildInviteMailto } from "@/lib/interview-invite";
 import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, getNextPipelineStage, type PipelineStage } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
@@ -74,14 +78,20 @@ function DetailField({
   icon,
   label,
   children,
+  hoverTitle,
 }: {
   icon: React.ReactNode;
   label: string;
   children: React.ReactNode;
+  hoverTitle?: string;
 }) {
   return (
-    <div className="flex items-start gap-3 py-2.5">
-      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-content-center text-foreground/35">
+    // Values are shown icon-only to stay compact, so the tooltip carries the field meaning.
+    <div title={hoverTitle ?? label} className="flex items-start gap-3 py-2.5">
+      <span
+        title={label}
+        className="mt-0.5 grid h-5 w-5 shrink-0 place-content-center text-foreground/35"
+      >
         {icon}
       </span>
       <div className="min-w-0 flex-1">
@@ -112,6 +122,8 @@ export function CandidateDetailModal({
   onStatusChange?: (id: string, status: PipelineStage) => Promise<void>;
 }) {
   const router = useRouter();
+  const { hasPermission } = useSession();
+  const canScheduleInterviews = hasPermission("applications.manage");
   const [mounted, setMounted] = useState(false);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [job, setJob] = useState<Job | null>(null);
@@ -120,6 +132,18 @@ export function CandidateDetailModal({
   const [tab, setTab] = useState<ActivityTab>("activity");
   const [isUpdating, setIsUpdating] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
+
+  const {
+    isOpen: scheduleOpen,
+    isCreating: creatingInterview,
+    error: interviewError,
+    created: createdInterview,
+    linkCopied,
+    open: openSchedule,
+    close: handleScheduleClose,
+    submit: handleCreateInterview,
+    reset: resetSchedule,
+  } = useInterviewScheduler(candidateId ?? undefined);
 
   const index = useMemo(
     () => candidates.findIndex((item) => item.id === candidateId),
@@ -162,12 +186,15 @@ export function CandidateDetailModal({
     if (!open || !candidateId) return;
     setTab("activity");
     setDetailsOpen(true);
+    resetSchedule();
     void load();
-  }, [open, candidateId, load]);
+  }, [open, candidateId, load, resetSchedule]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // The scheduling dialog stacks on top and owns Escape/arrow keys while open.
+      if (scheduleOpen) return;
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && index > 0) onNavigate(candidates[index - 1].id);
       if (e.key === "ArrowRight" && index >= 0 && index < candidates.length - 1) {
@@ -181,7 +208,7 @@ export function CandidateDetailModal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, onNavigate, candidates, index]);
+  }, [open, onClose, onNavigate, candidates, index, scheduleOpen]);
 
   const initials = candidate ? getInitials(candidate.name) : "";
   const avatarColor = candidate ? colorFor(candidate.name) : "";
@@ -272,12 +299,16 @@ export function CandidateDetailModal({
               onClick={() => index > 0 && onNavigate(candidates[index - 1].id)}
               className="grid h-8 w-8 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted disabled:opacity-30"
               aria-label="Previous candidate"
+              title="Previous candidate (←)"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <span className="text-sm font-medium text-foreground/55">
+            <span
+              className="text-sm font-medium text-foreground/55"
+              title="Position in list"
+            >
               {index >= 0 ? `${index + 1} of ${candidates.length}` : "—"}
             </span>
             <button
@@ -290,6 +321,7 @@ export function CandidateDetailModal({
               }
               className="grid h-8 w-8 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted disabled:opacity-30"
               aria-label="Next candidate"
+              title="Next candidate (→)"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -303,6 +335,7 @@ export function CandidateDetailModal({
               onClick={onClose}
               className="grid h-9 w-9 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted hover:text-foreground"
               aria-label="Close"
+              title="Close (Esc)"
             >
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -331,6 +364,7 @@ export function CandidateDetailModal({
             <div className="overflow-y-auto border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
               <div className="flex items-start gap-4">
                 <span
+                  title={candidate.name}
                   className={`grid h-16 w-16 shrink-0 place-content-center rounded-full text-lg font-bold ${avatarColor}`}
                 >
                   {initials}
@@ -339,17 +373,22 @@ export function CandidateDetailModal({
                   <h2 className="text-2xl font-semibold tracking-tight text-foreground">
                     {candidate.name}
                   </h2>
-                  <p className="mt-1 text-sm text-foreground/55">
+                  <p
+                    className="mt-1 text-sm text-foreground/55"
+                    title={job ? "Job applied to" : "No job linked"}
+                  >
                     {job ? `${job.title}${job.team ? ` · ${job.team}` : ""}` : "No job linked"}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <span
+                      title="Source"
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${sourceBadgeClass(candidate.source)}`}
                     >
                       {sourceLabel(candidate.source)}
                     </span>
                     {stage && (
                       <span
+                        title="Current stage"
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stage.color}`}
                       >
                         {stage.label}
@@ -362,6 +401,7 @@ export function CandidateDetailModal({
               <div className="mt-6">
                 <button
                   type="button"
+                  title={detailsOpen ? "Hide details" : "Show details"}
                   onClick={() => setDetailsOpen((v) => !v)}
                   className="flex w-full items-center justify-between text-left"
                 >
@@ -402,7 +442,7 @@ export function CandidateDetailModal({
                       {phoneDisplay || <EmptyValue />}
                     </DetailField>
                     <DetailField
-                      label="LinkedIn"
+                      label="LinkedIn profile"
                       icon={
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
@@ -423,7 +463,7 @@ export function CandidateDetailModal({
                       )}
                     </DetailField>
                     <DetailField
-                      label="Location"
+                      label="Preferred locations"
                       icon={
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -459,7 +499,7 @@ export function CandidateDetailModal({
                         : <EmptyValue />}
                     </DetailField>
                     <DetailField
-                      label="Experience"
+                      label="Years of experience"
                       icon={
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -498,6 +538,7 @@ export function CandidateDetailModal({
                     </div>
                     <select
                       value={candidate.status}
+                      title="Change stage"
                       disabled={isUpdating || !onStatusChange}
                       onChange={(e) =>
                         void handleStageChange(e.target.value as PipelineStage)
@@ -524,7 +565,7 @@ export function CandidateDetailModal({
                           className={`h-1.5 flex-1 rounded-full ${
                             filled ? "bg-primary" : "bg-border"
                           }`}
-                          title={s.label}
+                          title={filled ? `${s.label} · done` : s.label}
                         />
                       );
                     })}
@@ -577,14 +618,15 @@ export function CandidateDetailModal({
                 <div className="mt-3 flex gap-4 overflow-x-auto">
                   {(
                     [
-                      ["activity", "Activity"],
-                      ["details", "Details"],
-                      ["files", "Files"],
+                      ["activity", "Activity", "Event timeline"],
+                      ["details", "Details", "Screening answers"],
+                      ["files", "Files", "Resume & attachments"],
                     ] as const
-                  ).map(([key, label]) => (
+                  ).map(([key, label, hint]) => (
                     <button
                       key={key}
                       type="button"
+                      title={hint}
                       onClick={() => setTab(key)}
                       className={`shrink-0 border-b-2 pb-2.5 text-sm font-medium transition ${
                         tab === key
@@ -693,6 +735,44 @@ export function CandidateDetailModal({
         {/* Bottom action bar */}
         {candidate && !isLoading && !error && (
           <div className="shrink-0 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
+            {interviewError && (
+              <p className="mx-auto mb-2.5 max-w-3xl rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {interviewError}
+              </p>
+            )}
+
+            {createdInterview && (
+              <div className="mx-auto mb-2.5 flex max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2">
+                <span className="text-xs font-semibold text-primary">
+                  {linkCopied ? "Meeting created · link copied" : "Meeting created"}
+                </span>
+                {createdInterview.joinUrl && (
+                  <>
+                    <a
+                      href={createdInterview.joinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Opens in new tab"
+                      className="text-xs font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
+                    >
+                      Open lobby
+                    </a>
+                    <a
+                      href={buildInviteMailto(
+                        candidate,
+                        createdInterview.topic,
+                        createdInterview.joinUrl,
+                      )}
+                      title="Email join link"
+                      className="text-xs font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
+                    >
+                      Email link to candidate
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-1 sm:gap-2">
               {onStatusChange &&
                 (() => {
@@ -704,6 +784,7 @@ export function CandidateDetailModal({
                     <button
                       type="button"
                       disabled={isUpdating}
+                      title={`Move to ${nextLabel}`}
                       onClick={() => void handleStageChange(next)}
                       className={`${btnPrimary} text-xs`}
                     >
@@ -711,23 +792,72 @@ export function CandidateDetailModal({
                     </button>
                   );
                 })()}
+
+              {canScheduleInterviews && (
+                <button
+                  type="button"
+                  disabled={creatingInterview}
+                  title="Schedule meeting"
+                  onClick={openSchedule}
+                  className={`${btnSecondary} text-xs`}
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  {creatingInterview ? "Creating meeting…" : "Meeting"}
+                </button>
+              )}
+
               {candidate.resumeUrl && (
                 <a
                   href={candidate.resumeUrl}
                   target="_blank"
                   rel="noreferrer"
+                  title="Open resume"
                   className={`${btnSecondary} text-xs`}
                 >
                   Resume
                 </a>
               )}
-              <a href={`mailto:${candidate.email}`} className={`${btnGhost} text-xs`}>
-                Message
+
+              <a
+                href={`mailto:${candidate.email}`}
+                title="Send email"
+                className={`${btnGhost} text-xs`}
+              >
+                Send Mail
               </a>
+
+              <button
+                type="button"
+                disabled
+                aria-label="Chat with candidate"
+                title="Chat — coming soon"
+                className="grid h-9 w-9 place-content-center rounded-xl text-foreground/40 transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {canScheduleInterviews && candidate && (
+        <ScheduleInterviewModal
+          open={scheduleOpen}
+          onClose={handleScheduleClose}
+          onSubmit={handleCreateInterview}
+          isSubmitting={creatingInterview}
+          defaultTopic={`Interview with ${candidate.name}`}
+          initialData={{
+            topic: `Interview with ${candidate.name}`,
+            candidateId: candidate.id,
+            jobId: candidate.jobId || "",
+          }}
+        />
+      )}
     </div>,
     document.body,
   );

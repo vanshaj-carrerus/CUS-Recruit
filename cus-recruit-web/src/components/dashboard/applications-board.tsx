@@ -201,14 +201,21 @@ function CandidateCardContent({
   isDragging?: boolean;
   href?: string;
 }) {
-  const className = `box-border block w-full rounded-lg border border-border bg-surface p-3 text-left ${
+  const className = `relative box-border block w-full rounded-lg border border-border bg-surface p-3 text-left ${
     isDragging
       ? "cursor-grabbing border-primary/30 shadow-[0_12px_28px_-10px_rgba(var(--primary-shadow),0.22)]"
       : "cursor-pointer transition hover:border-primary/25 hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
   }`;
 
-  const content = (
-    <>
+  return (
+    <article className={className}>
+      {href && !isDragging && (
+        <Link
+          href={href}
+          aria-label={`View ${candidate.name}`}
+          className="absolute inset-0 z-1 rounded-lg"
+        />
+      )}
       <div className="flex items-start justify-between gap-2">
         <span
           className={`grid h-8 w-8 shrink-0 place-content-center rounded-full text-xs font-bold ${candidate.avatarColor}`}
@@ -219,7 +226,9 @@ function CandidateCardContent({
           <span className="text-[10px] font-medium text-foreground/40">
             {candidate.appliedAgo}
           </span>
-          {moveHandle}
+          {moveHandle && (
+            <span className="relative z-2 inline-flex">{moveHandle}</span>
+          )}
         </div>
       </div>
 
@@ -244,7 +253,7 @@ function CandidateCardContent({
             href={candidate.resumeUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary hover:underline"
+            className="relative z-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary hover:underline"
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
           >
@@ -252,18 +261,8 @@ function CandidateCardContent({
           </a>
         )}
       </div>
-    </>
+    </article>
   );
-
-  if (href && !isDragging) {
-    return (
-      <Link href={href} className={className}>
-        {content}
-      </Link>
-    );
-  }
-
-  return <article className={className}>{content}</article>;
 }
 
 function SortableCandidateCard({

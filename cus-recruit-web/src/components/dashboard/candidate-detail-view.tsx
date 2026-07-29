@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ScheduleInterviewModal } from "@/components/dashboard/schedule-interview-modal";
 import { PageHeader } from "@/components/ui/page-header";
+import { useInterviewScheduler } from "@/hooks/use-interview-scheduler";
+import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
+import { buildInviteMailto } from "@/lib/interview-invite";
 import { PIPELINE_STAGES } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
-import { btnSecondary } from "@/lib/ui";
+import { btnPrimary, btnSecondary } from "@/lib/ui";
 
 const AVATAR_COLORS = [
   "bg-rose-100 text-rose-600",
@@ -89,10 +93,23 @@ export function CandidateDetailView({
   backLabel?: string;
 }) {
   const router = useRouter();
+  const { hasPermission } = useSession();
+  const canScheduleInterviews = hasPermission("applications.manage");
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const {
+    isOpen: scheduleOpen,
+    isCreating: creatingInterview,
+    error: interviewError,
+    created: createdInterview,
+    linkCopied,
+    open: openSchedule,
+    close: handleScheduleClose,
+    submit: handleCreateInterview,
+  } = useInterviewScheduler(candidateId);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -207,16 +224,83 @@ export function CandidateDetailView({
           </span>
         }
         action={
-          job ? (
-            <Link
-              href={`/dashboard/jobs/${job.id}`}
-              className={`${btnSecondary} text-xs`}
+          <div className="flex flex-wrap items-center gap-2">
+            {canScheduleInterviews && (
+              <button
+                type="button"
+                disabled={creatingInterview}
+                title="Schedule meeting"
+                onClick={openSchedule}
+                className={`${btnPrimary} text-xs`}
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                {creatingInterview ? "Creating meeting…" : "Meeting"}
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled
+              aria-label="Chat with candidate"
+              title="Chat — coming soon"
+              className="grid h-9 w-9 place-content-center rounded-xl text-foreground/40 transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
-              View job pipeline
-            </Link>
-          ) : null
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </button>
+
+            {job ? (
+              <Link
+                href={`/dashboard/jobs/${job.id}`}
+                className={`${btnSecondary} text-xs`}
+              >
+                View job pipeline
+              </Link>
+            ) : null}
+          </div>
         }
       />
+
+      {interviewError && (
+        <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
+          {interviewError}
+        </p>
+      )}
+
+      {createdInterview && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-2.5">
+          <span className="text-sm font-semibold text-primary">
+            {linkCopied ? "Meeting created · link copied" : "Meeting created"}
+          </span>
+          {createdInterview.joinUrl && (
+            <>
+              <a
+                href={createdInterview.joinUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="Opens in new tab"
+                className="text-sm font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
+              >
+                Open lobby
+              </a>
+              <a
+                href={buildInviteMailto(
+                  candidate,
+                  createdInterview.topic,
+                  createdInterview.joinUrl,
+                )}
+                title="Email join link"
+                className="text-sm font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
+              >
+                Email link to candidate
+              </a>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <span
@@ -410,6 +494,21 @@ export function CandidateDetailView({
           </Section>
         )}
       </div>
+
+      {canScheduleInterviews && (
+        <ScheduleInterviewModal
+          open={scheduleOpen}
+          onClose={handleScheduleClose}
+          onSubmit={handleCreateInterview}
+          isSubmitting={creatingInterview}
+          defaultTopic={`Interview with ${candidate.name}`}
+          initialData={{
+            topic: `Interview with ${candidate.name}`,
+            candidateId: candidate.id,
+            jobId: candidate.jobId || "",
+          }}
+        />
+      )}
     </div>
   );
 }

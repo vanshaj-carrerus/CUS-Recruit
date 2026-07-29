@@ -22,6 +22,7 @@ import {
   ScheduleInterviewModal,
   type ScheduleInterviewFormData,
 } from "@/components/dashboard/schedule-interview-modal";
+import { toLocalDateTimeParts } from "@/lib/interview-schedule";
 import {
   AWAITING_REVIEW_STAGES,
   PRIMARY_PIPELINE_STAGES,
@@ -48,6 +49,8 @@ type InterviewItem = {
   durationMinutes: number;
   timezone: string;
   candidateJoinPath: string;
+  candidateId?: string | null;
+  jobId?: string | null;
 };
 
 type FeedItem = {
@@ -246,6 +249,9 @@ export function CompanyDashboard() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [lastCreatedLink, setLastCreatedLink] = useState<string | null>(null);
+  const [editingInterview, setEditingInterview] = useState<InterviewItem | null>(null);
+  const [updatingInterview, setUpdatingInterview] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [stageFunnel, setStageFunnel] = useState<Record<PipelineStage, number> | null>(null);
   const [topJobs, setTopJobs] = useState<TopJobItem[]>([]);
@@ -579,6 +585,64 @@ export function CompanyDashboard() {
     }
   };
 
+  const editingFormData = useMemo(() => {
+    if (!editingInterview) return undefined;
+    const { date, time } = editingInterview.startTime
+      ? toLocalDateTimeParts(editingInterview.startTime)
+      : { date: "", time: "" };
+    return {
+      topic: editingInterview.topic,
+      date,
+      time,
+      durationMinutes: editingInterview.durationMinutes,
+      timezone: editingInterview.timezone,
+      jobId: editingInterview.jobId ?? "",
+      candidateId: editingInterview.candidateId ?? "",
+    } satisfies Partial<ScheduleInterviewFormData>;
+  }, [editingInterview]);
+
+  const handleUpdateInterview = async (data: ScheduleInterviewFormData) => {
+    if (!editingInterview) return;
+    setUpdatingInterview(true);
+    setUpdateError(null);
+
+    try {
+      const localStart = new Date(`${data.date}T${data.time}`);
+      if (Number.isNaN(localStart.getTime())) {
+        throw new Error("Enter a valid date and start time.");
+      }
+      if (localStart.getTime() < Date.now() - 60_000) {
+        throw new Error("Interview start time must be in the future.");
+      }
+
+      const response = await fetch(`/api/zoom/interviews/${editingInterview.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: data.topic.trim(),
+          startTime: localStart.toISOString(),
+          durationMinutes: data.durationMinutes,
+          timezone: data.timezone.trim() || "UTC",
+          jobId: data.jobId || null,
+          candidateId: data.candidateId || null,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.message || "Could not update interview.");
+      }
+
+      setEditingInterview(null);
+      await loadDashboard();
+    } catch (error) {
+      setUpdateError(
+        error instanceof Error ? error.message : "Failed to update interview.",
+      );
+    } finally {
+      setUpdatingInterview(false);
+    }
+  };
+
   const sortedFeed = useMemo(() => {
     const list = [...feed];
     if (sortMode === "match") {
@@ -748,9 +812,12 @@ export function CompanyDashboard() {
                 <button
                   type="button"
                   onClick={() => setScheduleOpen(true)}
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
                 >
-                  Next 48h
+                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Add meeting
                 </button>
               )}
             </div>
@@ -786,14 +853,30 @@ export function CompanyDashboard() {
                       </p>
                       <ul className="space-y-3">
                         {group.items.map((item) => (
-                          <li key={item.id} className="flex gap-3">
+                          <li key={item.id} className="group flex gap-3">
                             <div className="w-16 shrink-0 pt-0.5 text-right text-xs font-medium tabular-nums text-foreground/45">
                               {formatInterviewTime(item.startTime, item.timezone)}
                             </div>
                             <div className="min-w-0 flex-1 border-l border-border pl-3">
-                              <p className="truncate text-sm font-medium text-foreground">
-                                Interview: {item.topic}
-                              </p>
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="truncate text-sm font-medium text-foreground">
+                                  Interview: {item.topic}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setUpdateError(null);
+                                    setEditingInterview(item);
+                                  }}
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-muted/40 px-2 py-1 text-[11px] font-semibold text-foreground/70 transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                                  aria-label={`Edit interview: ${item.topic}`}
+                                >
+                                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                  </svg>
+                                  Edit
+                                </button>
+                              </div>
                               <p className="mt-0.5 text-xs text-foreground/40">
                                 {item.durationMinutes} min · Zoom lobby
                               </p>
@@ -1150,7 +1233,11 @@ export function CompanyDashboard() {
       case "my-todos":
         return <MyTodosWidget userId={user?.id} />;
       case "quick-actions": {
-        const actions = [
+        type QuickAction =
+          | { label: string; href: string; onClick?: undefined; show: boolean; icon: ReactNode }
+          | { label: string; href?: undefined; onClick: () => void; show: boolean; icon: ReactNode };
+
+        const actions: QuickAction[] = [
           {
             label: "Post a role",
             href: "/dashboard/jobs/new",
@@ -1158,6 +1245,16 @@ export function CompanyDashboard() {
             icon: (
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            ),
+          },
+          {
+            label: "Add meeting",
+            onClick: () => setScheduleOpen(true),
+            show: canManageApps,
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm7-7v4m-2-2h4" />
               </svg>
             ),
           },
@@ -1204,18 +1301,33 @@ export function CompanyDashboard() {
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                {actions.map((action) => (
-                  <Link
-                    key={action.href}
-                    href={action.href}
-                    className="flex flex-col items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2.5 transition hover:border-primary/30 hover:bg-primary/5"
-                  >
-                    <span className="grid h-7 w-7 place-content-center rounded-lg bg-secondary text-foreground/50">
-                      {action.icon}
-                    </span>
-                    <span className="text-xs font-medium text-foreground/75">{action.label}</span>
-                  </Link>
-                ))}
+                {actions.map((action) => {
+                  const content = (
+                    <>
+                      <span className="grid h-7 w-7 place-content-center rounded-lg bg-secondary text-foreground/50">
+                        {action.icon}
+                      </span>
+                      <span className="text-xs font-medium text-foreground/75">{action.label}</span>
+                    </>
+                  );
+                  const className =
+                    "flex flex-col items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2.5 text-left transition hover:border-primary/30 hover:bg-primary/5";
+
+                  return "href" in action ? (
+                    <Link key={action.label} href={action.href} className={className}>
+                      {content}
+                    </Link>
+                  ) : (
+                    <button
+                      key={action.label}
+                      type="button"
+                      onClick={action.onClick}
+                      className={className}
+                    >
+                      {content}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -1267,6 +1379,18 @@ export function CompanyDashboard() {
                 Review pipeline
               </Link>
             )}
+            {canManageApps && (
+              <button
+                type="button"
+                onClick={() => setScheduleOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm7-7v4m-2-2h4" />
+                </svg>
+                Add meeting
+              </button>
+            )}
             {canManageJobs && (
               <Link
                 href="/dashboard/jobs/new"
@@ -1284,6 +1408,10 @@ export function CompanyDashboard() {
 
       {createError && (
         <p className="alert-error rounded-xl px-4 py-3 text-sm">{createError}</p>
+      )}
+
+      {updateError && (
+        <p className="alert-error rounded-xl px-4 py-3 text-sm">{updateError}</p>
       )}
 
       {/* Needs attention strip */}
@@ -1421,6 +1549,20 @@ export function CompanyDashboard() {
         onSubmit={handleCreateInterview}
         isSubmitting={creating}
         defaultTopic=""
+      />
+
+      <ScheduleInterviewModal
+        open={editingInterview !== null}
+        onClose={() => {
+          if (!updatingInterview) {
+            setEditingInterview(null);
+            setUpdateError(null);
+          }
+        }}
+        onSubmit={handleUpdateInterview}
+        isSubmitting={updatingInterview}
+        mode="edit"
+        initialData={editingFormData}
       />
     </main>
   );

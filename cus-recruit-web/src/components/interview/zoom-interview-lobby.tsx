@@ -3,13 +3,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import {
+  ScheduleInterviewModal,
+  type ScheduleInterviewFormData,
+} from "@/components/dashboard/schedule-interview-modal";
+import { useSession } from "@/hooks/use-session";
+import {
   formatInterviewDateTime,
   formatInterviewScheduleMessage,
   formatLobbyOpensLabel,
   getInterviewScheduleState,
+  toLocalDateTimeParts,
   type InterviewScheduleStatus,
 } from "@/lib/interview-schedule";
 import { btnPrimary, btnSecondary, inputClass } from "@/lib/ui";
+
+type AdminInterview = {
+  id: string;
+  topic: string;
+  startTime: string | null;
+  durationMinutes: number;
+  timezone: string;
+  candidateId: string | null;
+  jobId: string | null;
+};
 
 type LobbyMeta = {
   topic: string;
@@ -205,12 +221,20 @@ function TimelineStep({
 export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
   const [meta, setMeta] = useState<LobbyMeta | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
+  const [metaVersion, setMetaVersion] = useState(0);
   const [userName, setUserName] = useState("");
   const [joining, setJoining] = useState(false);
   const [inMeeting, setInMeeting] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const joinedOnce = useRef(false);
+
+  const { hasPermission } = useSession();
+  const canManageApps = hasPermission("applications.manage");
+  const [adminInterview, setAdminInterview] = useState<AdminInterview | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -257,12 +281,95 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, metaVersion]);
+
+  useEffect(() => {
+    if (!canManageApps) {
+      setAdminInterview(null);
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/zoom/interviews/by-token/${token}`)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const payload = await res.json();
+        return (payload.interview as AdminInterview | undefined) ?? null;
+      })
+      .then((interview) => {
+        if (!cancelled) setAdminInterview(interview);
+      })
+      .catch(() => {
+        if (!cancelled) setAdminInterview(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canManageApps, token, metaVersion]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(interval);
   }, []);
+
+  const editingFormData = useMemo(() => {
+    if (!adminInterview) return undefined;
+    const { date, time } = adminInterview.startTime
+      ? toLocalDateTimeParts(adminInterview.startTime)
+      : { date: "", time: "" };
+    return {
+      topic: adminInterview.topic,
+      date,
+      time,
+      durationMinutes: adminInterview.durationMinutes,
+      timezone: adminInterview.timezone,
+      jobId: adminInterview.jobId ?? "",
+      candidateId: adminInterview.candidateId ?? "",
+    } satisfies Partial<ScheduleInterviewFormData>;
+  }, [adminInterview]);
+
+  const handleUpdateInterview = async (data: ScheduleInterviewFormData) => {
+    if (!adminInterview) return;
+    setUpdating(true);
+    setUpdateError(null);
+
+    try {
+      const localStart = new Date(`${data.date}T${data.time}`);
+      if (Number.isNaN(localStart.getTime())) {
+        throw new Error("Enter a valid date and start time.");
+      }
+      if (localStart.getTime() < Date.now() - 60_000) {
+        throw new Error("Interview start time must be in the future.");
+      }
+
+      const response = await fetch(`/api/zoom/interviews/${adminInterview.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: data.topic.trim(),
+          startTime: localStart.toISOString(),
+          durationMinutes: data.durationMinutes,
+          timezone: data.timezone.trim() || "UTC",
+          jobId: data.jobId || null,
+          candidateId: data.candidateId || null,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.message || "Could not update interview.");
+      }
+
+      setEditOpen(false);
+      setMetaVersion((v) => v + 1);
+    } catch (error) {
+      setUpdateError(
+        error instanceof Error ? error.message : "Failed to update interview.",
+      );
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   const schedule = useMemo(() => {
     if (!meta) return null;
@@ -395,7 +502,47 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
       {!inMeeting ? (
-        <div className="animate-fade-up grid gap-8 lg:grid-cols-[1fr_400px] lg:items-start lg:gap-10">
+        <>
+          {canManageApps && adminInterview && (
+            <div className="animate-fade-up mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-content-center rounded-lg bg-primary/15 text-primary">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    You&apos;re hosting this interview
+                  </p>
+                  <p className="text-xs text-foreground/55">
+                    Update the title, date, or time — changes sync to Zoom automatically.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUpdateError(null);
+                  setEditOpen(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Edit meeting
+              </button>
+            </div>
+          )}
+
+          {updateError && (
+            <p className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
+              {updateError}
+            </p>
+          )}
+
+          <div className="animate-fade-up grid gap-8 lg:grid-cols-[1fr_400px] lg:items-start lg:gap-10">
           {/* Left — meeting context */}
           <section className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
@@ -644,7 +791,8 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
               </form>
             </div>
           </aside>
-        </div>
+          </div>
+        </>
       ) : null}
 
       <div
@@ -656,6 +804,22 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
         }
       />
       <div id="aria-notify-area" />
+
+      {canManageApps && (
+        <ScheduleInterviewModal
+          open={editOpen}
+          onClose={() => {
+            if (!updating) {
+              setEditOpen(false);
+              setUpdateError(null);
+            }
+          }}
+          onSubmit={handleUpdateInterview}
+          isSubmitting={updating}
+          mode="edit"
+          initialData={editingFormData}
+        />
+      )}
     </div>
   );
 }

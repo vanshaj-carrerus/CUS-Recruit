@@ -1,17 +1,37 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { InterviewThemeShell } from "@/components/interview/interview-theme-shell";
 import { ZoomInterviewLobby } from "@/components/interview/zoom-interview-lobby";
+import { connectToDatabase } from "@/lib/mongodb";
+import { InterviewModel } from "@/models/interview";
+import { TenantModel } from "@/models/tenant";
 
 interface InterviewPageProps {
   params: Promise<{ token: string }>;
 }
 
+async function getTenantThemeColor(token: string): Promise<string | null> {
+  try {
+    await connectToDatabase();
+    const interview = await InterviewModel.findOne({ token: token.trim() }).select(
+      "tenantId",
+    );
+    if (!interview) return null;
+
+    const tenant = await TenantModel.findById(interview.tenantId).select("themeColor");
+    return tenant?.themeColor ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function InterviewPage({ params }: InterviewPageProps) {
   const { token } = await params;
+  const themeColor = await getTenantThemeColor(token);
 
   return (
-    <div className="theme-tenant-admin interview-atmosphere relative min-h-screen overflow-hidden text-foreground">
+    <InterviewThemeShell themeColor={themeColor}>
       <div
         aria-hidden
         className="interview-grid-fade pointer-events-none absolute inset-0 opacity-70"
@@ -63,6 +83,6 @@ export default async function InterviewPage({ params }: InterviewPageProps) {
           <p>Join from Chrome, Edge, or Safari for the best experience.</p>
         </div>
       </footer>
-    </div>
+    </InterviewThemeShell>
   );
 }

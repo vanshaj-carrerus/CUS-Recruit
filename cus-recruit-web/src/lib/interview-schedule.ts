@@ -161,6 +161,16 @@ export function formatLobbyOpensLabel(
   return `Lobby opens ${formatInterviewDateTime(opensAt, timezone)}`;
 }
 
+/** Splits an ISO datetime into the local `<input type="date">` / `<input type="time">` value pair. */
+export function toLocalDateTimeParts(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
 /** Zoom expects local wall time + timezone, not UTC with Z suffix. */
 export function formatZoomLocalStartTime(date: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {

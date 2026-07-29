@@ -24,6 +24,8 @@ interface ScheduleInterviewModalProps {
   onSubmit: (data: ScheduleInterviewFormData) => Promise<void>;
   isSubmitting: boolean;
   defaultTopic?: string;
+  mode?: "create" | "edit";
+  initialData?: Partial<ScheduleInterviewFormData>;
 }
 
 const INTERVIEW_TYPES = [
@@ -73,6 +75,14 @@ function defaultForm(defaultTopic = ""): ScheduleInterviewFormData {
   };
 }
 
+function buildForm(
+  defaultTopic: string,
+  initialData?: Partial<ScheduleInterviewFormData>,
+): ScheduleInterviewFormData {
+  const base = defaultForm(defaultTopic);
+  return initialData ? { ...base, ...initialData } : base;
+}
+
 function flattenCandidates(pipelines: JobPipeline[]): PipelineCandidate[] {
   const list: PipelineCandidate[] = [];
   for (const pipeline of pipelines) {
@@ -89,9 +99,12 @@ export function ScheduleInterviewModal({
   onSubmit,
   isSubmitting,
   defaultTopic = "",
+  mode = "create",
+  initialData,
 }: ScheduleInterviewModalProps) {
+  const isEdit = mode === "edit";
   const [form, setForm] = useState<ScheduleInterviewFormData>(() =>
-    defaultForm(defaultTopic),
+    buildForm(defaultTopic, initialData),
   );
   const [mounted, setMounted] = useState(false);
   const [loadingOptions, setLoadingOptions] = useState(false);
@@ -118,7 +131,7 @@ export function ScheduleInterviewModal({
 
   useEffect(() => {
     if (!open) {
-      setForm(defaultForm(defaultTopic));
+      setForm(buildForm(defaultTopic, initialData));
       setTitleTouched(false);
       setOptionsError(null);
       setJobs([]);
@@ -126,8 +139,8 @@ export function ScheduleInterviewModal({
       return;
     }
 
-    setForm(defaultForm(defaultTopic));
-    setTitleTouched(false);
+    setForm(buildForm(defaultTopic, initialData));
+    setTitleTouched(isEdit);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -181,7 +194,10 @@ export function ScheduleInterviewModal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, defaultTopic]);
+    // initialData is intentionally excluded — it should only seed the form when the
+    // modal transitions from closed to open, not on every parent re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onClose, defaultTopic, isEdit]);
 
   const update = <K extends keyof ScheduleInterviewFormData>(
     key: K,
@@ -244,11 +260,12 @@ export function ScheduleInterviewModal({
               id="schedule-interview-title"
               className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
             >
-              Schedule interview
+              {isEdit ? "Edit interview" : "Schedule interview"}
             </h2>
             <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-foreground/55">
-              Set the meeting details, then create a Zoom lobby link for the
-              candidate and hiring team.
+              {isEdit
+                ? "Update the meeting title, time, or details. The Zoom lobby link stays the same."
+                : "Set the meeting details, then create a Zoom lobby link for the candidate and hiring team."}
             </p>
           </div>
           <button
@@ -450,7 +467,13 @@ export function ScheduleInterviewModal({
               disabled={isSubmitting || !form.topic.trim() || !form.date || !form.time}
               className={`${btnPrimary} w-full sm:w-auto sm:min-w-[180px]`}
             >
-              {isSubmitting ? "Creating lobby…" : "Create interview"}
+              {isSubmitting
+                ? isEdit
+                  ? "Saving changes…"
+                  : "Creating lobby…"
+                : isEdit
+                  ? "Save changes"
+                  : "Create interview"}
             </button>
           </footer>
         </form>
