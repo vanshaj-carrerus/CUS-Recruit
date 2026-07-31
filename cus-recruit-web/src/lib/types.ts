@@ -11,6 +11,7 @@ export interface Tenant {
   slug: string;
   status: TenantStatus;
   themeColor: string | null;
+  logoUrl: string | null;
   createdAt: Date;
 }
 
@@ -142,6 +143,7 @@ export interface Candidate {
   screeningAnswers: Record<string, unknown>;
   department?: string;
   role?: string;
+  skills: string[];
   tags: string[];
   rating: number;
   matchScore: number | null;

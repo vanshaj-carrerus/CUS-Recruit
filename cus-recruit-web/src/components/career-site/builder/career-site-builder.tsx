@@ -703,6 +703,7 @@ export function CareerSiteBuilder() {
             jobs={jobs}
             tenantSlug={tenantSlug}
             tenantName={tenant.name}
+            tenantLogoUrl={tenant.logoUrl}
             jobContext={jobContextForPage}
             viewport={viewport}
             editMode={mode === "design"}

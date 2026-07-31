@@ -11,9 +11,11 @@ import {
 } from "react";
 import Link from "next/link";
 
+import { uploadFileToR2 } from "@/lib/client-r2-upload";
 import {
   getFieldMode,
   mergeJobSettings,
+  resolveJobSkillNames,
   resolveScreeningQuestions,
   salaryMaxForCurrency,
   salaryStepForCurrency,
@@ -40,6 +42,7 @@ interface PublicApplicationFormProps {
   jobTeam?: string;
   jobLocation?: string;
   jobSalaryRange?: string;
+  requirementTags?: string[];
   settings?: JobSettings;
   variant?: "standalone" | "embedded";
 }
@@ -255,17 +258,19 @@ function RangeQuestion({
     ? salaryStepForCurrency(activeCurrency || "USD")
     : (question.step ?? 1);
   const unitLabel = isSalary ? activeCurrency : (question.unit ?? "");
-  const sliderValue = Math.min(Math.max(value, min), max);
+  const clamp = (next: number) =>
+    Math.min(max, Math.max(min, Math.round(next)));
+  const sliderValue = clamp(Number.isFinite(value) ? value : min);
 
   const handleTypedChange = (raw: string) => {
     const cleaned = raw.replace(/[^\d.]/g, "");
     if (cleaned === "" || cleaned === ".") {
-      onChange(0);
+      onChange(min);
       return;
     }
     const parsed = Number(cleaned);
     if (!Number.isFinite(parsed)) return;
-    onChange(Math.max(0, Math.round(parsed)));
+    onChange(clamp(parsed));
   };
 
   return (
@@ -280,8 +285,11 @@ function RangeQuestion({
             type="number"
             inputMode="numeric"
             min={min}
-            value={Number.isFinite(value) ? value : 0}
+            max={max}
+            step={step}
+            value={sliderValue}
             onChange={(event) => handleTypedChange(event.target.value)}
+            onBlur={() => onChange(sliderValue)}
             className="w-36 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-2xl font-semibold tracking-tight text-neutral-900 outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200"
             aria-label={question.label}
           />
@@ -332,6 +340,7 @@ export function PublicApplicationForm({
   jobTeam = "",
   jobLocation = "",
   jobSalaryRange = "",
+  requirementTags = [],
   settings,
   variant = "standalone",
 }: PublicApplicationFormProps) {
@@ -347,6 +356,10 @@ export function PublicApplicationForm({
       }).filter((question) => question.type !== "video"),
     [effectiveSettings, jobLocation, jobSalaryRange],
   );
+  const jobSkills = useMemo(
+    () => resolveJobSkillNames(effectiveSettings, requirementTags),
+    [effectiveSettings, requirementTags],
+  );
 
   const fieldMode = (key: string): FieldMode =>
     getFieldMode(effectiveSettings, key);
@@ -357,6 +370,7 @@ export function PublicApplicationForm({
   const additionalMode = fieldMode("additionalFiles");
 
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -391,7 +405,8 @@ export function PublicApplicationForm({
       setSalaryCurrency(salaryQuestion.unit);
     }
     setEducationOther("");
-  }, [screeningQuestions]);
+    setSelectedSkills([]);
+  }, [screeningQuestions, jobSkills]);
 
   const metaLine = [jobTeam, jobLocation].filter(Boolean).join(" · ").toUpperCase();
 
@@ -405,6 +420,14 @@ export function PublicApplicationForm({
       ? current.filter((item) => item !== option)
       : [...current, option];
     setAnswer(id, next);
+  };
+
+  const toggleSkill = (skill: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(skill)
+        ? prev.filter((item) => item !== skill)
+        : [...prev, skill],
+    );
   };
 
   const handleApply = async (event: FormEvent<HTMLFormElement>) => {
@@ -455,68 +478,94 @@ export function PublicApplicationForm({
       return;
     }
 
-    const resolvedEducation =
-      answers.education === "Other"
-        ? educationOther.trim()
-        : String(answers.education ?? "");
-
-    const payloadAnswers: Record<string, unknown> = {
-      ...answers,
-      education: resolvedEducation,
-      education_selection: answers.education,
-      education_other: answers.education === "Other" ? educationOther.trim() : "",
-      salary_currency: salaryCurrency,
-    };
-
-    const formData = new FormData();
-    formData.set("tenantSlug", tenantSlug);
-    formData.set("jobId", jobId);
-    formData.set("firstName", firstName);
-    formData.set("lastName", lastName);
-    formData.set("name", `${firstName} ${lastName}`.trim());
-    formData.set("email", email);
-    formData.set("phone", phone);
-    formData.set("phoneCountryCode", phoneCountryCode);
-    formData.set("coverLetter", coverLetter);
-    formData.set("salaryCurrency", salaryCurrency);
-    formData.set("screeningAnswers", JSON.stringify(payloadAnswers));
-
-    const preferred = answers.preferred_locations;
-    if (Array.isArray(preferred)) {
-      formData.set("preferredLocations", JSON.stringify(preferred));
-    }
-
-    if (resumeFiles[0]) formData.set("resume", resumeFiles[0]);
-    for (const file of additionalFiles) {
-      formData.append("additionalFiles", file);
-    }
-
-    const response = await fetch("/api/jobs/apply", {
-      method: "POST",
-      body: formData,
-    });
-
-    const data = (await response.json()) as { message: string };
-    setResponseMessage(data.message);
-    setIsSuccess(response.ok);
-
-    if (response.ok) {
-      setFirstName("");
-      setLastName("");
-      setEmail("");
-      setPhone("");
-      setCoverLetter("");
-      setResumeFiles([]);
-      setAdditionalFiles([]);
-      setEducationOther("");
-      const reset: Record<string, unknown> = {};
-      for (const question of screeningQuestions) {
-        if (question.type === "range") reset[question.id] = question.min ?? 0;
-        else if (question.type === "multi_choice") reset[question.id] = [];
+    try {
+      let resumeUrl = "";
+      if (resumeFiles[0]) {
+        setResponseMessage("Uploading resume...");
+        const uploaded = await uploadFileToR2(resumeFiles[0], {
+          folder: "resumes",
+        });
+        resumeUrl = uploaded.publicUrl;
       }
-      setAnswers(reset);
+
+      const resolvedEducation =
+        answers.education === "Other"
+          ? educationOther.trim()
+          : String(answers.education ?? "");
+
+      const payloadAnswers: Record<string, unknown> = {
+        ...answers,
+        education: resolvedEducation,
+        education_selection: answers.education,
+        education_other:
+          answers.education === "Other" ? educationOther.trim() : "",
+        salary_currency: salaryCurrency,
+      };
+
+      const formData = new FormData();
+      formData.set("tenantSlug", tenantSlug);
+      formData.set("jobId", jobId);
+      formData.set("firstName", firstName);
+      formData.set("lastName", lastName);
+      formData.set("name", `${firstName} ${lastName}`.trim());
+      formData.set("email", email);
+      formData.set("phone", phone);
+      formData.set("phoneCountryCode", phoneCountryCode);
+      formData.set("coverLetter", coverLetter);
+      formData.set("salaryCurrency", salaryCurrency);
+      formData.set("screeningAnswers", JSON.stringify(payloadAnswers));
+
+      const preferred = answers.preferred_locations;
+      if (Array.isArray(preferred)) {
+        formData.set("preferredLocations", JSON.stringify(preferred));
+      }
+
+      if (resumeUrl) formData.set("resumeUrl", resumeUrl);
+      if (selectedSkills.length > 0) {
+        formData.set("skills", JSON.stringify(selectedSkills));
+      }
+      for (const file of additionalFiles) {
+        formData.append("additionalFiles", file);
+      }
+
+      setResponseMessage("Submitting application...");
+      const response = await fetch("/api/jobs/apply", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = (await response.json()) as { message: string };
+      setResponseMessage(data.message);
+      setIsSuccess(response.ok);
+
+      if (response.ok) {
+        setFirstName("");
+        setLastName("");
+        setEmail("");
+        setPhone("");
+        setCoverLetter("");
+        setResumeFiles([]);
+        setAdditionalFiles([]);
+        setEducationOther("");
+        setSelectedSkills([]);
+        const reset: Record<string, unknown> = {};
+        for (const question of screeningQuestions) {
+          if (question.type === "range") reset[question.id] = question.min ?? 0;
+          else if (question.type === "multi_choice") reset[question.id] = [];
+        }
+        setAnswers(reset);
+      }
+    } catch (error) {
+      console.error("Application submit error:", error);
+      setResponseMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to upload resume. Please try again.",
+      );
+      setIsSuccess(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const inputClass =
@@ -671,6 +720,28 @@ export function PublicApplicationForm({
           );
         })}
       </section>
+
+      {jobSkills.length > 0 ? (
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-xl font-semibold text-white">Skills</h2>
+            <p className="mt-1.5 text-sm text-white/55">
+              Select the skills that apply to you for this role.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {jobSkills.map((skill) => (
+              <CheckboxCard
+                key={skill}
+                selected={selectedSkills.includes(skill)}
+                onClick={() => toggleSkill(skill)}
+              >
+                {skill}
+              </CheckboxCard>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-5">
         <h2 className="text-xl font-semibold text-white">Personal information</h2>

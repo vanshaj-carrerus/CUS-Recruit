@@ -75,6 +75,7 @@ export default async function CareersSlugPage({ params }: CareersSlugPageProps) 
         <CareerSitePublicPage
           tenantName={tenant.name}
           tenantSlug={tenant.slug}
+          tenantLogoUrl={tenant.logoUrl}
           page={customPage}
           pages={publishedSite.published.pages}
           theme={publishedSite.published.theme}
@@ -100,6 +101,7 @@ export default async function CareersSlugPage({ params }: CareersSlugPageProps) 
       <CareerSitePublicPage
         tenantName={tenant.name}
         tenantSlug={tenant.slug}
+        tenantLogoUrl={tenant.logoUrl}
         page={template}
         pages={publishedSite.published.pages}
         theme={publishedSite.published.theme}
@@ -121,9 +123,18 @@ export default async function CareersSlugPage({ params }: CareersSlugPageProps) 
       <header className="border-b border-white/10 bg-black">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href={`/careers/${tenant.slug}`} className="flex items-center gap-2">
-            <span className="grid h-7 w-7 place-content-center rounded-lg bg-white text-xs font-bold text-black">
-              {tenant.name.charAt(0)}
-            </span>
+            {tenant.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={tenant.logoUrl}
+                alt={`${tenant.name} logo`}
+                className="h-7 w-7 rounded-lg object-contain"
+              />
+            ) : (
+              <span className="grid h-7 w-7 place-content-center rounded-lg bg-white text-xs font-bold text-black">
+                {tenant.name.charAt(0)}
+              </span>
+            )}
             <span className="text-sm font-semibold text-white">{tenant.name}</span>
           </Link>
           <span className="text-xs font-medium text-white/45">Careers</span>
@@ -169,6 +180,7 @@ export default async function CareersSlugPage({ params }: CareersSlugPageProps) 
             jobTeam={job.team}
             jobLocation={job.location}
             jobSalaryRange={job.salaryRange}
+            requirementTags={job.requirementTags}
             settings={job.settings}
             variant="embedded"
           />

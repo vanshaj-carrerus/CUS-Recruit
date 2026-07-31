@@ -166,6 +166,7 @@ export function BuilderCanvas({
   jobs,
   tenantSlug,
   tenantName,
+  tenantLogoUrl,
   jobContext,
   viewport,
   editMode,
@@ -180,6 +181,7 @@ export function BuilderCanvas({
   jobs: PublishedJobSummary[];
   tenantSlug: string;
   tenantName: string;
+  tenantLogoUrl?: string | null;
   jobContext?: CareerJobContext | null;
   viewport: ViewportMode;
   editMode: boolean;
@@ -191,6 +193,7 @@ export function BuilderCanvas({
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const blockCount = useMemo(() => countBlocksInTree(page.blocks), [page.blocks]);
   const sortableIds = useMemo(() => flattenBlockIds(page.blocks), [page.blocks]);
+  const logoUrl = theme.logoUrl?.trim() || tenantLogoUrl?.trim() || "";
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -245,12 +248,21 @@ export function BuilderCanvas({
             {theme.showHeader !== false && (
               <header className="flex h-14 items-center justify-between gap-3 border-b px-4">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="grid h-8 w-8 shrink-0 place-content-center rounded-lg text-xs font-bold text-white"
-                    style={{ backgroundColor: theme.primaryColor }}
-                  >
-                    {tenantName.charAt(0)}
-                  </span>
+                  {logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={logoUrl}
+                      alt={`${tenantName} logo`}
+                      className="h-8 w-8 shrink-0 rounded-lg object-contain"
+                    />
+                  ) : (
+                    <span
+                      className="grid h-8 w-8 shrink-0 place-content-center rounded-lg text-xs font-bold text-white"
+                      style={{ backgroundColor: theme.primaryColor }}
+                    >
+                      {tenantName.charAt(0)}
+                    </span>
+                  )}
                   <span className="truncate text-sm font-semibold">{tenantName}</span>
                 </div>
                 {theme.showNav !== false && (

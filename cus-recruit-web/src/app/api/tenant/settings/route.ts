@@ -7,6 +7,7 @@ import {
   requireTenantContext,
 } from "@/lib/authz";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getR2KeyFromPublicUrl } from "@/lib/r2";
 import { serializeTenant } from "@/lib/serialize";
 import {
   DEFAULT_TENANT_THEME_COLOR,
@@ -14,6 +15,10 @@ import {
   resolveTenantThemeColor,
 } from "@/lib/tenant-theme";
 import { TenantModel } from "@/models/tenant";
+
+function isTrustedLogoUrl(url: string) {
+  return Boolean(getR2KeyFromPublicUrl(url));
+}
 
 export async function GET() {
   try {
@@ -23,6 +28,7 @@ export async function GET() {
       themeColor: tenant.themeColor ?? null,
       resolvedThemeColor: resolveTenantThemeColor(tenant.themeColor),
       defaultThemeColor: DEFAULT_TENANT_THEME_COLOR,
+      logoUrl: tenant.logoUrl ?? null,
     });
   } catch (error) {
     const { message, status } = handleAuthError(error);
@@ -33,26 +39,51 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const { tenant } = await requireTenantAdmin();
-    const body = (await request.json()) as { themeColor?: string | null };
+    const body = (await request.json()) as {
+      themeColor?: string | null;
+      logoUrl?: string | null;
+    };
 
-    if (!("themeColor" in body)) {
-      throw new AuthError("themeColor is required.", 400);
+    if (!("themeColor" in body) && !("logoUrl" in body)) {
+      throw new AuthError("No settings fields provided.", 400);
     }
 
-    let nextThemeColor: string | null = null;
+    const update: Record<string, string | null> = {};
 
-    if (typeof body.themeColor === "string" && body.themeColor !== "") {
-      const normalized = normalizeHexColor(body.themeColor);
-      if (!normalized) {
-        throw new AuthError("Enter a valid hex color (for example, #9333ea).", 400);
+    if ("themeColor" in body) {
+      let nextThemeColor: string | null = null;
+
+      if (typeof body.themeColor === "string" && body.themeColor !== "") {
+        const normalized = normalizeHexColor(body.themeColor);
+        if (!normalized) {
+          throw new AuthError(
+            "Enter a valid hex color (for example, #9333ea).",
+            400,
+          );
+        }
+        nextThemeColor = normalized;
       }
-      nextThemeColor = normalized;
+
+      update.themeColor = nextThemeColor;
+    }
+
+    if ("logoUrl" in body) {
+      if (body.logoUrl === null || body.logoUrl === "") {
+        update.logoUrl = null;
+      } else if (
+        typeof body.logoUrl === "string" &&
+        isTrustedLogoUrl(body.logoUrl)
+      ) {
+        update.logoUrl = body.logoUrl.trim();
+      } else {
+        throw new AuthError("Invalid logo URL.", 400);
+      }
     }
 
     await connectToDatabase();
     const updatedTenant = await TenantModel.findByIdAndUpdate(
       tenant._id,
-      { $set: { themeColor: nextThemeColor } },
+      { $set: update },
       { new: true },
     );
 
@@ -64,6 +95,7 @@ export async function PATCH(request: Request) {
       tenant: serializeTenant(updatedTenant),
       themeColor: updatedTenant.themeColor ?? null,
       resolvedThemeColor: resolveTenantThemeColor(updatedTenant.themeColor),
+      logoUrl: updatedTenant.logoUrl ?? null,
     });
   } catch (error) {
     const { message, status } = handleAuthError(error);

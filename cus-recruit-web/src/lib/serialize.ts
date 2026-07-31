@@ -8,6 +8,7 @@ export function serializeTenant(tenant: {
   slug: string;
   status?: string;
   themeColor?: string | null;
+  logoUrl?: string | null;
   createdAt: Date;
 }) {
   return {
@@ -16,6 +17,7 @@ export function serializeTenant(tenant: {
     slug: tenant.slug,
     status: tenant.status === "deactivated" ? "deactivated" : "active",
     themeColor: tenant.themeColor ?? null,
+    logoUrl: tenant.logoUrl ?? null,
     createdAt: tenant.createdAt,
   };
 }
@@ -111,6 +113,7 @@ export function serializeCandidate(candidate: {
   screeningAnswers?: Record<string, unknown>;
   department?: string;
   role?: string;
+  skills?: string[];
   tags?: string[];
   rating?: number;
   matchScore?: number | null;
@@ -154,6 +157,7 @@ export function serializeCandidate(candidate: {
     screeningAnswers: candidate.screeningAnswers ?? {},
     department: candidate.department ?? "",
     role: candidate.role ?? "",
+    skills: candidate.skills ?? [],
     tags: candidate.tags ?? [],
     rating: typeof candidate.rating === "number" ? candidate.rating : 0,
     matchScore:

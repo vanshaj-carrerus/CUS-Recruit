@@ -31,6 +31,11 @@ const tenantSchema = new Schema(
       default: null,
       trim: true,
     },
+    logoUrl: {
+      type: String,
+      default: null,
+      trim: true,
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

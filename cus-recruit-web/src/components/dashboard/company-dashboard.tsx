@@ -25,12 +25,13 @@ import {
 import { toLocalDateTimeParts } from "@/lib/interview-schedule";
 import {
   AWAITING_REVIEW_STAGES,
+  PIPELINE_STAGES,
   PRIMARY_PIPELINE_STAGES,
   emptyStageCounts,
   isExcludedFromActivePipeline,
   type PipelineStage,
 } from "@/lib/stages";
-import type { JobPipeline, PipelineCandidate } from "@/lib/types";
+import type { JobPipeline } from "@/lib/types";
 
 type DashboardStats = {
   openJobs: number;
@@ -58,7 +59,9 @@ type FeedItem = {
   name: string;
   initials: string;
   avatarColor: string;
+  jobId?: string;
   jobTitle: string;
+  status?: PipelineStage;
   appliedAgo: string;
   tags: string[];
   matchScore: number | null;
@@ -66,6 +69,8 @@ type FeedItem = {
   resumeUrl: string;
   createdAt: number;
 };
+
+type FeedJobOption = { id: string; title: string };
 
 type AgentLog = {
   time: string;
@@ -139,25 +144,6 @@ function AnimatedNumber({ value }: { value?: number }) {
 
   if (typeof value !== "number") return <span>—</span>;
   return <span>{display}</span>;
-}
-
-function matchScoreFromCandidate(c: PipelineCandidate): number | null {
-  if (typeof c.matchScore === "number" && Number.isFinite(c.matchScore)) {
-    return Math.max(0, Math.min(100, Math.round(c.matchScore)));
-  }
-  if (typeof c.rating === "number" && c.rating > 0) {
-    return Math.round((c.rating / 5) * 100);
-  }
-  return null;
-}
-
-function badgeForCandidate(c: PipelineCandidate, createdAt: number): FeedItem["badge"] {
-  const ageMs = Date.now() - createdAt;
-  if (ageMs < 24 * 60 * 60 * 1000) return "NEW";
-  if (typeof c.matchScore === "number" && c.matchScore >= 80) return "AI+";
-  if (typeof c.rating === "number" && c.rating >= 4) return "AI+";
-  if (c.tags.length >= 3) return "PRO";
-  return null;
 }
 
 function formatClock(date: Date) {
@@ -239,12 +225,20 @@ function buildAgentLogs(
 }
 
 export function CompanyDashboard() {
-  const { user, hasPermission, loading: sessionLoading } = useSession();
+  const { user, tenant, hasPermission, loading: sessionLoading } = useSession();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [interviews, setInterviews] = useState<InterviewItem[]>([]);
   const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [feedJobs, setFeedJobs] = useState<FeedJobOption[]>([]);
+  const [feedStages, setFeedStages] = useState<PipelineStage[]>([]);
   const [openJobTitles, setOpenJobTitles] = useState<string[]>([]);
-  const [sortMode, setSortMode] = useState<"match" | "recent">("match");
+  const [sortMode, setSortMode] = useState<"match" | "recent">("recent");
+  const [feedFilterOpen, setFeedFilterOpen] = useState(false);
+  const [feedJobFilter, setFeedJobFilter] = useState("all");
+  const [feedStatusFilter, setFeedStatusFilter] = useState<PipelineStage | "all">("all");
+  const [feedSearch, setFeedSearch] = useState("");
+  const [debouncedFeedSearch, setDebouncedFeedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -292,7 +286,6 @@ export function CompanyDashboard() {
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const next48 = Date.now() + 48 * 60 * 60 * 1000;
 
     let nextStats: DashboardStats = {
       openJobs: 0,
@@ -303,7 +296,6 @@ export function CompanyDashboard() {
       avgTimeToHireDays: null,
     };
     let nextInterviews: InterviewItem[] = [];
-    let nextFeed: FeedItem[] = [];
     let nextTitles: string[] = [];
     let nextStageFunnel: Record<PipelineStage, number> = emptyStageCounts();
     let nextTopJobs: TopJobItem[] = [];
@@ -390,17 +382,14 @@ export function CompanyDashboard() {
 
     if (canManageApps) {
       requests.push(
-        fetch("/api/zoom/interviews")
+        fetch("/api/dashboard/meetings")
           .then(async (res) => {
             if (!res.ok) return;
             const payload = await res.json();
-            const list = (payload.interviews ?? []) as InterviewItem[];
-            nextInterviews = list;
-            nextStats.interviewsNext48h = list.filter((item) => {
-              if (!item.startTime) return false;
-              const t = new Date(item.startTime).getTime();
-              return t >= Date.now() - 60_000 && t <= next48;
-            }).length;
+            nextInterviews = (payload.meetings ?? []) as InterviewItem[];
+            if (typeof payload.interviewsNext48h === "number") {
+              nextStats.interviewsNext48h = payload.interviewsNext48h;
+            }
           })
           .catch(() => undefined),
       );
@@ -416,7 +405,6 @@ export function CompanyDashboard() {
                 (j) => [j.id, j.requirementTags ?? []],
               ),
             );
-            const flat: FeedItem[] = [];
             const hiredDays: number[] = [];
             const tagFreq = new Map<string, number>();
             const stale: StaleCandidateItem[] = [];
@@ -438,7 +426,6 @@ export function CompanyDashboard() {
                     );
                   }
                   if (isExcludedFromActivePipeline(c.status)) continue;
-                  const tags = (c.tags?.length ? c.tags : jobTags).slice(0, 3);
                   for (const tag of c.tags?.length ? c.tags : jobTags) {
                     tagFreq.set(tag, (tagFreq.get(tag) ?? 0) + 1);
                   }
@@ -462,24 +449,10 @@ export function CompanyDashboard() {
                       });
                     }
                   }
-                  flat.push({
-                    id: c.id,
-                    name: c.name,
-                    initials: c.initials,
-                    avatarColor: c.avatarColor,
-                    jobTitle: pipeline.title,
-                    appliedAgo: c.appliedAgo,
-                    tags,
-                    matchScore: matchScoreFromCandidate(c),
-                    badge: badgeForCandidate(c, createdAt),
-                    resumeUrl: c.resumeUrl,
-                    createdAt,
-                  });
                 }
               }
             }
 
-            nextFeed = flat;
             if (hiredDays.length > 0) {
               nextStats.avgTimeToHireDays = Math.round(
                 hiredDays.reduce((a, b) => a + b, 0) / hiredDays.length,
@@ -500,7 +473,6 @@ export function CompanyDashboard() {
     await Promise.all(requests);
     setStats(nextStats);
     setInterviews(nextInterviews);
-    setFeed(nextFeed);
     setOpenJobTitles(nextTitles);
     setStageFunnel(nextStageFunnel);
     setTopJobs(nextTopJobs);
@@ -510,10 +482,56 @@ export function CompanyDashboard() {
     setLoading(false);
   }, [canManageApps, canManageJobs, canManageTeam]);
 
+  const loadApplicationFeed = useCallback(async () => {
+    if (!canManageApps) {
+      setFeed([]);
+      return;
+    }
+
+    setFeedLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("sort", sortMode);
+      if (feedJobFilter !== "all") params.set("jobId", feedJobFilter);
+      if (feedStatusFilter !== "all") params.set("status", feedStatusFilter);
+      if (debouncedFeedSearch.trim()) params.set("q", debouncedFeedSearch.trim());
+
+      const response = await fetch(`/api/dashboard/application-feed?${params.toString()}`);
+      const payload = (await response.json()) as {
+        items?: FeedItem[];
+        jobs?: FeedJobOption[];
+        stages?: PipelineStage[];
+        message?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to load application feed.");
+      }
+
+      setFeed(payload.items ?? []);
+      if (payload.jobs) setFeedJobs(payload.jobs);
+      if (payload.stages) setFeedStages(payload.stages);
+    } catch {
+      setFeed([]);
+    } finally {
+      setFeedLoading(false);
+    }
+  }, [canManageApps, sortMode, feedJobFilter, feedStatusFilter, debouncedFeedSearch]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedFeedSearch(feedSearch), 300);
+    return () => clearTimeout(timer);
+  }, [feedSearch]);
+
   useEffect(() => {
     if (sessionLoading) return;
     void loadDashboard();
   }, [loadDashboard, sessionLoading]);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    void loadApplicationFeed();
+  }, [loadApplicationFeed, sessionLoading]);
 
   const handleCreateInterview = async (data: ScheduleInterviewFormData) => {
     setCreating(true);
@@ -644,23 +662,18 @@ export function CompanyDashboard() {
     }
   };
 
-  const sortedFeed = useMemo(() => {
-    const list = [...feed];
-    if (sortMode === "match") {
-      list.sort((a, b) => (b.matchScore ?? -1) - (a.matchScore ?? -1));
-    } else {
-      list.sort((a, b) => b.createdAt - a.createdAt);
-    }
-    return list.slice(0, 6);
-  }, [feed, sortMode]);
+  const feedFiltersActive =
+    feedJobFilter !== "all" ||
+    feedStatusFilter !== "all" ||
+    Boolean(feedSearch.trim()) ||
+    Boolean(debouncedFeedSearch.trim());
 
   const scheduleGroups = useMemo(() => {
+    // API already returns upcoming meetings first.
     const upcoming = interviews
       .filter((i) => i.startTime)
       .map((i) => ({ ...i, at: new Date(i.startTime as string) }))
-      .filter((i) => i.at.getTime() >= Date.now() - 60_000)
-      .sort((a, b) => a.at.getTime() - b.at.getTime())
-      .slice(0, 8);
+      .filter((i) => i.at.getTime() >= Date.now() - 60_000);
 
     const groups: { label: string; items: typeof upcoming }[] = [];
     for (const item of upcoming) {
@@ -673,8 +686,8 @@ export function CompanyDashboard() {
   }, [interviews]);
 
   const agentLogs = useMemo(
-    () => buildAgentLogs(sortedFeed, interviews, openJobTitles),
-    [sortedFeed, interviews, openJobTitles],
+    () => buildAgentLogs(feed, interviews, openJobTitles),
+    [feed, interviews, openJobTitles],
   );
 
   const isLoading = loading || sessionLoading;
@@ -771,35 +784,95 @@ export function CompanyDashboard() {
                 >
                   Sort: {sortMode === "match" ? "High Match" : "Recent"}
                 </button>
-                <Link
-                  href="/dashboard/applications"
-                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
+                <button
+                  type="button"
+                  onClick={() => setFeedFilterOpen((open) => !open)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    feedFilterOpen || feedFiltersActive
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-secondary text-foreground/70 hover:border-primary/40 hover:text-foreground"
+                  }`}
                 >
-                  Filter
-                </Link>
+                  Filter{feedFiltersActive ? " · On" : ""}
+                </button>
               </div>
             </div>
+
+            {feedFilterOpen && canManageApps ? (
+              <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-5 py-3">
+                <input
+                  type="search"
+                  value={feedSearch}
+                  onChange={(e) => setFeedSearch(e.target.value)}
+                  placeholder="Search candidates…"
+                  className="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                />
+                <select
+                  value={feedJobFilter}
+                  onChange={(e) => setFeedJobFilter(e.target.value)}
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                >
+                  <option value="all">All positions</option>
+                  {feedJobs.map((job) => (
+                    <option key={job.id} value={job.id}>
+                      {job.title}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={feedStatusFilter}
+                  onChange={(e) =>
+                    setFeedStatusFilter(e.target.value as PipelineStage | "all")
+                  }
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                >
+                  <option value="all">All stages</option>
+                  {feedStages.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {PIPELINE_STAGES.find((item) => item.key === stage)?.label ?? stage}
+                    </option>
+                  ))}
+                </select>
+                {feedFiltersActive ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFeedJobFilter("all");
+                      setFeedStatusFilter("all");
+                      setFeedSearch("");
+                    }}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="divide-y divide-border">
               {!canManageApps ? (
                 <div className="px-5 py-10 text-center text-sm text-foreground/45">
                   Applications permission required to view the feed.
                 </div>
-              ) : isLoading ? (
+              ) : isLoading || feedLoading ? (
                 <div className="space-y-3 p-5">
-                  {[0, 1, 2].map((i) => (
+                  {[0, 1, 2, 3].map((i) => (
                     <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/60" />
                   ))}
                 </div>
-              ) : sortedFeed.length === 0 ? (
+              ) : feed.length === 0 ? (
                 <div className="px-5 py-12 text-center">
-                  <p className="text-sm font-medium text-foreground/70">No applications yet</p>
+                  <p className="text-sm font-medium text-foreground/70">
+                    {feedFiltersActive ? "No matching applications" : "No applications yet"}
+                  </p>
                   <p className="mt-1 text-xs text-foreground/40">
-                    New candidates will appear here as they apply.
+                    {feedFiltersActive
+                      ? "Try adjusting your filters."
+                      : "New candidates will appear here as they apply."}
                   </p>
                 </div>
               ) : (
-                sortedFeed.map((item) => <FeedRow key={item.id} item={item} />)
+                feed.map((item) => <FeedRow key={item.id} item={item} />)
               )}
             </div>
           </section>
@@ -1352,20 +1425,41 @@ export function CompanyDashboard() {
           }}
         />
         <div className="relative flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
-          <div>
-            <p className="text-xs font-medium text-foreground/40">{formatToday()}</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {getGreeting()}, {firstName} 👋
-            </h1>
-            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-foreground/50">
-              {isLoading
-                ? "Loading your hiring overview…"
-                : stats && stats.pendingAudit > 0
-                  ? `You have ${stats.pendingAudit} application${stats.pendingAudit === 1 ? "" : "s"} waiting for review. Let's make progress today.`
-                  : stats && stats.interviewsNext48h > 0
-                    ? `${stats.interviewsNext48h} interview${stats.interviewsNext48h === 1 ? "" : "s"} coming up in the next 48 hours — you're on track.`
-                    : "Your hiring pipeline is looking good. Here's what's happening."}
-            </p>
+          <div className="flex min-w-0 items-start gap-4">
+            {tenant?.logoUrl ? (
+              <div className="grid h-14 w-14 shrink-0 place-content-center overflow-hidden rounded-2xl border border-border bg-background/80">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={tenant.logoUrl}
+                  alt={`${tenant.name} logo`}
+                  className="h-full w-full object-contain p-1.5"
+                />
+              </div>
+            ) : null}
+            <div className="min-w-0">
+              {tenant?.name ? (
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary/80">
+                  {tenant.name}
+                </p>
+              ) : (
+                <p className="text-xs font-medium text-foreground/40">{formatToday()}</p>
+              )}
+              <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                {getGreeting()}, {firstName} 👋
+              </h1>
+              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-foreground/50">
+                {isLoading
+                  ? "Loading your hiring overview…"
+                  : stats && stats.pendingAudit > 0
+                    ? `You have ${stats.pendingAudit} application${stats.pendingAudit === 1 ? "" : "s"} waiting for review. Let's make progress today.`
+                    : stats && stats.interviewsNext48h > 0
+                      ? `${stats.interviewsNext48h} interview${stats.interviewsNext48h === 1 ? "" : "s"} coming up in the next 48 hours — you're on track.`
+                      : "Your hiring pipeline is looking good. Here's what's happening."}
+              </p>
+              {tenant?.name ? (
+                <p className="mt-1 text-xs text-foreground/35">{formatToday()}</p>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2">

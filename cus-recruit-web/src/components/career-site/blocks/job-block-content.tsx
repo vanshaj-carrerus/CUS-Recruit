@@ -266,6 +266,7 @@ export function JobBlockContent({
               jobTeam={job.team}
               jobLocation={job.location}
               jobSalaryRange={job.salaryRange}
+              requirementTags={job.requirementTags}
               settings={job.settings}
               variant="embedded"
             />

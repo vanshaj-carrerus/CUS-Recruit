@@ -42,7 +42,15 @@ export function TenantAdminHeader() {
     <header className="glass-header sticky top-0 z-40">
       <div className="relative flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-7">
         <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-[380px]">
-          <Link href="/dashboard" className="shrink-0 lg:hidden">
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2 lg:hidden">
+            {tenant?.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={tenant.logoUrl}
+                alt=""
+                className="h-7 w-7 rounded-md object-contain"
+              />
+            ) : null}
             <p className="text-sm font-semibold tracking-tight text-foreground">
               {tenant?.name ?? "Cus Recruit"}
             </p>

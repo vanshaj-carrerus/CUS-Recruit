@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 const PUBLIC_PATHS = [
@@ -19,6 +18,7 @@ function isPublicPath(pathname: string) {
   if (pathname.startsWith("/careers/")) return true;
   if (pathname.startsWith("/interview/")) return true;
   if (pathname.startsWith("/api/jobs/apply")) return true;
+  if (pathname.startsWith("/api/upload-url")) return true;
   if (pathname.startsWith("/api/zoom/interview/")) return true;
   if (pathname.startsWith("/api/auth/accept-invite")) return true;
   if (pathname.startsWith("/api/auth/set-password")) return true;

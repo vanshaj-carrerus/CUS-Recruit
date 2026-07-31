@@ -54,6 +54,7 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
         <CareerSitePublicPage
           tenantName={tenant.name}
           tenantSlug={tenant.slug}
+          tenantLogoUrl={tenant.logoUrl}
           page={homePage}
           pages={publishedSite.published.pages}
           theme={publishedSite.published.theme}
@@ -68,9 +69,18 @@ export default async function CareersIndexPage({ params }: CareersIndexPageProps
       <header className="glass-header sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <span className="flex items-center gap-3">
-            <span className="brand-mark h-9 w-9 text-sm">
-              {tenant.name.charAt(0)}
-            </span>
+            {tenant.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={tenant.logoUrl}
+                alt={`${tenant.name} logo`}
+                className="h-9 w-9 rounded-lg object-contain"
+              />
+            ) : (
+              <span className="brand-mark h-9 w-9 text-sm">
+                {tenant.name.charAt(0)}
+              </span>
+            )}
             <div>
               <p className="text-sm font-semibold tracking-tight text-foreground">
                 {tenant.name}

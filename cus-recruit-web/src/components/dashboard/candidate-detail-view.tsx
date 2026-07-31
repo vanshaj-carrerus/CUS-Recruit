@@ -527,6 +527,9 @@ export function CandidateDetailView({
                 ? candidate.preferredLocations.join(", ")
                 : "—"}
             </InfoRow>
+            <InfoRow label="Skills">
+              {candidate.skills?.length ? candidate.skills.join(", ") : "—"}
+            </InfoRow>
           </dl>
         </Section>
 

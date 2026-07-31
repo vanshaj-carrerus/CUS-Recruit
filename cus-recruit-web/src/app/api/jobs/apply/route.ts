@@ -5,9 +5,17 @@ import { connectToDatabase } from "@/lib/mongodb";
 import {
   getFieldMode,
   mergeJobSettings,
+  resolveJobSkillNames,
   resolveScreeningQuestions,
+  salaryMaxForCurrency,
   type ScreeningQuestion,
 } from "@/lib/job-settings";
+
+function clampNumber(value: number | null, min: number, max: number) {
+  if (value == null || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+import { getR2KeyFromPublicUrl } from "@/lib/r2";
 import {
   saveAdditionalFile,
   saveResumeFile,
@@ -16,6 +24,10 @@ import {
 import { getTenantBySlug, isTenantActive } from "@/lib/tenant";
 import { CandidateModel } from "@/models/candidate";
 import { JobModel } from "@/models/job";
+
+function isTrustedR2Url(url: string) {
+  return Boolean(getR2KeyFromPublicUrl(url));
+}
 
 function readString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -108,6 +120,7 @@ export async function POST(request: Request) {
     const linkedinUrl = readString(formData, "linkedinUrl");
     const coverLetter = readString(formData, "coverLetter");
     const resumeFile = formData.get("resume");
+    const resumeUrlFromClient = readString(formData, "resumeUrl");
     const videoFile = formData.get("video");
     const screeningAnswers = parseJsonObject(
       readString(formData, "screeningAnswers"),
@@ -115,6 +128,7 @@ export async function POST(request: Request) {
     const preferredLocations = parseStringArray(
       readString(formData, "preferredLocations"),
     );
+    const selectedSkills = parseStringArray(readString(formData, "skills"));
 
     if (!jobId || !tenantSlug || !name || !email) {
       return NextResponse.json(
@@ -156,6 +170,14 @@ export async function POST(request: Request) {
     const settings = mergeJobSettings(
       job.settings as Parameters<typeof mergeJobSettings>[0],
     );
+    const jobSkills = resolveJobSkillNames(
+      settings,
+      (job.requirementTags ?? []) as string[],
+    );
+    const allowedSkills = new Set(jobSkills.map((skill) => skill.toLowerCase()));
+    const skills = selectedSkills.filter((skill) =>
+      allowedSkills.has(skill.toLowerCase()),
+    );
     const screeningQuestions = resolveScreeningQuestions(settings, {
       location: job.location,
       salaryRange: job.salaryRange,
@@ -188,10 +210,18 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      resumeMode === "mandatory" &&
-      !(resumeFile instanceof File && resumeFile.size > 0)
-    ) {
+    const hasResumeFile = resumeFile instanceof File && resumeFile.size > 0;
+    const hasTrustedResumeUrl =
+      Boolean(resumeUrlFromClient) && isTrustedR2Url(resumeUrlFromClient);
+
+    if (resumeUrlFromClient && !hasTrustedResumeUrl) {
+      return NextResponse.json(
+        { message: "Invalid resume URL." },
+        { status: 400 },
+      );
+    }
+
+    if (resumeMode === "mandatory" && !hasResumeFile && !hasTrustedResumeUrl) {
       return NextResponse.json(
         { message: "Resume / CV is required." },
         { status: 400 },
@@ -206,9 +236,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const resumeUrl =
-      resumeFile instanceof File && resumeFile.size > 0
-        ? await saveResumeFile(resumeFile)
+    const resumeUrl = hasTrustedResumeUrl
+      ? resumeUrlFromClient
+      : hasResumeFile
+        ? await saveResumeFile(resumeFile as File)
         : "";
 
     const additionalFileUrls: string[] = [];
@@ -244,16 +275,9 @@ export async function POST(request: Request) {
           ? false
           : null;
 
-    const yearsExperience =
-      typeof screeningAnswers.years_experience === "number"
-        ? screeningAnswers.years_experience
-        : readNumber(formData, "yearsExperience");
-
-    const expectedSalary =
-      typeof screeningAnswers.expected_salary === "number"
-        ? screeningAnswers.expected_salary
-        : readNumber(formData, "expectedSalary");
-
+    const experienceQuestion = screeningQuestions.find(
+      (q) => q.id === "years_experience",
+    );
     const salaryQuestion = screeningQuestions.find(
       (q) => q.id === "expected_salary",
     );
@@ -264,6 +288,22 @@ export async function POST(request: Request) {
         : "") ||
       salaryQuestion?.unit ||
       "";
+
+    const yearsExperience = clampNumber(
+      typeof screeningAnswers.years_experience === "number"
+        ? screeningAnswers.years_experience
+        : readNumber(formData, "yearsExperience"),
+      experienceQuestion?.min ?? 0,
+      experienceQuestion?.max ?? 30,
+    );
+
+    const expectedSalary = clampNumber(
+      typeof screeningAnswers.expected_salary === "number"
+        ? screeningAnswers.expected_salary
+        : readNumber(formData, "expectedSalary"),
+      salaryQuestion?.min ?? 0,
+      salaryMaxForCurrency(salaryCurrency || "USD"),
+    );
 
     const educationSelection =
       typeof screeningAnswers.education_selection === "string"
@@ -313,6 +353,8 @@ export async function POST(request: Request) {
       workAuthorized,
       preferredLocations: locationsFromAnswers,
       screeningAnswers,
+      skills,
+      tags: skills,
       status: "applied",
       source: "application",
     });

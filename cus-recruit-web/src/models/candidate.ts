@@ -122,6 +122,10 @@ const candidateSchema = new Schema(
       default: "",
       trim: true,
     },
+    skills: {
+      type: [String],
+      default: [],
+    },
     tags: {
       type: [String],
       default: [],

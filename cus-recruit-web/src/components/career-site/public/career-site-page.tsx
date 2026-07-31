@@ -18,6 +18,7 @@ function themeFontFamily(font: CareerSiteTheme["bodyFont"]) {
 export function CareerSitePublicPage({
   tenantName,
   tenantSlug,
+  tenantLogoUrl,
   page,
   pages,
   theme,
@@ -26,6 +27,7 @@ export function CareerSitePublicPage({
 }: {
   tenantName: string;
   tenantSlug: string;
+  tenantLogoUrl?: string | null;
   page: CareerSitePage;
   pages: CareerSitePage[];
   theme: CareerSiteTheme;
@@ -40,6 +42,8 @@ export function CareerSitePublicPage({
   const sticky = theme.headerSticky !== false;
   const showFooter = theme.showFooter !== false;
   const responsiveCss = collectResponsiveBlocksCss(page.blocks);
+  const logoUrl = theme.logoUrl?.trim() || tenantLogoUrl?.trim() || "";
+  const logoAlt = theme.logoAlt?.trim() || `${tenantName} logo`;
 
   return (
     <main
@@ -57,12 +61,12 @@ export function CareerSitePublicPage({
         >
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
             <Link href={`/careers/${tenantSlug}`} className="flex items-center gap-2.5">
-              {theme.logoUrl ? (
+              {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={theme.logoUrl}
-                  alt={theme.logoAlt}
-                  className="h-8 w-8 rounded-lg object-cover"
+                  src={logoUrl}
+                  alt={logoAlt}
+                  className="h-8 w-8 rounded-lg object-contain"
                 />
               ) : (
                 <span

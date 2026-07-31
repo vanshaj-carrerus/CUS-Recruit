@@ -711,11 +711,21 @@ export function ContextualSidebar({
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background lg:flex">
       <div className="flex h-16 items-center gap-3 border-b border-border px-5">
-        <Link href="/dashboard" className="min-w-0">
-          <p className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-            {tenant?.name ?? "Cus Recruit"}
-          </p>
-          <p className="text-[11px] font-medium text-primary/80">Hiring workspace</p>
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+          {tenant?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={tenant.logoUrl}
+              alt=""
+              className="h-8 w-8 shrink-0 rounded-lg object-contain"
+            />
+          ) : null}
+          <span className="min-w-0">
+            <p className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+              {tenant?.name ?? "Cus Recruit"}
+            </p>
+            <p className="text-[11px] font-medium text-primary/80">Hiring workspace</p>
+          </span>
         </Link>
       </div>
 

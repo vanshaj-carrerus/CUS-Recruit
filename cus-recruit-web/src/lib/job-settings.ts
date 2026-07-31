@@ -294,6 +294,27 @@ export function getFieldMode(
   return field?.mode ?? "optional";
 }
 
+/** Skills shown on the public application form for a job. */
+export function resolveJobSkillNames(
+  settings?: Partial<JobSettings> | null,
+  requirementTags: string[] = [],
+): string[] {
+  const evaluationSkills = mergeJobSettings(settings).evaluation.skills;
+  const fromEvaluation = evaluationSkills
+    .map((skill) => skill.name.trim())
+    .filter(Boolean);
+
+  if (fromEvaluation.length > 0) {
+    return [...new Set(fromEvaluation)];
+  }
+
+  return [
+    ...new Set(
+      requirementTags.map((tag) => tag.trim()).filter(Boolean),
+    ),
+  ];
+}
+
 export const JOB_EDIT_STEPS = [
   { key: "posting", label: "Job posting", icon: "briefcase" },
   { key: "application", label: "Application", icon: "clipboard" },
