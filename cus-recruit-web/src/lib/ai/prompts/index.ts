@@ -4,6 +4,12 @@ export {
   type JobDescriptionPromptInput,
 } from "./job-description";
 export { normalizeJobDescriptionResult } from "./normalize-job-description";
+export {
+  buildMatchScorePrompt,
+  normalizeMatchScoreResult,
+  type MatchScoreAiResult,
+  type MatchScorePromptInput,
+} from "./match-score";
 
 /**
  * Central registry for AI prompts. Add new builders here as features land
@@ -11,6 +17,7 @@ export { normalizeJobDescriptionResult } from "./normalize-job-description";
  */
 export const aiPrompts = {
   jobDescription: "job-description",
+  matchScore: "match-score",
 } as const;
 
 export type AiPromptKey = (typeof aiPrompts)[keyof typeof aiPrompts];

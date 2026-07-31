@@ -38,6 +38,7 @@ import { redirectIfDeactivated } from "@/lib/api-auth";
 import {
   ApplicationsListToolbar,
   ApplicationsListView,
+  type ApplicationRow,
   type SortKey,
 } from "@/components/dashboard/applications-list-view";
 import { btnPrimary } from "@/lib/ui";
@@ -507,6 +508,8 @@ export function ApplicationsBoard() {
   const [addOpen, setAddOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<ApplicationRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const canManageApplications = hasPermission("applications.manage");
 
   const loadPipelines = useCallback(async (opts?: { silent?: boolean }) => {
@@ -720,6 +723,51 @@ export function ApplicationsBoard() {
     setActiveDrag(null);
     setDragWidth(null);
     setOverTarget(null);
+  };
+
+  const removeCandidateLocally = (candidateId: string) => {
+    setPipelines((current) =>
+      current.map((pipeline) => {
+        let changed = false;
+        const candidates = { ...pipeline.candidates };
+        for (const stage of PIPELINE_STAGES) {
+          const next = candidates[stage.key].filter((item) => item.id !== candidateId);
+          if (next.length !== candidates[stage.key].length) {
+            candidates[stage.key] = next;
+            changed = true;
+          }
+        }
+        return changed ? { ...pipeline, candidates } : pipeline;
+      }),
+    );
+  };
+
+  const handleDeleteApplication = async () => {
+    if (!confirmDelete) return;
+
+    const { id: candidateId, name } = confirmDelete;
+    setIsDeleting(true);
+    const previous = pipelines;
+    removeCandidateLocally(candidateId);
+
+    try {
+      const response = await fetch(`/api/candidates/${candidateId}`, {
+        method: "DELETE",
+      });
+      const payload = (await response.json()) as { message?: string };
+
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to delete application.");
+      }
+
+      setConfirmDelete(null);
+      setToast(`${name} removed from applications.`);
+    } catch (err) {
+      setPipelines(previous);
+      setToast(err instanceof Error ? err.message : "Failed to delete application.");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleStatusChange = async (
@@ -952,6 +1000,7 @@ export function ApplicationsBoard() {
           jobFilter={listJobFilter}
           sort={listSort}
           onStatusChange={handleStatusChange}
+          onDelete={canManageApplications ? setConfirmDelete : undefined}
         />
       )}
 
@@ -962,6 +1011,46 @@ export function ApplicationsBoard() {
         isSubmitting={isAdding}
         jobs={jobs}
       />
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+          <button
+            type="button"
+            aria-label="Close"
+            disabled={isDeleting}
+            onClick={() => setConfirmDelete(null)}
+            className="absolute inset-0 bg-transparent backdrop-blur-md"
+          />
+          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
+            <h2 className="text-lg font-semibold text-foreground">Delete application?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-foreground/55">
+              <span className="font-medium text-foreground/75">{confirmDelete.name}</span>
+              {" "}
+              will be permanently removed from{" "}
+              <span className="font-medium text-foreground/75">{confirmDelete.jobTitle}</span>
+              , including their resume and related interview records. This cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleDeleteApplication()}
+                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                {isDeleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

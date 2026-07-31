@@ -132,6 +132,21 @@ const candidateSchema = new Schema(
       min: 0,
       max: 5,
     },
+    matchScore: {
+      type: Number,
+      default: null,
+      min: 0,
+      max: 100,
+    },
+    matchScoreReason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    scoredAt: {
+      type: Date,
+      default: null,
+    },
     comments: {
       type: [
         {

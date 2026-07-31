@@ -113,6 +113,9 @@ export function serializeCandidate(candidate: {
   role?: string;
   tags?: string[];
   rating?: number;
+  matchScore?: number | null;
+  matchScoreReason?: string;
+  scoredAt?: Date | null;
   comments?: Array<{
     id: string;
     author: string;
@@ -153,6 +156,10 @@ export function serializeCandidate(candidate: {
     role: candidate.role ?? "",
     tags: candidate.tags ?? [],
     rating: typeof candidate.rating === "number" ? candidate.rating : 0,
+    matchScore:
+      typeof candidate.matchScore === "number" ? candidate.matchScore : null,
+    matchScoreReason: candidate.matchScoreReason ?? "",
+    scoredAt: candidate.scoredAt ?? null,
     comments: candidate.comments ?? [],
     nurtured: Boolean(candidate.nurtured),
     meetingAt: candidate.meetingAt ?? "",

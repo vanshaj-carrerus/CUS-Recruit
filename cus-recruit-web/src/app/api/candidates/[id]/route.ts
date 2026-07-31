@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { handleAuthError, requireUserPermission } from "@/lib/authz";
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeCandidate, serializeJob } from "@/lib/serialize";
+import { deleteUploadedFile } from "@/lib/uploads";
 import { CANDIDATE_STATUS, CandidateModel } from "@/models/candidate";
+import { InterviewModel } from "@/models/interview";
 import { JobModel } from "@/models/job";
 
 interface RouteContext {
@@ -238,6 +240,47 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({
       message: "Candidate updated successfully.",
       candidate: serializeCandidate(candidate),
+    });
+  } catch (error) {
+    const { message, status } = handleAuthError(error);
+    return NextResponse.json({ message }, { status });
+  }
+}
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    const { tenant } = await requireUserPermission("applications.manage");
+    const { id } = await context.params;
+
+    await connectToDatabase();
+    const tenantId = String(tenant._id);
+
+    const candidate = await CandidateModel.findOne({ _id: id, tenantId });
+
+    if (!candidate) {
+      return NextResponse.json(
+        { message: "Application not found." },
+        { status: 404 },
+      );
+    }
+
+    const fileUrls = [
+      candidate.resumeUrl,
+      candidate.videoUrl,
+      ...(candidate.additionalFileUrls ?? []),
+    ].filter((url): url is string => Boolean(url && String(url).trim()));
+
+    await Promise.all(fileUrls.map((url) => deleteUploadedFile(String(url))));
+
+    await InterviewModel.deleteMany({
+      tenantId,
+      candidateId: String(candidate._id),
+    });
+
+    await CandidateModel.deleteOne({ _id: candidate._id, tenantId });
+
+    return NextResponse.json({
+      message: "Application deleted successfully.",
     });
   } catch (error) {
     const { message, status } = handleAuthError(error);

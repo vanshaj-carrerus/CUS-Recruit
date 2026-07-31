@@ -131,10 +131,12 @@ function RowActionsMenu({
   candidate,
   canManage,
   onStatusChange,
+  onDelete,
 }: {
   candidate: ApplicationRow;
   canManage: boolean;
   onStatusChange: (stage: PipelineStage) => void;
+  onDelete?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
@@ -262,6 +264,26 @@ function RowActionsMenu({
                   </div>
                 )}
               </div>
+
+              {onDelete ? (
+                <>
+                  <div className="my-1 border-t border-border/80" />
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-destructive transition hover:bg-destructive/5"
+                    onClick={() => {
+                      onDelete();
+                      setOpen(false);
+                      setStageOpen(false);
+                    }}
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Delete application
+                  </button>
+                </>
+              ) : null}
             </>
           )}
         </div>
@@ -275,11 +297,13 @@ function ApplicationListRow({
   index,
   canManage,
   onStatusChange,
+  onDelete,
 }: {
   candidate: ApplicationRow;
   index: number;
   canManage: boolean;
   onStatusChange: (candidateId: string, jobId: string, stage: PipelineStage) => void;
+  onDelete?: (candidate: ApplicationRow) => void;
 }) {
   const profileHref = `/dashboard/candidates/${candidate.id}?from=applications`;
 
@@ -386,6 +410,7 @@ function ApplicationListRow({
             candidate={candidate}
             canManage={canManage}
             onStatusChange={(stage) => onStatusChange(candidate.id, candidate.jobId, stage)}
+            onDelete={onDelete ? () => onDelete(candidate) : undefined}
           />
         </div>
       </td>
@@ -493,6 +518,7 @@ export function ApplicationsListView({
   jobFilter,
   sort,
   onStatusChange,
+  onDelete,
 }: {
   pipelines: JobPipeline[];
   canManage: boolean;
@@ -501,6 +527,7 @@ export function ApplicationsListView({
   jobFilter: string;
   sort: SortKey;
   onStatusChange: (candidateId: string, jobId: string, stage: PipelineStage) => void;
+  onDelete?: (candidate: ApplicationRow) => void;
 }) {
   const allRows = useMemo(() => flattenPipelines(pipelines), [pipelines]);
 
@@ -572,6 +599,7 @@ export function ApplicationsListView({
                 index={index}
                 canManage={canManage}
                 onStatusChange={onStatusChange}
+                onDelete={onDelete}
               />
             ))}
           </tbody>

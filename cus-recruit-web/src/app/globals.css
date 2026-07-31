@@ -121,6 +121,302 @@
   mask-image: linear-gradient(180deg, black 0%, transparent 78%);
 }
 
+/* CUS Recruit landing — light violet */
+.theme-cus-ai {
+  --background: #f7f6fc;
+  --foreground: #14122a;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #eeebf8;
+  --muted: #e8e4f4;
+  --border: #ddd6ee;
+  --surface: #ffffff;
+  --accent: #6d28d9;
+  --ring: rgba(124, 58, 237, 0.22);
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --destructive: #dc2626;
+  --destructive-bg: #fef2f2;
+  --header-bg: rgba(247, 246, 252, 0.78);
+  --shadow-color: 20, 18, 42;
+  --primary-shadow: 124, 58, 237;
+  color-scheme: light;
+}
+
+.theme-cus-ai .ai-canvas {
+  background:
+    radial-gradient(ellipse 75% 55% at 50% -12%, rgba(124, 58, 237, 0.14), transparent 62%),
+    radial-gradient(ellipse 45% 40% at 100% 4%, rgba(56, 189, 248, 0.07), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 0% 34%, rgba(192, 132, 252, 0.1), transparent 58%),
+    linear-gradient(180deg, #faf9ff 0%, #f7f6fc 48%, #f3f1fa 100%);
+}
+
+.theme-cus-ai .ai-canvas-soft {
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(124, 58, 237, 0.07), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 88% 100%, rgba(167, 139, 250, 0.08), transparent 58%);
+}
+
+.ai-grid {
+  background-image:
+    linear-gradient(to right, rgba(124, 58, 237, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 58, 237, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 32%, black 8%, transparent 76%);
+}
+
+.ai-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(20, 18, 42, 0.025) 0px,
+    rgba(20, 18, 42, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.ai-panel {
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 249, 255, 0.94) 100%);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(var(--shadow-color), 0.04);
+}
+
+.ai-panel-quiet {
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.85) 0%, rgba(245, 243, 252, 0.9) 100%);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.ai-lift {
+  transition:
+    border-color 0.35s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s ease;
+}
+
+.ai-lift:hover {
+  border-color: rgba(124, 58, 237, 0.35);
+  transform: translateY(-4px);
+  box-shadow: 0 26px 64px -30px rgba(124, 58, 237, 0.28);
+}
+
+.ai-text-gradient {
+  background: linear-gradient(100deg, #7c3aed 0%, #6d28d9 34%, #a855f7 78%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ai-root {
+  font-family: var(--font-landing-body), system-ui, -apple-system, sans-serif;
+}
+
+.ai-display {
+  font-family: var(--font-landing-display), var(--font-landing-body), system-ui, sans-serif;
+}
+
+.ai-mono {
+  font-family: var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.ai-label {
+  font-family: var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.ai-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--border) 90%, transparent) 18%,
+    rgba(124, 58, 237, 0.4) 50%,
+    color-mix(in srgb, var(--border) 90%, transparent) 82%,
+    transparent 100%
+  );
+}
+
+/* ── Landing process timeline ── */
+
+.ai-step-node {
+  transition:
+    background-color 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ai-step.is-active .ai-step-node {
+  border-color: rgba(124, 58, 237, 0.55);
+  background: rgba(124, 58, 237, 0.12);
+  box-shadow:
+    0 0 0 6px rgba(124, 58, 237, 0.08),
+    0 0 36px -6px rgba(124, 58, 237, 0.45);
+  transform: scale(1.08);
+}
+
+.ai-step.is-active .ai-step-node svg {
+  color: var(--accent);
+}
+
+.ai-step-card {
+  transition:
+    border-color 0.45s ease,
+    box-shadow 0.45s ease,
+    opacity 0.45s ease;
+  opacity: 0.72;
+}
+
+.ai-step.is-active .ai-step-card {
+  border-color: rgba(124, 58, 237, 0.32);
+  box-shadow: 0 26px 64px -34px rgba(124, 58, 237, 0.28);
+  opacity: 1;
+}
+
+.ai-step-index {
+  transition: color 0.45s ease;
+}
+
+.ai-step.is-active .ai-step-index {
+  color: var(--primary);
+}
+
+.ai-step-title {
+  transition: color 0.45s ease;
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+}
+
+.ai-step.is-active .ai-step-title {
+  color: var(--foreground);
+}
+
+/* ── Landing animations ── */
+
+@keyframes ai-marquee-ltr {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ai-marquee-rtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ai-marquee {
+  overflow: hidden;
+}
+
+.ai-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.ai-marquee-track[data-direction="ltr"] {
+  animation: ai-marquee-ltr var(--ai-marquee-duration, 46s) linear infinite;
+}
+
+.ai-marquee-track[data-direction="rtl"] {
+  animation: ai-marquee-rtl var(--ai-marquee-duration, 46s) linear infinite;
+}
+
+.ai-marquee:hover .ai-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ai-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.ai-orbit {
+  animation: ai-spin var(--ai-orbit-duration, 34s) linear infinite;
+}
+
+.ai-orbit-counter {
+  animation: ai-spin-reverse var(--ai-orbit-duration, 34s) linear infinite;
+}
+
+@keyframes ai-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.ai-pulse-ring {
+  animation: ai-pulse-ring 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes ai-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+.ai-drift {
+  animation: ai-drift 9s ease-in-out infinite;
+}
+
+@keyframes ai-beam {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(320%);
+    opacity: 0;
+  }
+}
+
+.ai-beam {
+  animation: ai-beam 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-marquee-track,
+  .ai-orbit,
+  .ai-orbit-counter,
+  .ai-pulse-ring,
+  .ai-drift,
+  .ai-beam {
+    animation: none !important;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -400,13 +696,13 @@ body {
 /* ── Modal overlay ── */
 
 .modal-overlay {
-  background: rgba(var(--shadow-color), 0.48);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .dark .modal-overlay {
-  background: rgba(0, 0, 0, 0.62);
+  background: transparent;
 }
 
 /* ── Animations ── */

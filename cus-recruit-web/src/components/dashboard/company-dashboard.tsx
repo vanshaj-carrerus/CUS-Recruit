@@ -142,18 +142,19 @@ function AnimatedNumber({ value }: { value?: number }) {
 }
 
 function matchScoreFromCandidate(c: PipelineCandidate): number | null {
+  if (typeof c.matchScore === "number" && Number.isFinite(c.matchScore)) {
+    return Math.max(0, Math.min(100, Math.round(c.matchScore)));
+  }
   if (typeof c.rating === "number" && c.rating > 0) {
     return Math.round((c.rating / 5) * 100);
   }
-  if (c.status === "offered" || c.status === "hired") return 92;
-  if (c.status === "interview") return 86;
-  if (c.status === "screening") return 78;
   return null;
 }
 
 function badgeForCandidate(c: PipelineCandidate, createdAt: number): FeedItem["badge"] {
   const ageMs = Date.now() - createdAt;
   if (ageMs < 24 * 60 * 60 * 1000) return "NEW";
+  if (typeof c.matchScore === "number" && c.matchScore >= 80) return "AI+";
   if (typeof c.rating === "number" && c.rating >= 4) return "AI+";
   if (c.tags.length >= 3) return "PRO";
   return null;
@@ -1313,7 +1314,7 @@ export function CompanyDashboard() {
                   const className =
                     "flex flex-col items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2.5 text-left transition hover:border-primary/30 hover:bg-primary/5";
 
-                  return "href" in action ? (
+                  return action.href !== undefined ? (
                     <Link key={action.label} href={action.href} className={className}>
                       {content}
                     </Link>

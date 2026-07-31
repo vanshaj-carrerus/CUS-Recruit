@@ -144,6 +144,9 @@ export interface Candidate {
   role?: string;
   tags: string[];
   rating: number;
+  matchScore: number | null;
+  matchScoreReason: string;
+  scoredAt: Date | null;
   status: CandidateStatus;
   source: "application" | "manual";
   notes: string;

@@ -330,7 +330,7 @@ export function TeamPanel() {
             type="button"
             aria-label="Close"
             onClick={() => setConfirmRemoveId(null)}
-            className="absolute inset-0 bg-foreground/25 backdrop-blur-sm"
+            className="absolute inset-0 bg-transparent backdrop-blur-md"
           />
           <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
             <h2 className="text-lg font-semibold text-foreground">Remove employee?</h2>

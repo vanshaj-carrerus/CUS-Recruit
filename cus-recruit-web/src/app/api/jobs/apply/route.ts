@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
+import { scoreAndPersistCandidate } from "@/lib/ai";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   getFieldMode,
@@ -291,7 +292,7 @@ export async function POST(request: Request) {
       screeningAnswers.video_intro = videoUrl;
     }
 
-    await CandidateModel.create({
+    const candidate = await CandidateModel.create({
       jobId,
       tenantId: String(tenant._id),
       name,
@@ -314,6 +315,13 @@ export async function POST(request: Request) {
       screeningAnswers,
       status: "applied",
       source: "application",
+    });
+
+    const candidateId = String(candidate._id);
+    after(() => {
+      void scoreAndPersistCandidate(candidateId).catch((error) => {
+        console.error("[match-score] failed after application submit", error);
+      });
     });
 
     return NextResponse.json(

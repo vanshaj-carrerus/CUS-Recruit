@@ -483,6 +483,39 @@ export function CandidatesView() {
     }
   };
 
+  const handleDeleteCandidate = async (candidateId: string) => {
+    const previous = pipelines;
+    setPipelines((current) =>
+      current.map((pipeline) => {
+        let changed = false;
+        const candidates = { ...pipeline.candidates };
+        for (const stage of PIPELINE_STAGES) {
+          const next = candidates[stage.key].filter((item) => item.id !== candidateId);
+          if (next.length !== candidates[stage.key].length) {
+            candidates[stage.key] = next;
+            changed = true;
+          }
+        }
+        return changed ? { ...pipeline, candidates } : pipeline;
+      }),
+    );
+
+    try {
+      const response = await fetch(`/api/candidates/${candidateId}`, {
+        method: "DELETE",
+      });
+      const payload = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to delete application.");
+      }
+      setToast("Application deleted.");
+    } catch (err) {
+      setPipelines(previous);
+      setToast(err instanceof Error ? err.message : "Failed to delete application.");
+      throw err;
+    }
+  };
+
   const handleAddCandidate = async (data: AddCandidateFormData) => {
     setIsAdding(true);
     try {
@@ -818,6 +851,7 @@ export function CandidatesView() {
         onClose={() => setSelectedId(null)}
         onNavigate={setSelectedId}
         onStatusChange={canManage ? handleStatusChange : undefined}
+        onDelete={canManage ? handleDeleteCandidate : undefined}
       />
 
       <AddCandidateModal

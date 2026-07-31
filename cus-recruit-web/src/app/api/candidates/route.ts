@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
+import { scoreAndPersistCandidate } from "@/lib/ai";
 import { handleAuthError, requireUserPermission } from "@/lib/authz";
 import { DEFAULT_TENANT_SLUG } from "@/lib/constants";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -185,6 +186,15 @@ export async function POST(request: Request) {
       addedBy: String(user._id),
       notes: body.notes?.trim() ?? "",
     });
+
+    const candidateId = String(candidate._id);
+    if (!(typeof body.rating === "number" && body.rating > 0)) {
+      after(() => {
+        void scoreAndPersistCandidate(candidateId).catch((error) => {
+          console.error("[match-score] failed after manual candidate add", error);
+        });
+      });
+    }
 
     return NextResponse.json(
       {

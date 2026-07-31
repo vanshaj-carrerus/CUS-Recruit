@@ -113,6 +113,7 @@ export function CandidateDetailModal({
   onClose,
   onNavigate,
   onStatusChange,
+  onDelete,
 }: {
   open: boolean;
   candidateId: string | null;
@@ -120,10 +121,12 @@ export function CandidateDetailModal({
   onClose: () => void;
   onNavigate: (id: string) => void;
   onStatusChange?: (id: string, status: PipelineStage) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
 }) {
   const router = useRouter();
   const { hasPermission } = useSession();
-  const canScheduleInterviews = hasPermission("applications.manage");
+  const canManageApplications = hasPermission("applications.manage");
+  const canScheduleInterviews = canManageApplications;
   const [mounted, setMounted] = useState(false);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [job, setJob] = useState<Job | null>(null);
@@ -132,6 +135,10 @@ export function CandidateDetailModal({
   const [tab, setTab] = useState<ActivityTab>("activity");
   const [isUpdating, setIsUpdating] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isScoring, setIsScoring] = useState(false);
+  const [scoreToast, setScoreToast] = useState<string | null>(null);
 
   const {
     isOpen: scheduleOpen,
@@ -186,6 +193,8 @@ export function CandidateDetailModal({
     if (!open || !candidateId) return;
     setTab("activity");
     setDetailsOpen(true);
+    setConfirmDelete(false);
+    setScoreToast(null);
     resetSchedule();
     void load();
   }, [open, candidateId, load, resetSchedule]);
@@ -194,7 +203,7 @@ export function CandidateDetailModal({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       // The scheduling dialog stacks on top and owns Escape/arrow keys while open.
-      if (scheduleOpen) return;
+      if (scheduleOpen || confirmDelete) return;
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && index > 0) onNavigate(candidates[index - 1].id);
       if (e.key === "ArrowRight" && index >= 0 && index < candidates.length - 1) {
@@ -208,7 +217,7 @@ export function CandidateDetailModal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, onNavigate, candidates, index, scheduleOpen]);
+  }, [open, onClose, onNavigate, candidates, index, scheduleOpen, confirmDelete]);
 
   const initials = candidate ? getInitials(candidate.name) : "";
   const avatarColor = candidate ? colorFor(candidate.name) : "";
@@ -270,6 +279,50 @@ export function CandidateDetailModal({
       setCandidate((prev) => (prev ? { ...prev, status } : prev));
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!candidate || !onDelete) return;
+    setIsDeleting(true);
+    try {
+      await onDelete(candidate.id);
+      setConfirmDelete(false);
+      onClose();
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleScoreMatch = async () => {
+    if (!candidate) return;
+    setIsScoring(true);
+    setScoreToast(null);
+    try {
+      const response = await fetch(`/api/candidates/${candidate.id}/score`, {
+        method: "POST",
+      });
+      const payload = (await response.json()) as {
+        message?: string;
+        candidate?: Candidate;
+      };
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to score application.");
+      }
+      if (payload.candidate) {
+        setCandidate(payload.candidate);
+      } else {
+        await load();
+      }
+      setScoreToast(
+        payload.candidate?.matchScore != null
+          ? `Match score updated to ${payload.candidate.matchScore}%.`
+          : "Match score updated.",
+      );
+    } catch (err) {
+      setScoreToast(err instanceof Error ? err.message : "Failed to score application.");
+    } finally {
+      setIsScoring(false);
     }
   };
 
@@ -741,6 +794,18 @@ export function CandidateDetailModal({
               </p>
             )}
 
+            {scoreToast && (
+              <p
+                className={`mx-auto mb-2.5 max-w-3xl rounded-lg border px-3 py-2 text-xs ${
+                  scoreToast.toLowerCase().includes("fail")
+                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                    : "border-primary/25 bg-primary/5 text-primary"
+                }`}
+              >
+                {scoreToast}
+              </p>
+            )}
+
             {createdInterview && (
               <div className="mx-auto mb-2.5 flex max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2">
                 <span className="text-xs font-semibold text-primary">
@@ -808,6 +873,26 @@ export function CandidateDetailModal({
                 </button>
               )}
 
+              {canManageApplications ? (
+                <button
+                  type="button"
+                  disabled={isScoring}
+                  title={
+                    candidate.matchScore != null
+                      ? "Recalculate match score"
+                      : "Generate match score"
+                  }
+                  onClick={() => void handleScoreMatch()}
+                  className={`${btnSecondary} text-xs`}
+                >
+                  {isScoring
+                    ? "Scoring…"
+                    : candidate.matchScore != null
+                      ? `Rescore · ${candidate.matchScore}%`
+                      : "Score match"}
+                </button>
+              ) : null}
+
               {candidate.resumeUrl && (
                 <a
                   href={candidate.resumeUrl}
@@ -839,6 +924,18 @@ export function CandidateDetailModal({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                 </svg>
               </button>
+
+              {canManageApplications && onDelete ? (
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  title="Delete application"
+                  onClick={() => setConfirmDelete(true)}
+                  className="rounded-xl border border-destructive/25 px-3 py-2 text-xs font-medium text-destructive transition hover:bg-destructive/5 disabled:opacity-60"
+                >
+                  Delete
+                </button>
+              ) : null}
             </div>
           </div>
         )}
@@ -857,6 +954,44 @@ export function CandidateDetailModal({
             jobId: candidate.jobId || "",
           }}
         />
+      )}
+
+      {confirmDelete && candidate && (
+        <div className="fixed inset-0 z-110 flex items-end justify-center p-4 sm:items-center">
+          <button
+            type="button"
+            aria-label="Close"
+            disabled={isDeleting}
+            onClick={() => setConfirmDelete(false)}
+            className="absolute inset-0 bg-transparent backdrop-blur-md"
+          />
+          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
+            <h2 className="text-lg font-semibold text-foreground">Delete application?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-foreground/55">
+              <span className="font-medium text-foreground/75">{candidate.name}</span> will be
+              permanently removed, including their resume and related interview records. This
+              cannot be undone.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleDelete()}
+                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                {isDeleting ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>,
     document.body,
