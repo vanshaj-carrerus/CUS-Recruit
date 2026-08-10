@@ -69,12 +69,64 @@ function buildContext(
   key: string,
   permissions: Permission[],
   userName?: string,
+  isTenantAdmin = false,
 ): SidebarContext | null {
   const canJobs = permissions.includes("jobs.manage");
   const canApps = permissions.includes("applications.manage");
   const canTeam = permissions.includes("team.manage");
   const canCareer = permissions.includes("career_site.manage");
   const firstName = userName?.split(" ")[0] ?? "there";
+
+  const settingsItems: SidebarItem[] = [
+    {
+      label: "Appearance",
+      href: "/dashboard/settings",
+      icon: (
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+        </svg>
+      ),
+    },
+    ...(isTenantAdmin
+      ? [
+          {
+            label: "Templates",
+            href: "/dashboard/settings/templates",
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(canCareer
+      ? [
+          {
+            label: "Career site",
+            href: "/dashboard/career-site",
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(canTeam
+      ? [
+          {
+            label: "Team",
+            href: "/dashboard/team",
+            icon: (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   const contexts: Record<string, SidebarContext | null> = {
     dashboard: {
@@ -641,35 +693,7 @@ function buildContext(
       sections: [
         {
           title: "Sections",
-          items: [
-            {
-              label: "Appearance",
-              href: "/dashboard/settings",
-              icon: (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-                </svg>
-              ),
-            },
-            {
-              label: "Career site",
-              href: "/dashboard/career-site",
-              icon: (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                </svg>
-              ),
-            },
-            {
-              label: "Team",
-              href: "/dashboard/team",
-              icon: (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-              ),
-            },
-          ],
+          items: settingsItems,
         },
       ],
       tip: {
@@ -704,33 +728,40 @@ export function ContextualSidebar({
   const pathname = usePathname();
   const { user, tenant } = useSession();
   const contextKey = resolveContext(pathname);
-  const context = buildContext(contextKey, permissions, user?.name);
+  const isTenantAdmin = user?.role === "tenant_admin";
+  const context = buildContext(
+    contextKey,
+    permissions,
+    user?.name,
+    isTenantAdmin,
+  );
 
   if (!context || contextKey === "career-site") return null;
 
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background lg:flex">
-      <div className="flex h-16 items-center gap-3 border-b border-border px-5">
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+    <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col self-start overflow-hidden border-r border-border bg-background lg:flex">
+      <div className="flex shrink-0 items-center border-b border-border px-5 py-3">
+        <Link href="/dashboard" className="flex min-w-0 flex-col items-start gap-1">
           {tenant?.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={tenant.logoUrl}
-              alt=""
-              className="h-8 w-8 shrink-0 rounded-lg object-contain"
+              alt={`${tenant.name ?? "Company"} logo`}
+              className="h-8 w-auto max-w-[140px] object-contain"
             />
-          ) : null}
-          <span className="min-w-0">
-            <p className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-              {tenant?.name ?? "Cus Recruit"}
-            </p>
-            <p className="text-[11px] font-medium text-primary/80">Hiring workspace</p>
-          </span>
+          ) : (
+            <span className="text-sm font-bold text-primary">
+              {(tenant?.name ?? "C").trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <p className="truncate text-[11px] font-medium text-primary/80">
+            Hiring workspace
+          </p>
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-y-auto">
-        <div className="border-b border-border px-5 py-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div className="shrink-0 border-b border-border px-5 py-4">
           <h2 className="text-sm font-semibold leading-snug text-foreground">
             {context.title}
           </h2>
@@ -781,7 +812,7 @@ export function ContextualSidebar({
         )}
       </div>
 
-      <div className="space-y-1 border-t border-border px-3 py-4">
+      <div className="shrink-0 space-y-1 border-t border-border px-3 py-4">
         {context.cta && (
           <Link
             href={context.cta.href}

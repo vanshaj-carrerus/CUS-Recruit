@@ -81,6 +81,7 @@ function toPromptInput(
     education?: string;
     expectedSalary?: number | null;
     salaryCurrency?: string;
+    salaryPeriod?: string;
     preferredLocations?: string[];
     linkedinUrl?: string;
     coverLetter?: string;
@@ -107,6 +108,7 @@ function toPromptInput(
       education: candidate.education,
       expectedSalary: candidate.expectedSalary ?? null,
       salaryCurrency: candidate.salaryCurrency,
+      salaryPeriod: candidate.salaryPeriod,
       preferredLocations: candidate.preferredLocations ?? [],
       linkedinUrl: candidate.linkedinUrl,
       coverLetter: candidate.coverLetter,

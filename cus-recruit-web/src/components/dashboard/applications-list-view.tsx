@@ -380,6 +380,11 @@ function ApplicationListRow({
 
       <td className="hidden px-3 py-3.5 xl:table-cell">
         <div className="flex flex-wrap gap-1">
+          {candidate.matchScore != null && (
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+              {candidate.matchScore}%
+            </span>
+          )}
           {candidate.yearsExperience != null && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
               {candidate.yearsExperience}y exp

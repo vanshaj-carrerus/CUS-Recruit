@@ -34,9 +34,9 @@ export function CareerSitePublicPage({
   jobs: PublishedJobSummary[];
   jobContext?: CareerJobContext | null;
 }) {
-  const navPages = pages.filter(
-    (item) => item.visible && item.pageType !== "job",
-  );
+  const navPages = [...pages]
+    .sort((a, b) => a.order - b.order)
+    .filter((item) => item.visible && item.pageType !== "job");
   const showHeader = theme.showHeader !== false;
   const showNav = theme.showNav !== false;
   const sticky = theme.headerSticky !== false;

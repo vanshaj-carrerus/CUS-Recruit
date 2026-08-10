@@ -1,33 +1,9 @@
-import { SignJWT } from "jose";
-
 import { formatZoomLocalStartTime } from "@/lib/interview-schedule";
 
 const ZOOM_TOKEN_URL = "https://zoom.us/oauth/token";
 const ZOOM_API_BASE = "https://api.zoom.us/v2";
 
 let cachedAccessToken: { token: string; expiresAt: number } | null = null;
-
-export function getZoomSdkCredentials() {
-  // Must come from a Meeting SDK (or General+Meeting SDK) app — NOT Server-to-Server OAuth.
-  // S2S Client ID/Secret can create meetings via REST, but cannot sign Meeting SDK JWTs.
-  const sdkKey = process.env.ZOOM_SDK_KEY?.trim();
-  const sdkSecret = process.env.ZOOM_SDK_SECRET?.trim();
-
-  if (!sdkKey || !sdkSecret) {
-    throw new Error(
-      "Zoom Meeting SDK is not configured. Create a Meeting SDK app in Zoom Marketplace and set ZOOM_SDK_KEY / ZOOM_SDK_SECRET to that app's Client ID / Client Secret (not your Server-to-Server OAuth credentials).",
-    );
-  }
-
-  const s2sClientId = process.env.ZOOM_CLIENT_ID?.trim();
-  if (s2sClientId && sdkKey === s2sClientId) {
-    throw new Error(
-      "ZOOM_SDK_KEY matches ZOOM_CLIENT_ID. Meeting SDK signatures require a separate Meeting SDK app — Server-to-Server OAuth credentials produce \"Signature is invalid\".",
-    );
-  }
-
-  return { sdkKey, sdkSecret };
-}
 
 function getZoomRestCredentials() {
   const accountId = process.env.ZOOM_ACCOUNT_ID?.trim();
@@ -84,37 +60,6 @@ export async function getZoomAccessToken(): Promise<string> {
   };
 
   return payload.access_token;
-}
-
-export type ZoomMeetingRole = 0 | 1;
-
-/**
- * Meeting SDK JWT signature (server-side only).
- * role 0 = attendee/candidate, role 1 = host/interviewer
- * @see https://developers.zoom.us/docs/meeting-sdk/auth/
- */
-export async function generateZoomSdkSignature(
-  meetingNumber: string,
-  role: ZoomMeetingRole,
-): Promise<{ signature: string; sdkKey: string }> {
-  const { sdkKey, sdkSecret } = getZoomSdkCredentials();
-  const iat = Math.floor(Date.now() / 1000) - 30;
-  // Zoom requires exp/tokenExp at least 1800s after iat
-  const exp = iat + 60 * 60 * 2;
-
-  const signature = await new SignJWT({
-    appKey: sdkKey,
-    sdkKey,
-    mn: String(meetingNumber),
-    role: Number(role),
-    tokenExp: exp,
-  })
-    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-    .setIssuedAt(iat)
-    .setExpirationTime(exp)
-    .sign(new TextEncoder().encode(sdkSecret));
-
-  return { signature, sdkKey };
 }
 
 export interface CreateZoomMeetingInput {
@@ -208,14 +153,37 @@ export async function createZoomMeeting(
   return {
     id: meeting.id,
     meetingNumber: String(meeting.id),
-    password: meeting.password ?? meeting.encrypted_password ?? "",
-    joinUrl: meeting.join_url,
+    // Plain passcode only — never fall back to encrypted_password (that's for join URLs).
+    password: meeting.password ?? "",
+    joinUrl: ensureZoomJoinUrlHasPwd(
+      meeting.join_url,
+      meeting.encrypted_password,
+    ),
     startUrl: meeting.start_url,
     topic: meeting.topic,
     startTime: meeting.start_time ?? null,
     duration: meeting.duration,
     timezone: meeting.timezone,
   };
+}
+
+/** Zoom's join_url should include ?pwd=…; backfill from encrypted_password if missing. */
+export function ensureZoomJoinUrlHasPwd(
+  joinUrl: string,
+  encryptedPassword?: string | null,
+): string {
+  if (!joinUrl?.trim()) return joinUrl;
+  try {
+    const url = new URL(joinUrl);
+    if (url.searchParams.get("pwd")) return url.toString();
+    if (encryptedPassword?.trim()) {
+      url.searchParams.set("pwd", encryptedPassword.trim());
+      return url.toString();
+    }
+  } catch {
+    // Non-URL join strings — return as-is
+  }
+  return joinUrl;
 }
 
 export interface UpdateZoomMeetingInput {

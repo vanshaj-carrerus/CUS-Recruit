@@ -97,6 +97,50 @@ export const SALARY_CURRENCIES = [
 
 export type SalaryCurrency = (typeof SALARY_CURRENCIES)[number];
 
+export const SALARY_PERIODS = ["monthly", "yearly"] as const;
+export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
+
+export function normalizeSalaryPeriod(value: unknown): SalaryPeriod {
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  if (
+    raw === "monthly" ||
+    raw === "month" ||
+    raw === "per_month" ||
+    raw === "per month"
+  ) {
+    return "monthly";
+  }
+  if (
+    raw === "yearly" ||
+    raw === "annual" ||
+    raw === "annually" ||
+    raw === "year" ||
+    raw === "per_year" ||
+    raw === "per year"
+  ) {
+    return "yearly";
+  }
+  return "yearly";
+}
+
+export function salaryPeriodLabel(period: SalaryPeriod | string | null | undefined) {
+  return normalizeSalaryPeriod(period) === "monthly" ? "per month" : "per year";
+}
+
+export function formatExpectedSalary(input: {
+  amount?: number | null;
+  currency?: string | null;
+  period?: string | null;
+}): string {
+  if (input.amount == null) return "—";
+  const currency = (input.currency || "").trim();
+  const amount = input.amount.toLocaleString();
+  const period = salaryPeriodLabel(input.period);
+  return `${currency ? `${currency} ` : ""}${amount} ${period}`.trim();
+}
+
 export function salaryMaxForCurrency(currency: string): number {
   switch (currency) {
     case "INR":

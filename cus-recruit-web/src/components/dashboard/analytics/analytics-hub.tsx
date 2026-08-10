@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ANALYTICS_TABS,
@@ -16,6 +16,7 @@ import {
   type DateRangeKey,
 } from "@/lib/analytics";
 import { useAnalyticsData } from "@/hooks/use-analytics-data";
+import { useSession } from "@/hooks/use-session";
 import { ReportSidebar } from "@/components/dashboard/analytics/report-sidebar";
 import {
   ActivityReport,
@@ -55,6 +56,15 @@ export function AnalyticsHub() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { hasPermission, loading: sessionLoading } = useSession();
+  const canAnalytics =
+    hasPermission("jobs.manage") || hasPermission("applications.manage");
+
+  useEffect(() => {
+    if (!sessionLoading && !canAnalytics) {
+      router.replace("/dashboard");
+    }
+  }, [sessionLoading, canAnalytics, router]);
 
   const tabParam = searchParams.get("tab") ?? "overview";
   const reportParam = searchParams.get("report");
@@ -153,6 +163,10 @@ export function AnalyticsHub() {
         return <OverviewReport data={snapshot} />;
     }
   }, [report, snapshot]);
+
+  if (sessionLoading || !canAnalytics) {
+    return null;
+  }
 
   return (
     <div className="animate-fade-up space-y-6 pb-10">

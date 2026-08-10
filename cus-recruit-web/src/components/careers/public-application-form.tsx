@@ -15,7 +15,6 @@ import { uploadFileToR2 } from "@/lib/client-r2-upload";
 import {
   getFieldMode,
   mergeJobSettings,
-  resolveJobSkillNames,
   resolveScreeningQuestions,
   salaryMaxForCurrency,
   salaryStepForCurrency,
@@ -42,6 +41,7 @@ interface PublicApplicationFormProps {
   jobTeam?: string;
   jobLocation?: string;
   jobSalaryRange?: string;
+  /** @deprecated Skills are extracted from the resume by AI; kept for caller compatibility. */
   requirementTags?: string[];
   settings?: JobSettings;
   variant?: "standalone" | "embedded";
@@ -240,6 +240,8 @@ function RangeQuestion({
   currency,
   onCurrencyChange,
   currencies,
+  period,
+  onPeriodChange,
 }: {
   question: ScreeningQuestion;
   value: number;
@@ -247,6 +249,8 @@ function RangeQuestion({
   currency?: string;
   onCurrencyChange?: (currency: string) => void;
   currencies?: readonly string[];
+  period?: "monthly" | "yearly";
+  onPeriodChange?: (period: "monthly" | "yearly") => void;
 }) {
   const min = question.min ?? 0;
   const isSalary = question.id === "expected_salary";
@@ -309,6 +313,21 @@ function RangeQuestion({
           ) : unitLabel ? (
             <span className="text-lg font-semibold text-neutral-600">{unitLabel}</span>
           ) : null}
+          {isSalary && onPeriodChange ? (
+            <select
+              value={period ?? "yearly"}
+              onChange={(event) =>
+                onPeriodChange(
+                  event.target.value === "monthly" ? "monthly" : "yearly",
+                )
+              }
+              className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm font-semibold text-neutral-900 outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200"
+              aria-label="Salary period"
+            >
+              <option value="yearly">Per year</option>
+              <option value="monthly">Per month</option>
+            </select>
+          ) : null}
         </div>
       </div>
       <input
@@ -323,9 +342,11 @@ function RangeQuestion({
       <div className="flex justify-between text-xs text-neutral-400">
         <span>
           {min.toLocaleString("en-US")} {unitLabel}
+          {isSalary ? ` ${period === "monthly" ? "/ mo" : "/ yr"}` : ""}
         </span>
         <span>
           {max.toLocaleString("en-US")} {unitLabel}
+          {isSalary ? ` ${period === "monthly" ? "/ mo" : "/ yr"}` : ""}
         </span>
       </div>
     </div>
@@ -340,7 +361,6 @@ export function PublicApplicationForm({
   jobTeam = "",
   jobLocation = "",
   jobSalaryRange = "",
-  requirementTags = [],
   settings,
   variant = "standalone",
 }: PublicApplicationFormProps) {
@@ -356,10 +376,6 @@ export function PublicApplicationForm({
       }).filter((question) => question.type !== "video"),
     [effectiveSettings, jobLocation, jobSalaryRange],
   );
-  const jobSkills = useMemo(
-    () => resolveJobSkillNames(effectiveSettings, requirementTags),
-    [effectiveSettings, requirementTags],
-  );
 
   const fieldMode = (key: string): FieldMode =>
     getFieldMode(effectiveSettings, key);
@@ -370,7 +386,6 @@ export function PublicApplicationForm({
   const additionalMode = fieldMode("additionalFiles");
 
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -383,6 +398,7 @@ export function PublicApplicationForm({
   const [additionalFiles, setAdditionalFiles] = useState<File[]>([]);
   const [educationOther, setEducationOther] = useState("");
   const [salaryCurrency, setSalaryCurrency] = useState("USD");
+  const [salaryPeriod, setSalaryPeriod] = useState<"monthly" | "yearly">("yearly");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [responseMessage, setResponseMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
@@ -405,8 +421,7 @@ export function PublicApplicationForm({
       setSalaryCurrency(salaryQuestion.unit);
     }
     setEducationOther("");
-    setSelectedSkills([]);
-  }, [screeningQuestions, jobSkills]);
+  }, [screeningQuestions]);
 
   const metaLine = [jobTeam, jobLocation].filter(Boolean).join(" · ").toUpperCase();
 
@@ -420,14 +435,6 @@ export function PublicApplicationForm({
       ? current.filter((item) => item !== option)
       : [...current, option];
     setAnswer(id, next);
-  };
-
-  const toggleSkill = (skill: string) => {
-    setSelectedSkills((prev) =>
-      prev.includes(skill)
-        ? prev.filter((item) => item !== skill)
-        : [...prev, skill],
-    );
   };
 
   const handleApply = async (event: FormEvent<HTMLFormElement>) => {
@@ -500,6 +507,7 @@ export function PublicApplicationForm({
         education_other:
           answers.education === "Other" ? educationOther.trim() : "",
         salary_currency: salaryCurrency,
+        salary_period: salaryPeriod,
       };
 
       const formData = new FormData();
@@ -513,6 +521,7 @@ export function PublicApplicationForm({
       formData.set("phoneCountryCode", phoneCountryCode);
       formData.set("coverLetter", coverLetter);
       formData.set("salaryCurrency", salaryCurrency);
+      formData.set("salaryPeriod", salaryPeriod);
       formData.set("screeningAnswers", JSON.stringify(payloadAnswers));
 
       const preferred = answers.preferred_locations;
@@ -521,9 +530,6 @@ export function PublicApplicationForm({
       }
 
       if (resumeUrl) formData.set("resumeUrl", resumeUrl);
-      if (selectedSkills.length > 0) {
-        formData.set("skills", JSON.stringify(selectedSkills));
-      }
       for (const file of additionalFiles) {
         formData.append("additionalFiles", file);
       }
@@ -547,7 +553,6 @@ export function PublicApplicationForm({
         setResumeFiles([]);
         setAdditionalFiles([]);
         setEducationOther("");
-        setSelectedSkills([]);
         const reset: Record<string, unknown> = {};
         for (const question of screeningQuestions) {
           if (question.type === "range") reset[question.id] = question.min ?? 0;
@@ -701,6 +706,8 @@ export function PublicApplicationForm({
                     : undefined
                 }
                 currencies={isSalary ? SALARY_CURRENCIES : undefined}
+                period={isSalary ? salaryPeriod : undefined}
+                onPeriodChange={isSalary ? setSalaryPeriod : undefined}
               />
             );
           }
@@ -720,28 +727,6 @@ export function PublicApplicationForm({
           );
         })}
       </section>
-
-      {jobSkills.length > 0 ? (
-        <section className="space-y-5">
-          <div>
-            <h2 className="text-xl font-semibold text-white">Skills</h2>
-            <p className="mt-1.5 text-sm text-white/55">
-              Select the skills that apply to you for this role.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {jobSkills.map((skill) => (
-              <CheckboxCard
-                key={skill}
-                selected={selectedSkills.includes(skill)}
-                onClick={() => toggleSkill(skill)}
-              >
-                {skill}
-              </CheckboxCard>
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       <section className="space-y-5">
         <h2 className="text-xl font-semibold text-white">Personal information</h2>

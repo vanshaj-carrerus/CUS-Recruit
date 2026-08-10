@@ -121,7 +121,8 @@ export function DashboardSearchBar() {
 
   return (
     <>
-      <div ref={rootRef} className="relative w-full min-w-0 max-w-[320px] xl:max-w-[380px]">
+    {/* blur background */}
+      <div ref={rootRef} className="relative backdrop-blur-xl w-full min-w-0 max-w-[320px] xl:max-w-[380px]">
         <div
           className={`flex h-10 items-center gap-2.5 rounded-xl border bg-muted/40 px-3 transition ${
             open

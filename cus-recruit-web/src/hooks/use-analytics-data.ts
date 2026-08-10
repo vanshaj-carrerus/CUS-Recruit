@@ -77,6 +77,7 @@ export function useAnalyticsData(range: DateRangeKey) {
                 yearsExperience: null,
                 expectedSalary: null,
                 salaryCurrency: "",
+                salaryPeriod: "yearly",
                 education: "",
                 workAuthorized: null,
                 preferredLocations: [],

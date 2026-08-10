@@ -5,14 +5,19 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import { ScheduleInterviewModal } from "@/components/dashboard/schedule-interview-modal";
+import {
+  SendCandidateEmailModal,
+  type SendCandidateEmailPayload,
+} from "@/components/dashboard/send-candidate-email-modal";
 import { useInterviewScheduler } from "@/hooks/use-interview-scheduler";
 import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
 import { buildInviteMailto } from "@/lib/interview-invite";
+import { formatExpectedSalary } from "@/lib/job-settings";
 import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, getNextPipelineStage, type PipelineStage } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
-import { btnGhost, btnPrimary, btnSecondary } from "@/lib/ui";
+import { btnPrimary, btnSecondary } from "@/lib/ui";
 
 const AVATAR_COLORS = [
   "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
@@ -124,7 +129,7 @@ export function CandidateDetailModal({
   onDelete?: (id: string) => Promise<void>;
 }) {
   const router = useRouter();
-  const { hasPermission } = useSession();
+  const { user, tenant, hasPermission } = useSession();
   const canManageApplications = hasPermission("applications.manage");
   const canScheduleInterviews = canManageApplications;
   const [mounted, setMounted] = useState(false);
@@ -139,6 +144,9 @@ export function CandidateDetailModal({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isScoring, setIsScoring] = useState(false);
   const [scoreToast, setScoreToast] = useState<string | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const {
     isOpen: scheduleOpen,
@@ -323,6 +331,34 @@ export function CandidateDetailModal({
       setScoreToast(err instanceof Error ? err.message : "Failed to score application.");
     } finally {
       setIsScoring(false);
+    }
+  };
+
+  const handleSendEmail = async (data: SendCandidateEmailPayload) => {
+    if (!candidate) return;
+    setIsSendingEmail(true);
+    setEmailError(null);
+    try {
+      const response = await fetch(`/api/candidates/${candidate.id}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const payload = (await response.json()) as { message?: string; sent?: boolean };
+      if (redirectIfDeactivated(response, payload, router.replace)) return;
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to send email.");
+      }
+      setEmailOpen(false);
+      setScoreToast(
+        payload.sent === false
+          ? "Email drafted (SMTP not configured — check server logs)."
+          : `Email sent to ${data.to}.`,
+      );
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : "Failed to send email.");
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -548,7 +584,11 @@ export function CandidateDetailModal({
                       }
                     >
                       {candidate.expectedSalary != null
-                        ? `${candidate.salaryCurrency || ""} ${candidate.expectedSalary.toLocaleString()}`.trim()
+                        ? formatExpectedSalary({
+                            amount: candidate.expectedSalary,
+                            currency: candidate.salaryCurrency,
+                            period: candidate.salaryPeriod,
+                          })
                         : <EmptyValue />}
                     </DetailField>
                     <DetailField
@@ -926,13 +966,19 @@ export function CandidateDetailModal({
                 </a>
               )}
 
-              <a
-                href={`mailto:${candidate.email}`}
-                title="Send email"
-                className={`${btnGhost} text-xs`}
-              >
-                Send Mail
-              </a>
+              {canManageApplications ? (
+                <button
+                  type="button"
+                  title="Send email to candidate"
+                  onClick={() => {
+                    setEmailError(null);
+                    setEmailOpen(true);
+                  }}
+                  className={`${btnSecondary} text-xs`}
+                >
+                  Send email
+                </button>
+              ) : null}
 
               <button
                 type="button"
@@ -977,8 +1023,25 @@ export function CandidateDetailModal({
         />
       )}
 
+      {canManageApplications && candidate && (
+        <SendCandidateEmailModal
+          open={emailOpen}
+          onClose={() => {
+            if (!isSendingEmail) setEmailOpen(false);
+          }}
+          onSubmit={handleSendEmail}
+          isSubmitting={isSendingEmail}
+          candidateName={candidate.name}
+          candidateEmail={candidate.email}
+          jobTitle={job?.title || candidate.role || "the open role"}
+          companyName={tenant?.name}
+          senderName={user?.name}
+          error={emailError}
+        />
+      )}
+
       {confirmDelete && candidate && (
-        <div className="fixed inset-0 z-110 flex items-end justify-center p-4 sm:items-center">
+        <div className="fixed inset-0 z-110 flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close"

@@ -2,12 +2,22 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { NextResponse } from "next/server";
 
-import { getR2PublicUrl, r2 } from "@/lib/r2";
+import { handleAuthError, requireTenantContext } from "@/lib/authz";
+import {
+  getR2PublicUrl,
+  getTenantUploadPrefix,
+  isTenantScopedUploadFolder,
+  r2,
+} from "@/lib/r2";
 
 const ALLOWED_CONTENT_TYPES = new Set([
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain",
+  "text/csv",
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -41,11 +51,22 @@ export async function POST(request: Request) {
     }
 
     const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const prefix =
+    const requestedFolder =
       typeof folder === "string" && /^[a-z0-9_-]+$/i.test(folder)
         ? folder
         : "uploads";
-    const fileKey = `${prefix}/${Date.now()}-${safeName}`;
+
+    let fileKey: string;
+
+    // Company workspace files are namespaced under tenants/{tenantId}/ so other
+    // companies cannot guess or reuse another tenant's template/attachment URLs.
+    if (isTenantScopedUploadFolder(requestedFolder)) {
+      const { tenant } = await requireTenantContext();
+      const prefix = getTenantUploadPrefix(String(tenant._id), requestedFolder);
+      fileKey = `${prefix}/${Date.now()}-${safeName}`;
+    } else {
+      fileKey = `${requestedFolder}/${Date.now()}-${safeName}`;
+    }
 
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME!,
@@ -61,6 +82,11 @@ export async function POST(request: Request) {
       publicUrl: getR2PublicUrl(fileKey),
     });
   } catch (error) {
+    const auth = handleAuthError(error);
+    if (auth.status === 401 || auth.status === 403 || auth.status === 404) {
+      return NextResponse.json({ error: auth.message }, { status: auth.status });
+    }
+
     console.error("Failed to create upload URL:", error);
     return NextResponse.json(
       { error: "Failed to create upload URL" },

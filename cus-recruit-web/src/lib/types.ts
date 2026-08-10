@@ -137,6 +137,7 @@ export interface Candidate {
   yearsExperience: number | null;
   expectedSalary: number | null;
   salaryCurrency: string;
+  salaryPeriod: "monthly" | "yearly";
   education: string;
   workAuthorized: boolean | null;
   preferredLocations: string[];

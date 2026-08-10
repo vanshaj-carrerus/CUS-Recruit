@@ -7,7 +7,7 @@ import { isExcludedFromActivePipeline, STAGE_KEYS, type PipelineStage } from "@/
 import { CANDIDATE_STATUS, CandidateModel } from "@/models/candidate";
 import { JobModel } from "@/models/job";
 
-const DEFAULT_LIMIT = 4;
+const DEFAULT_LIMIT = 5;
 const FILTERED_LIMIT = 20;
 const MAX_LIMIT = 50;
 

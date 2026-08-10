@@ -80,7 +80,7 @@ export default async function InterviewPage({ params }: InterviewPageProps) {
       <footer className="relative z-10 border-t border-border/40 bg-surface/50 py-5 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-foreground/40 sm:flex-row sm:px-6 sm:text-left">
           <p>Powered by CUS Recruit · Zoom video interviews</p>
-          <p>Join from Chrome, Edge, or Safari for the best experience.</p>
+          <p>You’ll be taken to Zoom when it’s time to join.</p>
         </div>
       </footer>
     </InterviewThemeShell>

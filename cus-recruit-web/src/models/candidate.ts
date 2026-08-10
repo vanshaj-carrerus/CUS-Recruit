@@ -95,6 +95,12 @@ const candidateSchema = new Schema(
       default: "",
       trim: true,
     },
+    salaryPeriod: {
+      type: String,
+      enum: ["monthly", "yearly"],
+      default: "yearly",
+      trim: true,
+    },
     education: {
       type: String,
       default: "",

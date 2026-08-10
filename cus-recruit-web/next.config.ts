@@ -15,18 +15,6 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
   },
-  // Zoom Client View needs COOP/COEP for SharedArrayBuffer.
-  // Use credentialless so Zoom CDN assets can load under React 19 isolation page.
-  async headers() {
-    const zoomHeaders = [
-      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-      { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
-    ];
-    return [
-      { source: "/interview/:path*", headers: zoomHeaders },
-      { source: "/zoom-meeting.html", headers: zoomHeaders },
-    ];
-  },
 };
 
 export default nextConfig;

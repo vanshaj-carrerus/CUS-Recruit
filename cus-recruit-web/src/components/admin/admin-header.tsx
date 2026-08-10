@@ -19,7 +19,7 @@ export function AdminHeader() {
   };
 
   return (
-    <header className="glass-header sticky top-0 z-40">
+    <header className="glass-header backdrop-blur-md sticky top-0 z-40">
       <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-6">
         <Logo href="/admin" subtitle="Admin Console" />
 

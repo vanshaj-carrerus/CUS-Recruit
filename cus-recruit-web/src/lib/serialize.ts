@@ -107,6 +107,7 @@ export function serializeCandidate(candidate: {
   yearsExperience?: number | null;
   expectedSalary?: number | null;
   salaryCurrency?: string;
+  salaryPeriod?: string;
   education?: string;
   workAuthorized?: boolean | null;
   preferredLocations?: string[];
@@ -151,6 +152,8 @@ export function serializeCandidate(candidate: {
     yearsExperience: candidate.yearsExperience ?? null,
     expectedSalary: candidate.expectedSalary ?? null,
     salaryCurrency: candidate.salaryCurrency ?? "",
+    salaryPeriod:
+      candidate.salaryPeriod === "monthly" ? "monthly" : "yearly",
     education: candidate.education ?? "",
     workAuthorized: candidate.workAuthorized ?? null,
     preferredLocations: candidate.preferredLocations ?? [],

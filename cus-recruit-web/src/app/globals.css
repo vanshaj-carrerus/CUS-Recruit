@@ -19,7 +19,7 @@
   --warning-bg: #fffbeb;
   --destructive: #dc2626;
   --destructive-bg: #fef2f2;
-  --header-bg: rgba(255, 255, 255, 0.72);
+  --header-bg: rgba(255, 255, 255, 0.62);
   --shadow-color: 15, 23, 42;
   --primary-shadow: 79, 70, 229;
 }
@@ -41,7 +41,7 @@
   --warning-bg: rgba(245, 158, 11, 0.12);
   --destructive: #f87171;
   --destructive-bg: rgba(239, 68, 68, 0.12);
-  --header-bg: rgba(16, 19, 31, 0.78);
+  --header-bg: rgba(16, 19, 31, 0.62);
   --shadow-color: 0, 0, 0;
   --primary-shadow: 99, 102, 241;
 }
@@ -63,7 +63,7 @@
   --warning-bg: #fffbeb;
   --destructive: #dc2626;
   --destructive-bg: #fef2f2;
-  --header-bg: rgba(255, 255, 255, 0.82);
+  --header-bg: rgba(255, 255, 255, 0.65);
   --shadow-color: 15, 23, 42;
   --primary-shadow: 147, 51, 234;
 }
@@ -85,7 +85,7 @@
   --warning-bg: rgba(245, 158, 11, 0.12);
   --destructive: #f87171;
   --destructive-bg: rgba(239, 68, 68, 0.12);
-  --header-bg: rgba(11, 14, 20, 0.88);
+  --header-bg: rgba(11, 14, 20, 0.58);
   --shadow-color: 0, 0, 0;
   --primary-shadow: 168, 85, 247;
 }
@@ -107,85 +107,142 @@
 
 .theme-cus-tech .cus-atmosphere {
   background:
-    radial-gradient(ellipse 90% 60% at 8% -10%, rgba(240, 216, 74, 0.38), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 92% 8%, rgba(240, 216, 74, 0.18), transparent 50%),
-    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(235, 232, 224, 0.9), transparent 60%),
+    radial-gradient(
+      ellipse 90% 60% at 8% -10%,
+      rgba(240, 216, 74, 0.38),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 92% 8%,
+      rgba(240, 216, 74, 0.18),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 50% 100%,
+      rgba(235, 232, 224, 0.9),
+      transparent 60%
+    ),
     linear-gradient(180deg, #faf8f3 0%, #f6f5f1 45%, #f0eee8 100%);
 }
 
 .theme-cus-tech .cus-grid-fade {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--foreground) 4.5%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 56px 56px;
   mask-image: linear-gradient(180deg, black 0%, transparent 78%);
 }
 
-/* CUS Recruit landing — light violet */
+/* CUS Recruit landing — dark purple to blue theme */
 .theme-cus-ai {
-  --background: #f7f6fc;
-  --foreground: #14122a;
-  --primary: #7c3aed;
+  --background: #070913;
+  --foreground: #f8fafc;
+  --primary: #8b5cf6;
   --primary-foreground: #ffffff;
-  --secondary: #eeebf8;
-  --muted: #e8e4f4;
-  --border: #ddd6ee;
-  --surface: #ffffff;
-  --accent: #6d28d9;
-  --ring: rgba(124, 58, 237, 0.22);
-  --success: #059669;
-  --success-bg: #ecfdf5;
-  --warning: #d97706;
-  --warning-bg: #fffbeb;
-  --destructive: #dc2626;
-  --destructive-bg: #fef2f2;
-  --header-bg: rgba(247, 246, 252, 0.78);
-  --shadow-color: 20, 18, 42;
-  --primary-shadow: 124, 58, 237;
-  color-scheme: light;
+  --secondary: #121829;
+  --muted: #182035;
+  --border: #242d45;
+  --surface: #0c1020;
+  --accent: #38bdf8;
+  --ring: rgba(139, 92, 246, 0.3);
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.15);
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.15);
+  --destructive: #ef4444;
+  --destructive-bg: rgba(239, 68, 68, 0.15);
+  --header-bg: rgba(7, 9, 19, 0.82);
+  --shadow-color: 0, 0, 0;
+  --primary-shadow: 139, 92, 246;
+  color-scheme: dark;
 }
 
 .theme-cus-ai .ai-canvas {
   background:
-    radial-gradient(ellipse 75% 55% at 50% -12%, rgba(124, 58, 237, 0.14), transparent 62%),
-    radial-gradient(ellipse 45% 40% at 100% 4%, rgba(56, 189, 248, 0.07), transparent 58%),
-    radial-gradient(ellipse 55% 45% at 0% 34%, rgba(192, 132, 252, 0.1), transparent 58%),
-    linear-gradient(180deg, #faf9ff 0%, #f7f6fc 48%, #f3f1fa 100%);
+    radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      rgba(139, 92, 246, 0.28),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 55% 50% at 90% 15%,
+      rgba(59, 130, 246, 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 60% 45% at 10% 45%,
+      rgba(168, 85, 247, 0.18),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 50% 50% at 50% 100%,
+      rgba(56, 189, 248, 0.12),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #070913 0%, #090d1c 48%, #070913 100%);
 }
 
 .theme-cus-ai .ai-canvas-soft {
   background:
-    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(124, 58, 237, 0.07), transparent 60%),
-    radial-gradient(ellipse 50% 45% at 88% 100%, rgba(167, 139, 250, 0.08), transparent 58%);
+    radial-gradient(
+      ellipse 60% 50% at 15% 0%,
+      rgba(139, 92, 246, 0.15),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 88% 100%,
+      rgba(59, 130, 246, 0.15),
+      transparent 58%
+    );
 }
 
 .ai-grid {
   background-image:
-    linear-gradient(to right, rgba(124, 58, 237, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(124, 58, 237, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(139, 92, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 78% 68% at 50% 32%, black 8%, transparent 76%);
+  mask-image: radial-gradient(
+    ellipse 78% 68% at 50% 32%,
+    black 8%,
+    transparent 80%
+  );
 }
 
 .ai-scanlines {
   background-image: repeating-linear-gradient(
     0deg,
-    rgba(20, 18, 42, 0.025) 0px,
-    rgba(20, 18, 42, 0.025) 1px,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
     transparent 1px,
     transparent 4px
   );
 }
 
 .ai-panel {
-  background: linear-gradient(158deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 249, 255, 0.94) 100%);
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(var(--shadow-color), 0.04);
+  background: linear-gradient(
+    158deg,
+    rgba(18, 24, 43, 0.92) 0%,
+    rgba(12, 16, 32, 0.95) 100%
+  );
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
 .ai-panel-quiet {
-  background: linear-gradient(158deg, rgba(255, 255, 255, 0.85) 0%, rgba(245, 243, 252, 0.9) 100%);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: linear-gradient(
+    158deg,
+    rgba(15, 21, 38, 0.85) 0%,
+    rgba(10, 14, 28, 0.9) 100%
+  );
+  border: 1px solid rgba(59, 130, 246, 0.18);
 }
 
 .ai-lift {
@@ -196,34 +253,41 @@
 }
 
 .ai-lift:hover {
-  border-color: rgba(124, 58, 237, 0.35);
+  border-color: rgba(139, 92, 246, 0.45);
   transform: translateY(-4px);
-  box-shadow: 0 26px 64px -30px rgba(124, 58, 237, 0.28);
+  box-shadow: 0 26px 64px -20px rgba(139, 92, 246, 0.35);
 }
 
 .ai-text-gradient {
-  background: linear-gradient(100deg, #7c3aed 0%, #6d28d9 34%, #a855f7 78%);
+  background: linear-gradient(110deg, #c084fc 0%, #818cf8 45%, #38bdf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .ai-root {
-  font-family: var(--font-landing-body), system-ui, -apple-system, sans-serif;
+  font-family:
+    var(--font-landing-body),
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .ai-display {
-  font-family: var(--font-landing-display), var(--font-landing-body), system-ui, sans-serif;
+  font-family:
+    var(--font-landing-display), var(--font-landing-body), system-ui, sans-serif;
 }
 
 .ai-mono {
-  font-family: var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family:
+    var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 .ai-label {
-  font-family: var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family:
+    var(--font-landing-mono), ui-monospace, SFMono-Regular, monospace;
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -232,9 +296,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--border) 90%, transparent) 18%,
-    rgba(124, 58, 237, 0.4) 50%,
-    color-mix(in srgb, var(--border) 90%, transparent) 82%,
+    rgba(139, 92, 246, 0.2) 20%,
+    rgba(59, 130, 246, 0.5) 50%,
+    rgba(139, 92, 246, 0.2) 80%,
     transparent 100%
   );
 }
@@ -437,7 +501,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family:
+    var(--font-geist-sans),
+    system-ui,
+    -apple-system,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -528,16 +596,40 @@ body {
 
 .gradient-mesh {
   background-image:
-    radial-gradient(ellipse 70% 55% at 10% -5%, rgba(var(--primary-shadow), 0.09), transparent),
-    radial-gradient(ellipse 50% 45% at 95% 5%, rgba(var(--primary-shadow), 0.06), transparent),
-    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(var(--primary-shadow), 0.05), transparent);
+    radial-gradient(
+      ellipse 70% 55% at 10% -5%,
+      rgba(var(--primary-shadow), 0.09),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 95% 5%,
+      rgba(var(--primary-shadow), 0.06),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 50% 100%,
+      rgba(var(--primary-shadow), 0.05),
+      transparent
+    );
 }
 
 .dark .gradient-mesh {
   background-image:
-    radial-gradient(ellipse 70% 55% at 10% -5%, rgba(var(--primary-shadow), 0.14), transparent),
-    radial-gradient(ellipse 50% 45% at 95% 5%, rgba(var(--primary-shadow), 0.1), transparent),
-    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(var(--primary-shadow), 0.08), transparent);
+    radial-gradient(
+      ellipse 70% 55% at 10% -5%,
+      rgba(var(--primary-shadow), 0.14),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 95% 5%,
+      rgba(var(--primary-shadow), 0.1),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 50% 100%,
+      rgba(var(--primary-shadow), 0.08),
+      transparent
+    );
 }
 
 .noise-texture::before {
@@ -554,28 +646,44 @@ body {
 }
 
 .bg-tenant-accent {
-  background: radial-gradient(circle, rgba(var(--primary-shadow), 0.1) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--primary-shadow), 0.1) 0%,
+    transparent 70%
+  );
 }
 
 .dark .bg-tenant-accent {
-  background: radial-gradient(circle, rgba(var(--primary-shadow), 0.14) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--primary-shadow), 0.14) 0%,
+    transparent 70%
+  );
 }
 
 .bg-tenant-accent-sm {
-  background: radial-gradient(circle, rgba(var(--primary-shadow), 0.07) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--primary-shadow), 0.07) 0%,
+    transparent 70%
+  );
 }
 
 .dark .bg-tenant-accent-sm {
-  background: radial-gradient(circle, rgba(var(--primary-shadow), 0.1) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--primary-shadow), 0.1) 0%,
+    transparent 70%
+  );
 }
 
 /* ── Header glass ── */
 
 .glass-header {
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   background: var(--header-bg);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
 }
 
 /* ── Buttons ── */
@@ -720,18 +828,46 @@ body {
 
 .interview-atmosphere {
   background:
-    radial-gradient(ellipse 85% 55% at 12% -8%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 58%),
-    radial-gradient(ellipse 65% 45% at 95% 12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 52%),
-    radial-gradient(ellipse 50% 35% at 50% 100%, color-mix(in srgb, var(--secondary) 80%, transparent), transparent 65%),
-    linear-gradient(180deg, var(--background) 0%, color-mix(in srgb, var(--secondary) 40%, var(--background)) 100%);
+    radial-gradient(
+      ellipse 85% 55% at 12% -8%,
+      color-mix(in srgb, var(--primary) 14%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 65% 45% at 95% 12%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 50% 100%,
+      color-mix(in srgb, var(--secondary) 80%, transparent),
+      transparent 65%
+    ),
+    linear-gradient(
+      180deg,
+      var(--background) 0%,
+      color-mix(in srgb, var(--secondary) 40%, var(--background)) 100%
+    );
 }
 
 .interview-grid-fade {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px, transparent 1px);
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--foreground) 3.5%, transparent) 1px,
+      transparent 1px
+    );
   background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 20%, transparent 75%);
+  mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 40%,
+    black 20%,
+    transparent 75%
+  );
 }
 
 .interview-shimmer {
@@ -916,8 +1052,11 @@ body {
 
 .career-site-canvas-grid {
   background-color: transparent;
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(255, 255, 255, 0.045) 1px,
+    transparent 0
+  );
   background-size: 22px 22px;
 }
 

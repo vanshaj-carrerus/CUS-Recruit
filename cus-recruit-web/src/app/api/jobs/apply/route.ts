@@ -1,29 +1,31 @@
 import { after, NextResponse } from "next/server";
 
-import { scoreAndPersistCandidate } from "@/lib/ai";
-import { connectToDatabase } from "@/lib/mongodb";
+import {
+  extractAndPersistResumeSkills,
+  scoreAndPersistCandidate,
+} from "@/lib/ai";
 import {
   getFieldMode,
   mergeJobSettings,
-  resolveJobSkillNames,
   resolveScreeningQuestions,
   salaryMaxForCurrency,
   type ScreeningQuestion,
 } from "@/lib/job-settings";
-
-function clampNumber(value: number | null, min: number, max: number) {
-  if (value == null || !Number.isFinite(value)) return null;
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
+import { connectToDatabase } from "@/lib/mongodb";
 import { getR2KeyFromPublicUrl } from "@/lib/r2";
+import { getTenantBySlug, isTenantActive } from "@/lib/tenant";
 import {
   saveAdditionalFile,
   saveResumeFile,
   saveVideoFile,
 } from "@/lib/uploads";
-import { getTenantBySlug, isTenantActive } from "@/lib/tenant";
 import { CandidateModel } from "@/models/candidate";
 import { JobModel } from "@/models/job";
+
+function clampNumber(value: number | null, min: number, max: number) {
+  if (value == null || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
 
 function isTrustedR2Url(url: string) {
   return Boolean(getR2KeyFromPublicUrl(url));
@@ -128,7 +130,6 @@ export async function POST(request: Request) {
     const preferredLocations = parseStringArray(
       readString(formData, "preferredLocations"),
     );
-    const selectedSkills = parseStringArray(readString(formData, "skills"));
 
     if (!jobId || !tenantSlug || !name || !email) {
       return NextResponse.json(
@@ -169,14 +170,6 @@ export async function POST(request: Request) {
 
     const settings = mergeJobSettings(
       job.settings as Parameters<typeof mergeJobSettings>[0],
-    );
-    const jobSkills = resolveJobSkillNames(
-      settings,
-      (job.requirementTags ?? []) as string[],
-    );
-    const allowedSkills = new Set(jobSkills.map((skill) => skill.toLowerCase()));
-    const skills = selectedSkills.filter((skill) =>
-      allowedSkills.has(skill.toLowerCase()),
     );
     const screeningQuestions = resolveScreeningQuestions(settings, {
       location: job.location,
@@ -289,6 +282,14 @@ export async function POST(request: Request) {
       salaryQuestion?.unit ||
       "";
 
+    const salaryPeriodRaw =
+      readString(formData, "salaryPeriod") ||
+      (typeof screeningAnswers.salary_period === "string"
+        ? screeningAnswers.salary_period
+        : "yearly");
+    const salaryPeriod =
+      salaryPeriodRaw === "monthly" ? "monthly" : "yearly";
+
     const yearsExperience = clampNumber(
       typeof screeningAnswers.years_experience === "number"
         ? screeningAnswers.years_experience
@@ -349,21 +350,30 @@ export async function POST(request: Request) {
       yearsExperience,
       expectedSalary,
       salaryCurrency,
+      salaryPeriod,
       education,
       workAuthorized,
       preferredLocations: locationsFromAnswers,
       screeningAnswers,
-      skills,
-      tags: skills,
+      skills: [],
+      tags: [],
       status: "applied",
       source: "application",
     });
 
     const candidateId = String(candidate._id);
     after(() => {
-      void scoreAndPersistCandidate(candidateId).catch((error) => {
-        console.error("[match-score] failed after application submit", error);
-      });
+      void (async () => {
+        try {
+          await extractAndPersistResumeSkills(candidateId);
+          await scoreAndPersistCandidate(candidateId);
+        } catch (error) {
+          console.error(
+            "[match-score] failed after application submit",
+            error,
+          );
+        }
+      })();
     });
 
     return NextResponse.json(

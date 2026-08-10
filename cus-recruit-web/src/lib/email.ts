@@ -283,6 +283,12 @@ async function deliverEmail(input: {
   previewLabel: string;
   previewUrl?: string;
   previewCode?: string;
+  attachments?: Array<{
+    filename: string;
+    content?: string | Buffer;
+    path?: string;
+    contentType?: string;
+  }>;
 }) {
   const transport = getTransport();
 
@@ -294,6 +300,11 @@ async function deliverEmail(input: {
     }
     if (input.previewCode) {
       console.log(`Code: ${input.previewCode}`);
+    }
+    if (input.attachments?.length) {
+      console.log(
+        `Attachments: ${input.attachments.map((item) => item.filename).join(", ")}`,
+      );
     }
     console.log("---\n");
     return { sent: false, previewUrl: input.previewUrl, previewCode: input.previewCode };
@@ -309,6 +320,7 @@ async function deliverEmail(input: {
     subject: input.subject,
     html: input.html,
     text: input.text,
+    attachments: input.attachments,
   });
 
   return { sent: true };
@@ -348,5 +360,74 @@ export async function sendEmployeeInviteEmail(input: SendEmployeeInviteEmailInpu
     text: `Hi ${input.employeeName},\n\n${input.invitedBy} invited you to join ${input.companyName} on CUS Recruit.\n\nYour access: ${accessSummary}\n\nSet up your account: ${input.inviteUrl}`,
     previewLabel: "EMPLOYEE INVITE EMAIL",
     previewUrl: input.inviteUrl,
+  });
+}
+
+interface SendCandidateEmailInput {
+  to: string;
+  subject: string;
+  body: string;
+  companyName: string;
+  candidateName: string;
+  attachments?: Array<{
+    filename: string;
+    content?: string | Buffer;
+    path?: string;
+    contentType?: string;
+  }>;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function buildCandidateEmailHtml(input: SendCandidateEmailInput) {
+  const bodyHtml = escapeHtml(input.body).replaceAll("\n", "<br>");
+
+  return `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#f7f8fb;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px -12px rgba(15,23,42,0.15);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#4f46e5,#6366f1);padding:28px;">
+              <p style="margin:0;color:rgba(255,255,255,0.85);font-size:12px;letter-spacing:0.15em;text-transform:uppercase;">${escapeHtml(input.companyName)}</p>
+              <h1 style="margin:8px 0 0;color:#ffffff;font-size:20px;font-weight:600;">Hiring update</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;color:#334155;font-size:15px;line-height:1.65;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 24px;color:#94a3b8;font-size:12px;line-height:1.5;">
+              Sent via CUS Recruit on behalf of ${escapeHtml(input.companyName)}.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export async function sendCandidateEmail(input: SendCandidateEmailInput) {
+  return deliverEmail({
+    to: input.to,
+    subject: input.subject,
+    html: buildCandidateEmailHtml(input),
+    text: input.body,
+    previewLabel: `CANDIDATE EMAIL (${input.candidateName})`,
+    attachments: input.attachments,
   });
 }

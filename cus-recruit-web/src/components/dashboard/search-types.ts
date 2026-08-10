@@ -41,6 +41,7 @@ type PageDef = {
   href: string;
   permission?: Permission;
   requireAny?: Permission[];
+  requireTenantAdmin?: boolean;
   initials: string;
   color: string;
 };
@@ -86,6 +87,13 @@ export const SEARCH_PAGE_DEFS: PageDef[] = [
     href: "/dashboard/settings",
     initials: "ST",
     color: "bg-muted text-foreground/60",
+  },
+  {
+    label: "Email & document templates",
+    href: "/dashboard/settings/templates",
+    requireTenantAdmin: true,
+    initials: "TP",
+    color: "bg-primary/10 text-primary",
   },
 ];
 

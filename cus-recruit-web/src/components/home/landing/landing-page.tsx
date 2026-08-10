@@ -16,7 +16,7 @@ import { TrustStrip } from "@/components/home/landing/trust-strip";
 export function LandingPage() {
   return (
     <div
-      className={`theme-cus-ai ai-root ${landingFontVars} min-h-screen bg-background text-foreground antialiased`}
+      className={`dark theme-cus-ai ai-root ${landingFontVars} min-h-screen bg-background text-foreground antialiased`}
     >
       <LandingNavbar />
       <main>

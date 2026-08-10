@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { EditAccessModal } from "@/components/dashboard/edit-access-modal";
 import {
@@ -8,6 +9,7 @@ import {
   type InviteEmployeeFormData,
 } from "@/components/dashboard/invite-employee-modal";
 import { PageHeader } from "@/components/ui/page-header";
+import { useSession } from "@/hooks/use-session";
 import { ALL_PERMISSIONS, PERMISSION_GROUPS, type Permission } from "@/lib/permissions";
 import type { TeamMember } from "@/lib/types";
 import { btnPrimary, btnSecondary } from "@/lib/ui";
@@ -72,6 +74,10 @@ function PermissionBadges({ permissions }: { permissions: Permission[] }) {
 }
 
 export function TeamPanel() {
+  const router = useRouter();
+  const { hasPermission, loading: sessionLoading } = useSession();
+  const canManageTeam = hasPermission("team.manage");
+
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [companyName, setCompanyName] = useState("");
   const [loading, setLoading] = useState(true);
@@ -106,8 +112,15 @@ export function TeamPanel() {
   }, []);
 
   useEffect(() => {
+    if (!sessionLoading && !canManageTeam) {
+      router.replace("/dashboard");
+    }
+  }, [sessionLoading, canManageTeam, router]);
+
+  useEffect(() => {
+    if (!canManageTeam) return;
     void loadTeam();
-  }, [loadTeam]);
+  }, [canManageTeam, loadTeam]);
 
   useEffect(() => {
     if (!toast) return;
@@ -193,6 +206,10 @@ export function TeamPanel() {
   };
 
   const memberToRemove = team.find((m) => m.id === confirmRemoveId);
+
+  if (sessionLoading || !canManageTeam) {
+    return null;
+  }
 
   return (
     <section className="animate-fade-up space-y-8">

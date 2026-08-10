@@ -104,6 +104,7 @@ export async function POST(request: Request) {
       preferredLocations?: string[];
       expectedSalary?: number | null;
       salaryCurrency?: string;
+      salaryPeriod?: string;
       department?: string;
       role?: string;
       tags?: string[];
@@ -168,6 +169,10 @@ export async function POST(request: Request) {
       expectedSalary:
         typeof body.expectedSalary === "number" ? body.expectedSalary : null,
       salaryCurrency: body.salaryCurrency?.trim() ?? "",
+      salaryPeriod:
+        body.salaryPeriod?.trim().toLowerCase() === "monthly"
+          ? "monthly"
+          : "yearly",
       department: body.department?.trim() ?? (job.team || ""),
       role: body.role?.trim() ?? "",
       tags: Array.isArray(body.tags)

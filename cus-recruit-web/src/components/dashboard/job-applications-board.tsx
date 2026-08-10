@@ -198,7 +198,15 @@ function CandidateCardContent({
         >
           {candidate.initials}
         </span>
-        <div className="flex items-start gap-1">
+        <div className="flex items-start gap-1.5">
+          {candidate.matchScore != null ? (
+            <span
+              className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary"
+              title="Match score"
+            >
+              {candidate.matchScore}%
+            </span>
+          ) : null}
           <span className="text-[10px] font-medium text-foreground/40">
             {candidate.appliedAgo}
           </span>

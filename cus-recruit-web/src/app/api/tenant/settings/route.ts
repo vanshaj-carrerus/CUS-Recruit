@@ -7,7 +7,7 @@ import {
   requireTenantContext,
 } from "@/lib/authz";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getR2KeyFromPublicUrl } from "@/lib/r2";
+import { getR2KeyFromPublicUrl, isTenantOwnedR2Url } from "@/lib/r2";
 import { serializeTenant } from "@/lib/serialize";
 import {
   DEFAULT_TENANT_THEME_COLOR,
@@ -16,8 +16,11 @@ import {
 } from "@/lib/tenant-theme";
 import { TenantModel } from "@/models/tenant";
 
-function isTrustedLogoUrl(url: string) {
-  return Boolean(getR2KeyFromPublicUrl(url));
+function isTrustedLogoUrl(url: string, tenantId: string) {
+  if (isTenantOwnedR2Url(url, tenantId)) return true;
+  const key = getR2KeyFromPublicUrl(url);
+  // Legacy logos uploaded before tenant namespacing.
+  return Boolean(key && key.startsWith("tenant-logos/"));
 }
 
 export async function GET() {
@@ -72,7 +75,7 @@ export async function PATCH(request: Request) {
         update.logoUrl = null;
       } else if (
         typeof body.logoUrl === "string" &&
-        isTrustedLogoUrl(body.logoUrl)
+        isTrustedLogoUrl(body.logoUrl, String(tenant._id))
       ) {
         update.logoUrl = body.logoUrl.trim();
       } else {

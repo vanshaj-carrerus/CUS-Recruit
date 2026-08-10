@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { ScheduleInterviewModal } from "@/components/dashboard/schedule-interview-modal";
+import {
+  SendCandidateEmailModal,
+  type SendCandidateEmailPayload,
+} from "@/components/dashboard/send-candidate-email-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { useInterviewScheduler } from "@/hooks/use-interview-scheduler";
 import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
 import { buildInviteMailto } from "@/lib/interview-invite";
+import { formatExpectedSalary } from "@/lib/job-settings";
 import { PIPELINE_STAGES } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
@@ -57,7 +63,13 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+function InfoRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="grid gap-1 sm:grid-cols-[160px_1fr] sm:gap-4">
       <dt className="text-xs font-semibold uppercase tracking-wider text-foreground/40">
@@ -77,7 +89,9 @@ function Section({
 }) {
   return (
     <section className="surface-card rounded-2xl border border-border p-6 sm:p-7">
-      <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+      <h2 className="text-sm font-semibold tracking-tight text-foreground">
+        {title}
+      </h2>
       <div className="mt-5 space-y-4">{children}</div>
     </section>
   );
@@ -93,7 +107,7 @@ export function CandidateDetailView({
   backLabel?: string;
 }) {
   const router = useRouter();
-  const { hasPermission } = useSession();
+  const { user, tenant, hasPermission } = useSession();
   const canManageApplications = hasPermission("applications.manage");
   const canScheduleInterviews = canManageApplications;
   const [candidate, setCandidate] = useState<Candidate | null>(null);
@@ -103,6 +117,9 @@ export function CandidateDetailView({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isScoring, setIsScoring] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const {
@@ -137,7 +154,9 @@ export function CandidateDetailView({
     } catch (err) {
       setCandidate(null);
       setJob(null);
-      setError(err instanceof Error ? err.message : "Failed to load candidate.");
+      setError(
+        err instanceof Error ? err.message : "Failed to load candidate.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -168,8 +187,7 @@ export function CandidateDetailView({
   }, [candidate]);
 
   const resolvedBackHref =
-    backHref ??
-    (job ? `/dashboard/jobs/${job.id}` : "/dashboard/applications");
+    backHref ?? (job ? `/dashboard/jobs/${job.id}` : "/dashboard/applications");
   const resolvedBackLabel =
     backLabel ?? (job ? `Back to ${job.title}` : "Back to applications");
 
@@ -187,7 +205,9 @@ export function CandidateDetailView({
       router.push(resolvedBackHref);
       router.refresh();
     } catch (err) {
-      setToast(err instanceof Error ? err.message : "Failed to delete application.");
+      setToast(
+        err instanceof Error ? err.message : "Failed to delete application.",
+      );
       setConfirmDelete(false);
     } finally {
       setIsDeleting(false);
@@ -220,9 +240,44 @@ export function CandidateDetailView({
           : "Match score updated.",
       );
     } catch (err) {
-      setToast(err instanceof Error ? err.message : "Failed to score application.");
+      setToast(
+        err instanceof Error ? err.message : "Failed to score application.",
+      );
     } finally {
       setIsScoring(false);
+    }
+  };
+
+  const handleSendEmail = async (data: SendCandidateEmailPayload) => {
+    if (!candidate) return;
+    setIsSendingEmail(true);
+    setEmailError(null);
+    try {
+      const response = await fetch(`/api/candidates/${candidate.id}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const payload = (await response.json()) as {
+        message?: string;
+        sent?: boolean;
+      };
+      if (redirectIfDeactivated(response, payload, router.replace)) return;
+      if (!response.ok) {
+        throw new Error(payload.message ?? "Failed to send email.");
+      }
+      setEmailOpen(false);
+      setToast(
+        payload.sent === false
+          ? "Email drafted (SMTP not configured — check server logs)."
+          : `Email sent to ${data.to}.`,
+      );
+    } catch (err) {
+      setEmailError(
+        err instanceof Error ? err.message : "Failed to send email.",
+      );
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -246,8 +301,18 @@ export function CandidateDetailView({
           href={resolvedBackHref}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/60 transition hover:text-primary"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15 19l-7-7 7-7"
+            />
           </svg>
           {resolvedBackLabel}
         </Link>
@@ -271,8 +336,18 @@ export function CandidateDetailView({
         href={resolvedBackHref}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/60 transition hover:text-primary"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+        <svg
+          className="h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19l-7-7 7-7"
+          />
         </svg>
         {resolvedBackLabel}
       </Link>
@@ -289,6 +364,28 @@ export function CandidateDetailView({
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled
+              aria-label="Chat with candidate"
+              title="Chat — coming soon"
+              className="grid h-9 w-9 place-content-center rounded-xl text-foreground/40 transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.75}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                />
+              </svg>
+            </button>
+
             {canScheduleInterviews && (
               <button
                 type="button"
@@ -297,8 +394,18 @@ export function CandidateDetailView({
                 onClick={openSchedule}
                 className={`${btnPrimary} text-xs`}
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                  />
                 </svg>
                 {creatingInterview ? "Creating meeting…" : "Meeting"}
               </button>
@@ -307,37 +414,29 @@ export function CandidateDetailView({
             {canManageApplications ? (
               <button
                 type="button"
-                disabled={isScoring}
-                title={
-                  candidate.matchScore != null
-                    ? "Recalculate match score"
-                    : "Generate match score"
-                }
-                onClick={() => void handleScoreMatch()}
+                title="Send email to candidate"
+                onClick={() => {
+                  setEmailError(null);
+                  setEmailOpen(true);
+                }}
                 className={`${btnSecondary} text-xs`}
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
                 </svg>
-                {isScoring
-                  ? "Scoring…"
-                  : candidate.matchScore != null
-                    ? "Rescore match"
-                    : "Score match"}
+                Send email
               </button>
             ) : null}
-
-            <button
-              type="button"
-              disabled
-              aria-label="Chat with candidate"
-              title="Chat — coming soon"
-              className="grid h-9 w-9 place-content-center rounded-xl text-foreground/40 transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-            </button>
 
             {job ? (
               <Link
@@ -364,7 +463,8 @@ export function CandidateDetailView({
       {toast && (
         <div
           className={`rounded-xl border px-4 py-2.5 text-sm ${
-            toast.toLowerCase().includes("fail") || toast.toLowerCase().includes("could not")
+            toast.toLowerCase().includes("fail") ||
+            toast.toLowerCase().includes("could not")
               ? "border-destructive/30 bg-destructive/10 text-destructive"
               : "border-primary/20 bg-secondary text-primary"
           }`}
@@ -392,7 +492,8 @@ export function CandidateDetailView({
               </>
             ) : (
               <p className="mt-1 text-sm text-foreground/50">
-                Unscored — scoring runs right after apply. You can also score it manually.
+                Unscored — scoring runs right after apply. You can also score it
+                manually.
               </p>
             )}
           </div>
@@ -463,7 +564,8 @@ export function CandidateDetailView({
             {formatRelativeTime(candidate.createdAt)} ago
           </p>
           <p className="mt-0.5 capitalize">
-            Source: {candidate.source === "manual" ? "Added manually" : "Application"}
+            Source:{" "}
+            {candidate.source === "manual" ? "Added manually" : "Application"}
           </p>
         </div>
       </div>
@@ -474,7 +576,9 @@ export function CandidateDetailView({
             <InfoRow label="Full name">{candidate.name}</InfoRow>
             {(candidate.firstName || candidate.lastName) && (
               <InfoRow label="Name parts">
-                {[candidate.firstName, candidate.lastName].filter(Boolean).join(" ") || "—"}
+                {[candidate.firstName, candidate.lastName]
+                  .filter(Boolean)
+                  .join(" ") || "—"}
               </InfoRow>
             )}
             <InfoRow label="Email">
@@ -487,7 +591,10 @@ export function CandidateDetailView({
             </InfoRow>
             <InfoRow label="Phone">
               {phoneDisplay ? (
-                <a href={`tel:${phoneDisplay}`} className="text-primary hover:underline">
+                <a
+                  href={`tel:${phoneDisplay}`}
+                  className="text-primary hover:underline"
+                >
                   {phoneDisplay}
                 </a>
               ) : (
@@ -516,7 +623,11 @@ export function CandidateDetailView({
             <InfoRow label="Education">{candidate.education || "—"}</InfoRow>
             <InfoRow label="Expected salary">
               {candidate.expectedSalary != null
-                ? `${candidate.salaryCurrency || ""} ${candidate.expectedSalary.toLocaleString()}`.trim()
+                ? formatExpectedSalary({
+                    amount: candidate.expectedSalary,
+                    currency: candidate.salaryCurrency,
+                    period: candidate.salaryPeriod,
+                  })
                 : "—"}
             </InfoRow>
             <InfoRow label="Work authorized">
@@ -556,8 +667,12 @@ export function CandidateDetailView({
                 </InfoRow>
               </>
             )}
-            <InfoRow label="Pipeline stage">{stageLabel(candidate.status)}</InfoRow>
-            <InfoRow label="Applied">{formatShortDate(candidate.createdAt)}</InfoRow>
+            <InfoRow label="Pipeline stage">
+              {stageLabel(candidate.status)}
+            </InfoRow>
+            <InfoRow label="Applied">
+              {formatShortDate(candidate.createdAt)}
+            </InfoRow>
             <InfoRow label="Resume">
               {candidate.resumeUrl ? (
                 <a
@@ -662,43 +777,66 @@ export function CandidateDetailView({
         />
       )}
 
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-          <button
-            type="button"
-            aria-label="Close"
-            disabled={isDeleting}
-            onClick={() => setConfirmDelete(false)}
-            className="absolute inset-0 bg-transparent backdrop-blur-md"
-          />
-          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
-            <h2 className="text-lg font-semibold text-foreground">Delete application?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-foreground/55">
-              <span className="font-medium text-foreground/75">{candidate.name}</span> will be
-              permanently removed, including their resume and related interview records. This
-              cannot be undone.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted disabled:opacity-60"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => void handleDelete()}
-                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-              >
-                {isDeleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {canManageApplications && (
+        <SendCandidateEmailModal
+          open={emailOpen}
+          onClose={() => {
+            if (!isSendingEmail) setEmailOpen(false);
+          }}
+          onSubmit={handleSendEmail}
+          isSubmitting={isSendingEmail}
+          candidateName={candidate.name}
+          candidateEmail={candidate.email}
+          jobTitle={job?.title || candidate.role || "the open role"}
+          companyName={tenant?.name}
+          senderName={user?.name}
+          error={emailError}
+        />
       )}
+
+      {confirmDelete &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <button
+              type="button"
+              aria-label="Close"
+              disabled={isDeleting}
+              onClick={() => setConfirmDelete(false)}
+              className="absolute inset-0 bg-transparent backdrop-blur-md"
+            />
+            <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
+              <h2 className="text-lg font-semibold text-foreground">
+                Delete application?
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-foreground/55">
+                <span className="font-medium text-foreground/75">
+                  {candidate.name}
+                </span>{" "}
+                will be permanently removed, including their resume and related
+                interview records. This cannot be undone.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => void handleDelete()}
+                  className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {isDeleting ? "Deleting…" : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

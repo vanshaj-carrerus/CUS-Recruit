@@ -37,7 +37,8 @@ type UseDashboardSearchOptions = {
 
 export function useDashboardSearch({ enabled, onNavigate }: UseDashboardSearchOptions) {
   const router = useRouter();
-  const { tenant, hasPermission, loading: sessionLoading } = useSession();
+  const { user, tenant, hasPermission, loading: sessionLoading } = useSession();
+  const isTenantAdmin = user?.role === "tenant_admin";
 
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -185,6 +186,7 @@ export function useDashboardSearch({ enabled, onNavigate }: UseDashboardSearchOp
 
   const pageItems = useMemo<SearchItem[]>(() => {
     return SEARCH_PAGE_DEFS.filter((page) => {
+      if (page.requireTenantAdmin) return isTenantAdmin;
       if (page.requireAny) {
         return page.requireAny.some((permission) => hasPermission(permission));
       }
@@ -197,7 +199,7 @@ export function useDashboardSearch({ enabled, onNavigate }: UseDashboardSearchOp
       category: "pages" as const,
       href: page.href,
     }));
-  }, [hasPermission]);
+  }, [hasPermission, isTenantAdmin]);
 
   const jobItems = useMemo<SearchItem[]>(
     () =>

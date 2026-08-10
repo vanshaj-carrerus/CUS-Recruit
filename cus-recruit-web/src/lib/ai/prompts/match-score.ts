@@ -16,6 +16,7 @@ export type MatchScorePromptInput = {
     education?: string;
     expectedSalary?: number | null;
     salaryCurrency?: string;
+    salaryPeriod?: string;
     preferredLocations?: string[];
     linkedinUrl?: string;
     coverLetter?: string;
@@ -62,7 +63,9 @@ export function buildMatchScorePrompt(input: MatchScorePromptInput): string {
       : null,
     input.candidate.education ? `Education: ${input.candidate.education}` : null,
     input.candidate.expectedSalary != null
-      ? `Expected salary: ${input.candidate.expectedSalary} ${input.candidate.salaryCurrency ?? ""}`.trim()
+      ? `Expected salary: ${input.candidate.expectedSalary} ${input.candidate.salaryCurrency ?? ""} ${
+          input.candidate.salaryPeriod === "monthly" ? "per month" : "per year"
+        }`.trim()
       : null,
     input.candidate.preferredLocations?.length
       ? `Preferred locations: ${input.candidate.preferredLocations.join(", ")}`

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { AddBlockModal } from "@/components/career-site/builder/add-block-modal";
 import { AddPageModal } from "@/components/career-site/builder/add-page-modal";
@@ -57,7 +58,9 @@ function cloneDraftSnapshot(pages: CareerSitePage[], theme: CareerSiteTheme): Dr
 }
 
 export function CareerSiteBuilder() {
+  const router = useRouter();
   const { user, tenant, hasPermission, loading } = useSession();
+  const canManageCareer = hasPermission("career_site.manage");
   const [site, setSite] = useState<CareerSite | null>(null);
   const [tenantSlug, setTenantSlug] = useState("");
   const [jobs, setJobs] = useState<PreviewJob[]>([]);
@@ -165,10 +168,15 @@ export function CareerSiteBuilder() {
   }, [tenant?.slug]);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (loading) return;
+    if (!canManageCareer) {
+      router.replace("/dashboard");
+      return;
+    }
+    if (user) {
       void loadSite();
     }
-  }, [loading, user, loadSite]);
+  }, [loading, user, canManageCareer, loadSite, router]);
 
   const activePage = useMemo(
     () => site?.draft.pages.find((page) => page.id === activePageId) ?? null,
@@ -296,6 +304,13 @@ export function CareerSiteBuilder() {
       pages: pages.map((page) =>
         page.id === activePageId ? { ...page, blocks } : page,
       ),
+    }));
+  };
+
+  const handleReorderPages = (nextPages: CareerSitePage[]) => {
+    updateDraft((_pages, theme) => ({
+      theme,
+      pages: nextPages,
     }));
   };
 
@@ -581,22 +596,11 @@ export function CareerSiteBuilder() {
     return payload.url as string;
   };
 
-  if (loading || fetching) {
+  if (loading || !canManageCareer || fetching) {
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-[#0b0d11] text-white">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-primary" />
         <p className="text-sm text-white/50">Loading career site builder…</p>
-      </div>
-    );
-  }
-
-  if (!hasPermission("career_site.manage")) {
-    return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-2 bg-[#0b0d11] px-6 text-center text-white">
-        <p className="text-base font-medium">Access restricted</p>
-        <p className="max-w-sm text-sm text-white/50">
-          You do not have permission to manage the career site.
-        </p>
       </div>
     );
   }
@@ -679,6 +683,7 @@ export function CareerSiteBuilder() {
           onDeleteBlock={handleDeleteBlock}
           onAddPage={() => setAddPageOpen(true)}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
+          onReorderPages={handleReorderPages}
         />
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#101319]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">

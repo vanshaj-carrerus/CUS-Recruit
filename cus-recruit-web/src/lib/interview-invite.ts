@@ -14,6 +14,8 @@ export function buildInviteMailto(
     "Your interview has been scheduled. You can join from the link below:",
     joinUrl,
     "",
+    "Open the lobby when it’s time, then use Join in Zoom. If Zoom asks for a meeting passcode, it’s shown on the lobby page.",
+    "",
     "Please join a few minutes early and make sure your camera and microphone work.",
     "",
     "Best regards,",

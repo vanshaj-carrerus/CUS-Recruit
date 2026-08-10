@@ -122,15 +122,25 @@ export function AddBlockModal({
                 key={template.id}
                 type="button"
                 onClick={() => setSelectedSection(template.id)}
+                aria-pressed={active}
                 className={`relative overflow-hidden rounded-2xl border p-4 text-left transition ${
                   active
-                    ? "border-primary/50 bg-primary/10"
-                    : "border-white/8 bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.05]"
+                    ? "border-white/70 bg-white/10 ring-2 ring-white/80 ring-offset-2 ring-offset-[#12151c] shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_12px_28px_-16px_rgba(255,255,255,0.35)]"
+                    : "border-white/8 bg-white/3 opacity-75 hover:border-white/15 hover:bg-white/5 hover:opacity-100"
                 }`}
               >
                 <div
-                  className={`pointer-events-none absolute inset-0 bg-linear-to-br ${template.accent}`}
+                  className={`pointer-events-none absolute inset-0 bg-linear-to-br ${template.accent} ${
+                    active ? "opacity-100" : "opacity-70"
+                  }`}
                 />
+                {active ? (
+                  <span className="absolute right-3 top-3 z-10 grid h-6 w-6 place-content-center rounded-full bg-white text-[#12141a] shadow-sm">
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                ) : null}
                 <div className="relative">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-white/35">
                     {template.category}
@@ -161,13 +171,21 @@ export function AddBlockModal({
                       key={item.type}
                       type="button"
                       onClick={() => setSelectedElement(item.type)}
-                      className={`rounded-xl border px-3.5 py-3 text-left transition ${
+                      aria-pressed={active}
+                      className={`relative rounded-xl border px-3.5 py-3 text-left transition ${
                         active
-                          ? "border-primary/50 bg-primary/10"
-                          : "border-white/8 bg-white/[0.03] hover:border-white/15"
+                          ? "border-white/60 bg-white/10 ring-2 ring-white/70 ring-offset-2 ring-offset-[#12151c]"
+                          : "border-white/8 bg-white/3 opacity-80 hover:border-white/15 hover:opacity-100"
                       }`}
                     >
-                      <p className="text-sm font-medium">{item.title}</p>
+                      {active ? (
+                        <span className="absolute right-2.5 top-2.5 grid h-5 w-5 place-content-center rounded-full bg-white text-[#12141a]">
+                          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        </span>
+                      ) : null}
+                      <p className="pr-6 text-sm font-medium">{item.title}</p>
                       <p className="mt-0.5 text-[11px] text-white/40">{item.description}</p>
                     </button>
                   );

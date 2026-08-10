@@ -32,6 +32,7 @@ type CandidatePatchBody = {
   preferredLocations?: string[];
   expectedSalary?: number | null;
   salaryCurrency?: string;
+  salaryPeriod?: string;
   notes?: string;
   resumeUrl?: string;
   department?: string;
@@ -108,6 +109,10 @@ function buildUpdate(
   }
   if (typeof body.salaryCurrency === "string") {
     update.salaryCurrency = body.salaryCurrency.trim();
+  }
+  if (typeof body.salaryPeriod === "string") {
+    const period = body.salaryPeriod.trim().toLowerCase();
+    update.salaryPeriod = period === "monthly" ? "monthly" : "yearly";
   }
   if (typeof body.notes === "string") update.notes = body.notes.trim();
   if (typeof body.resumeUrl === "string") {

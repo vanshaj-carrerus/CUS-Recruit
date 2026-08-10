@@ -39,7 +39,7 @@ export function TenantAdminHeader() {
   };
 
   return (
-    <header className="glass-header sticky top-0 z-40">
+    <header className="glass-header sticky backdrop-blur-md top-0 z-40">
       <div className="relative flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-7">
         <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-[380px]">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2 lg:hidden">

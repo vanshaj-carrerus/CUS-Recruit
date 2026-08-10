@@ -267,7 +267,8 @@ export function BuilderCanvas({
                 </div>
                 {theme.showNav !== false && (
                   <nav className="hidden min-w-0 items-center gap-1 overflow-hidden md:flex">
-                    {pages
+                    {[...pages]
+                      .sort((a, b) => a.order - b.order)
                       .filter((item) => item.visible && item.pageType !== "job")
                       .slice(0, 5)
                       .map((navPage) => (

@@ -37,13 +37,13 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetMeta> = {
   "application-feed": {
     id: "application-feed",
     title: "Application Feed",
-    description: "Latest candidates across all open roles.",
+    description: "Top 5 candidates by match score across open roles.",
     span: "half",
   },
   "daily-schedule": {
     id: "daily-schedule",
     title: "Daily Schedule",
-    description: "Your upcoming interviews, day by day.",
+    description: "Up to 3 soonest upcoming interviews.",
     span: "half",
   },
   "agent-status": {

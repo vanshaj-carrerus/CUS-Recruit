@@ -22,6 +22,7 @@ import {
   ScheduleInterviewModal,
   type ScheduleInterviewFormData,
 } from "@/components/dashboard/schedule-interview-modal";
+import { PastMeetingsModal } from "@/components/dashboard/past-meetings-modal";
 import { toLocalDateTimeParts } from "@/lib/interview-schedule";
 import {
   AWAITING_REVIEW_STAGES,
@@ -233,7 +234,7 @@ export function CompanyDashboard() {
   const [feedJobs, setFeedJobs] = useState<FeedJobOption[]>([]);
   const [feedStages, setFeedStages] = useState<PipelineStage[]>([]);
   const [openJobTitles, setOpenJobTitles] = useState<string[]>([]);
-  const [sortMode, setSortMode] = useState<"match" | "recent">("recent");
+  const [sortMode, setSortMode] = useState<"match" | "recent">("match");
   const [feedFilterOpen, setFeedFilterOpen] = useState(false);
   const [feedJobFilter, setFeedJobFilter] = useState("all");
   const [feedStatusFilter, setFeedStatusFilter] = useState<PipelineStage | "all">("all");
@@ -241,6 +242,7 @@ export function CompanyDashboard() {
   const [debouncedFeedSearch, setDebouncedFeedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [pastMeetingsOpen, setPastMeetingsOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [lastCreatedLink, setLastCreatedLink] = useState<string | null>(null);
@@ -492,6 +494,7 @@ export function CompanyDashboard() {
     try {
       const params = new URLSearchParams();
       params.set("sort", sortMode);
+      params.set("limit", "5");
       if (feedJobFilter !== "all") params.set("jobId", feedJobFilter);
       if (feedStatusFilter !== "all") params.set("status", feedStatusFilter);
       if (debouncedFeedSearch.trim()) params.set("q", debouncedFeedSearch.trim());
@@ -669,11 +672,12 @@ export function CompanyDashboard() {
     Boolean(debouncedFeedSearch.trim());
 
   const scheduleGroups = useMemo(() => {
-    // API already returns upcoming meetings first.
+    // API already returns upcoming meetings first; show up to 3 soonest.
     const upcoming = interviews
       .filter((i) => i.startTime)
       .map((i) => ({ ...i, at: new Date(i.startTime as string) }))
-      .filter((i) => i.at.getTime() >= Date.now() - 60_000);
+      .filter((i) => i.at.getTime() >= Date.now() - 60_000)
+      .slice(0, 3);
 
     const groups: { label: string; items: typeof upcoming }[] = [];
     for (const item of upcoming) {
@@ -856,7 +860,7 @@ export function CompanyDashboard() {
                 </div>
               ) : isLoading || feedLoading ? (
                 <div className="space-y-3 p-5">
-                  {[0, 1, 2, 3].map((i) => (
+                  {[0, 1, 2, 3, 4].map((i) => (
                     <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/60" />
                   ))}
                 </div>
@@ -880,19 +884,28 @@ export function CompanyDashboard() {
       case "daily-schedule":
         return (
           <section className="h-full rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
               <h2 className="text-base font-semibold text-foreground">Daily Schedule</h2>
               {canManageApps && (
-                <button
-                  type="button"
-                  onClick={() => setScheduleOpen(true)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
-                >
-                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
-                  Add meeting
-                </button>
+                <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPastMeetingsOpen(true)}
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/45 transition hover:text-primary"
+                  >
+                    Past 30 days
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScheduleOpen(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
+                  >
+                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add meeting
+                  </button>
+                </div>
               )}
             </div>
 
@@ -1426,16 +1439,6 @@ export function CompanyDashboard() {
         />
         <div className="relative flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
           <div className="flex min-w-0 items-start gap-4">
-            {tenant?.logoUrl ? (
-              <div className="grid h-14 w-14 shrink-0 place-content-center overflow-hidden rounded-2xl border border-border bg-background/80">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={tenant.logoUrl}
-                  alt={`${tenant.name} logo`}
-                  className="h-full w-full object-contain p-1.5"
-                />
-              </div>
-            ) : null}
             <div className="min-w-0">
               {tenant?.name ? (
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary/80">
@@ -1658,6 +1661,11 @@ export function CompanyDashboard() {
         isSubmitting={updatingInterview}
         mode="edit"
         initialData={editingFormData}
+      />
+
+      <PastMeetingsModal
+        open={pastMeetingsOpen}
+        onClose={() => setPastMeetingsOpen(false)}
       />
     </main>
   );

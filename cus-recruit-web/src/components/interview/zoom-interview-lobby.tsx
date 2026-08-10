@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   ScheduleInterviewModal,
@@ -15,7 +15,7 @@ import {
   toLocalDateTimeParts,
   type InterviewScheduleStatus,
 } from "@/lib/interview-schedule";
-import { btnPrimary, btnSecondary, inputClass } from "@/lib/ui";
+import { btnPrimary, btnSecondary } from "@/lib/ui";
 
 type AdminInterview = {
   id: string;
@@ -33,18 +33,11 @@ type LobbyMeta = {
   durationMinutes: number;
   timezone: string;
   zoomJoinUrl: string | null;
-  sdkConfigured: boolean;
+  password: string | null;
   scheduleStatus: InterviewScheduleStatus;
   scheduleMessage: string;
   opensAt: string | null;
   startsAt: string | null;
-};
-
-type JoinPayload = {
-  meetingNumber: string;
-  password: string;
-  signature: string;
-  sdkKey: string;
 };
 
 interface ZoomInterviewLobbyProps {
@@ -222,12 +215,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
   const [meta, setMeta] = useState<LobbyMeta | null>(null);
   const [metaError, setMetaError] = useState<string | null>(null);
   const [metaVersion, setMetaVersion] = useState(0);
-  const [userName, setUserName] = useState("");
-  const [joining, setJoining] = useState(false);
-  const [inMeeting, setInMeeting] = useState(false);
-  const [joinError, setJoinError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
-  const joinedOnce = useRef(false);
 
   const { hasPermission } = useSession();
   const canManageApps = hasPermission("applications.manage");
@@ -253,7 +241,10 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
             durationMinutes: payload.durationMinutes,
             timezone: payload.timezone,
             zoomJoinUrl: payload.zoomJoinUrl || null,
-            sdkConfigured: Boolean(payload.sdkConfigured),
+            password:
+              typeof payload.password === "string" && payload.password.trim()
+                ? payload.password.trim()
+                : null,
             scheduleStatus: payload.scheduleStatus ?? "unscheduled",
             scheduleMessage:
               payload.scheduleMessage ||
@@ -407,66 +398,6 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
     return formatCountdown(schedule.opensAt, now);
   }, [isWaiting, schedule?.opensAt, now]);
 
-  const startMeeting = useCallback(
-    async (credentials: JoinPayload, name: string) => {
-      const { joinZoomMeeting } = await import("@/lib/zoom-client");
-      await joinZoomMeeting({
-        ...credentials,
-        userName: name,
-        token,
-        leaveUrl: `${window.location.origin}/interview/${token}?left=1`,
-      });
-    },
-    [token],
-  );
-
-  const handleJoin = async (event: FormEvent) => {
-    event.preventDefault();
-    const name = userName.trim();
-    if (!name) {
-      setJoinError("Please enter your full name.");
-      return;
-    }
-    if (!canJoin) {
-      setJoinError(scheduleMessage || "This interview is not open yet.");
-      return;
-    }
-    if (joinedOnce.current) return;
-
-    setJoining(true);
-    setJoinError(null);
-
-    try {
-      const response = await fetch(`/api/zoom/interview/${token}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userName: name, role: 0 }),
-      });
-      const payload = (await response.json()) as JoinPayload & {
-        message?: string;
-        zoomJoinUrl?: string;
-      };
-
-      if (!response.ok) {
-        throw new Error(payload.message || "Could not prepare the interview room.");
-      }
-
-      setInMeeting(true);
-      joinedOnce.current = true;
-      await startMeeting(payload, name);
-    } catch (error) {
-      joinedOnce.current = false;
-      setInMeeting(false);
-      setJoinError(
-        error instanceof Error
-          ? error.message
-          : "Failed to join the interview room.",
-      );
-    } finally {
-      setJoining(false);
-    }
-  };
-
   if (metaError) {
     return (
       <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-16">
@@ -491,8 +422,8 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
     return <LobbySkeleton />;
   }
 
-  const canEmbed = Boolean(meta.sdkConfigured);
   const zoomJoinUrl = canJoin ? meta.zoomJoinUrl : null;
+  const meetingPasscode = canJoin ? meta.password : null;
   const lobbyDone = canJoin || isEnded;
   const interviewStarted =
     schedule?.status === "ready" &&
@@ -501,8 +432,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-      {!inMeeting ? (
-        <>
+      <>
           {canManageApps && adminInterview && (
             <div className="animate-fade-up mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4">
               <div className="flex items-center gap-3">
@@ -646,6 +576,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                   "Test your camera and microphone beforehand.",
                   "Keep your government ID handy if requested.",
                   "Join a few minutes early once the lobby opens.",
+                  "If Zoom asks for a passcode, use the one shown on this page.",
                 ].map((tip) => (
                   <li key={tip} className="flex items-start gap-3 text-sm text-foreground/65">
                     <span className="mt-0.5 grid h-5 w-5 shrink-0 place-content-center rounded-full bg-primary/15 text-primary">
@@ -674,7 +605,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                     <p className="text-sm font-semibold text-foreground">Join the interview</p>
                     <p className="text-xs text-foreground/45">
                       {canJoin
-                        ? "The lobby is open — enter your name to join."
+                        ? "The lobby is open — continue in Zoom."
                         : isWaiting
                           ? "Waiting for the lobby to open."
                           : isEnded
@@ -685,7 +616,7 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                 </div>
               </div>
 
-              <form onSubmit={(e) => void handleJoin(e)} className="space-y-5 p-6">
+              <div className="space-y-5 p-6">
                 {isWaiting && opensLabel && (
                   <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-4 text-center">
                     <p className="text-xs font-medium uppercase tracking-wider text-primary/80">
@@ -702,49 +633,6 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                       </p>
                     )}
                   </div>
-                )}
-
-                {canEmbed && canJoin && (
-                  <div>
-                    <label
-                      htmlFor="candidate-name"
-                      className="mb-1.5 block text-sm font-medium text-foreground/80"
-                    >
-                      Your full name
-                    </label>
-                    <input
-                      id="candidate-name"
-                      type="text"
-                      autoComplete="name"
-                      value={userName}
-                      onChange={(e) => setUserName(e.target.value)}
-                      placeholder="Jane Candidate"
-                      disabled={joining}
-                      className={inputClass}
-                    />
-                  </div>
-                )}
-
-                {joinError && (
-                  <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
-                    {joinError}
-                  </p>
-                )}
-
-                {!canEmbed && canJoin && (
-                  <p className="rounded-xl border border-border bg-muted/30 px-3.5 py-3 text-sm text-foreground/65">
-                    In-browser join needs a Zoom Meeting SDK app. Use the button below to open in Zoom.
-                  </p>
-                )}
-
-                {canEmbed && canJoin && (
-                  <button
-                    type="submit"
-                    disabled={joining}
-                    className={`${btnPrimary} w-full py-3.5`}
-                  >
-                    {joining ? "Joining interview room…" : "Join interview room"}
-                  </button>
                 )}
 
                 {isWaiting && (
@@ -767,43 +655,63 @@ export function ZoomInterviewLobby({ token }: ZoomInterviewLobbyProps) {
                   </button>
                 )}
 
-                {zoomJoinUrl && (
+                {canJoin && zoomJoinUrl && (
                   <a
                     href={zoomJoinUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className={`${canEmbed ? btnSecondary : btnPrimary} flex w-full items-center justify-center gap-2 py-3.5`}
+                    className={`${btnPrimary} flex w-full items-center justify-center gap-2 py-3.5`}
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
-                    {canEmbed ? "Open in Zoom instead" : "Open in Zoom"}
+                    Join in Zoom
                   </a>
+                )}
+
+                {canJoin && meetingPasscode && (
+                  <div className="rounded-xl border border-border/70 bg-muted/30 px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/40">
+                      Meeting passcode
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between gap-3">
+                      <p className="font-mono text-lg font-semibold tracking-wider text-foreground">
+                        {meetingPasscode}
+                      </p>
+                      <button
+                        type="button"
+                        className={`${btnSecondary} shrink-0 px-2.5 py-1.5 text-xs`}
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(meetingPasscode)
+                            .catch(() => undefined);
+                        }}
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <p className="mt-2 text-xs text-foreground/45">
+                      If Zoom asks for a passcode, paste this in.
+                    </p>
+                  </div>
+                )}
+
+                {canJoin && !zoomJoinUrl && (
+                  <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-destructive">
+                    This interview doesn&apos;t have a Zoom link yet. Contact the recruiter who sent you this invite.
+                  </p>
                 )}
 
                 <p className="text-center text-xs leading-relaxed text-foreground/40">
                   {isWaiting
                     ? "You’ll be able to join when the lobby opens."
-                    : canEmbed
-                      ? "No Zoom account required for in-browser join."
-                      : "You’ll join in the Zoom app or zoom.us in a new tab."}
+                    : "Opens Zoom with the meeting link. Keep the passcode handy if prompted."}
                 </p>
-              </form>
+              </div>
             </div>
           </aside>
           </div>
         </>
-      ) : null}
-
-      <div
-        id="zmmtg-root"
-        className={
-          inMeeting
-            ? "animate-fade-up relative mt-4 min-h-[75vh] overflow-hidden rounded-3xl border border-border bg-background shadow-lg"
-            : "hidden"
-        }
-      />
-      <div id="aria-notify-area" />
 
       {canManageApps && (
         <ScheduleInterviewModal
