@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p className={`ai-label text-primary/80 ${className}`}>
-      <span className="mr-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-primary align-middle" />
+      <span className="mr-2 inline-block h-1 w-1 -translate-y-0.5 rounded-full bg-primary align-middle" />
       {children}
     </p>
   );

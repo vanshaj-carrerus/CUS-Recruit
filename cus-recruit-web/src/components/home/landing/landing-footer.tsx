@@ -53,7 +53,7 @@ export function LandingFooter() {
                   alt=""
                   width={26}
                   height={26}
-                  className="h-[22px] w-[22px] object-contain"
+                  className="h-5.5 w-5.5 object-contain"
                 />
               </span>
               <span className="ai-display text-[15px] font-bold tracking-tight text-foreground">

@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
     if (!session || session.role !== "platform_admin") {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
-
+  
     return NextResponse.next({ request });
   }
 

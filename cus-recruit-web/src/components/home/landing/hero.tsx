@@ -5,6 +5,8 @@ import gsap from "gsap";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { Shell } from "@/components/home/landing/ui";
+
 const HERO_STATS = [
   { value: "4M", label: "Candidates Processed", color: "text-cyan-400" },
   { value: "13K", label: "Recruiter Teams", color: "text-blue-400" },
@@ -120,11 +122,11 @@ export function Hero() {
       />
 
       <div
-        className="pointer-events-none absolute left-1/2 top-0 h-px w-full max-w-5xl -translate-x-1/2 bg-linear-to-r from-transparent via-purple-500/40 via-blue-500/40 to-transparent"
+        className="pointer-events-none absolute left-1/2 top-0 h-px w-full max-w-5xl -translate-x-1/2 bg-linear-to-r from-transparent via-blue-500/40 to-transparent"
         aria-hidden
       />
 
-      <div className="mx-auto w-full max-w-350 px-5 sm:px-8 lg:px-12">
+      <Shell>
         {/* Main Split Grid (Left Text & Actions | Right Interactive Mockup) */}
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8 xl:gap-12">
           {/* LEFT SIDE: Copy & Call To Actions */}
@@ -142,7 +144,7 @@ export function Hero() {
               className="ai-display text-[clamp(2.4rem,4.8vw,4.2rem)] font-extrabold leading-[1.05] tracking-[-0.035em] text-white"
             >
               The World’s Hiring <br className="hidden sm:inline" />
-              <span className="bg-gradient-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-purple-400 via-indigo-300 to-blue-400 bg-clip-text text-transparent">
                 Pipelines Start Here
               </span>
             </h1>
@@ -159,7 +161,7 @@ export function Hero() {
             <div data-hero="actions" className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 href="/login"
-                className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 px-8 py-3.5 text-[13px] font-bold uppercase tracking-wider text-white shadow-[0_0_35px_rgba(99,102,241,0.45)] transition-all duration-300 hover:scale-[1.03] hover:from-blue-400 hover:to-purple-500 hover:shadow-[0_0_45px_rgba(139,92,246,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+                className="group relative inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-r from-blue-500 via-indigo-600 to-purple-600 px-8 py-3.5 text-[13px] font-bold uppercase tracking-wider text-white shadow-[0_0_35px_rgba(99,102,241,0.45)] transition-all duration-300 hover:scale-[1.03] hover:from-blue-400 hover:to-purple-500 hover:shadow-[0_0_45px_rgba(139,92,246,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
               >
                 <span>SIGN UP FOR FREE</span>
                 <svg
@@ -213,10 +215,10 @@ export function Hero() {
 
           {/* RIGHT SIDE: Interactive AI Workflow Visual Mockup (Matching user reference) */}
           <div data-hero="mockup" className="lg:col-span-6 xl:col-span-6">
-            <div className="relative mx-auto w-full max-w-[580px]">
+            <div className="relative mx-auto w-full max-w-145">
               {/* Outer Glow Halo */}
               <div
-                className="pointer-events-none absolute -inset-4 rounded-[32px] opacity-70 blur-2xl transition-all duration-500"
+                className="pointer-events-none absolute -inset-4 rounded-4xl opacity-70 blur-2xl transition-all duration-500"
                 style={{
                   background:
                     "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(139,92,246,0.32), rgba(59,130,246,0.22), transparent 70%)",
@@ -225,9 +227,9 @@ export function Hero() {
               />
 
               {/* Dark Double-Border Outer Container */}
-              <div className="relative overflow-hidden rounded-[24px] border border-indigo-500/30 bg-[#090d18]/95 p-5 sm:p-7 shadow-[0_20px_70px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+              <div className="relative overflow-hidden rounded-3xl border border-indigo-500/30 bg-[#090d18]/95 p-5 sm:p-7 shadow-[0_20px_70px_rgba(0,0,0,0.7)] backdrop-blur-xl">
                 {/* Inner Window Frame */}
-                <div className="relative min-h-[380px] rounded-2xl border border-slate-800/90 bg-[#050814] p-5 sm:p-6 shadow-inner flex flex-col justify-between">
+                <div className="relative min-h-95 rounded-2xl border border-slate-800/90 bg-[#050814] p-5 sm:p-6 shadow-inner flex flex-col justify-between">
                   {/* Top Bar / Header */}
                   <div className="flex items-center justify-between pb-4 border-b border-slate-800/60">
                     <div className="flex items-center gap-2">
@@ -245,7 +247,7 @@ export function Hero() {
 
                   {/* Centered Workflow Agent Gradient Badge (Exact match to reference image) */}
                   <div className="my-5 flex flex-col items-center">
-                    <div className="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-500 to-blue-500 px-5 py-2.5 shadow-[0_0_25px_rgba(139,92,246,0.45)]">
+                    <div className="inline-flex items-center gap-2.5 rounded-xl bg-linear-to-r from-purple-600 via-indigo-500 to-blue-500 px-5 py-2.5 shadow-[0_0_25px_rgba(139,92,246,0.45)]">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-white">
                         <path
                           d="M12 2L14.4 7.6L20 10L14.4 12.4L12 18L9.6 12.4L4 10L9.6 7.6L12 2Z"
@@ -279,7 +281,7 @@ export function Hero() {
 
                   {/* Interactive Light/Glow Prompt Input Box (Matching reference image) */}
                   <div className="relative rounded-2xl border border-cyan-400/30 bg-[#0f172a]/90 p-4 shadow-[0_0_30px_rgba(56,189,248,0.12)] transition-all hover:border-cyan-400/50">
-                    <div className="min-h-[72px] pr-10 text-[14px] leading-relaxed text-slate-100 font-normal">
+                    <div className="min-h-18 pr-10 text-[14px] leading-relaxed text-slate-100 font-normal">
                       <span>{typedText}</span>
                       {isTyping ? (
                         <span className="inline-block h-4 w-0.5 translate-y-0.5 bg-cyan-400 animate-pulse ml-0.5" />
@@ -291,7 +293,7 @@ export function Hero() {
                       type="button"
                       onClick={() => setActivePromptIndex((prev) => (prev + 1) % PROMPTS.length)}
                       aria-label="Submit prompt"
-                      className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md transition-all hover:scale-105 hover:from-blue-400 hover:to-indigo-500 active:scale-95"
+                      className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-xl bg-linear-to-r from-blue-500 to-indigo-600 text-white shadow-md transition-all hover:scale-105 hover:from-blue-400 hover:to-indigo-500 active:scale-95"
                     >
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                         <path
@@ -331,7 +333,7 @@ export function Hero() {
                         <p className="font-bold text-white text-[13px]">{currentPrompt.output.candidate}</p>
                         <p className="text-[11px] text-slate-400">{currentPrompt.output.role}</p>
                       </div>
-                      <span className="text-[11px] text-indigo-300/90 max-w-[200px] text-right truncate">
+                      <span className="text-[11px] text-indigo-300/90 max-w-50 text-right truncate">
                         {currentPrompt.output.action}
                       </span>
                     </div>
@@ -361,7 +363,7 @@ export function Hero() {
             ))}
           </div>
         </div>
-      </div>
+      </Shell>
     </section>
   );
 }

@@ -17,8 +17,8 @@ export function TrustStrip() {
         <p className="ai-label text-center text-foreground/30">Trusted across the CUS family of companies</p>
 
         <div className="ai-marquee relative mx-auto mt-7 max-w-3xl">
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-linear-to-r from-background to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-linear-to-l from-background to-transparent" />
 
           <div
             className="ai-marquee-track items-center"
@@ -32,7 +32,7 @@ export function TrustStrip() {
                   alt={partner.alt}
                   width={160}
                   height={40}
-                  className="h-7 w-auto max-w-[140px] object-contain opacity-40 grayscale transition"
+                  className="h-7 w-auto max-w-35 object-contain opacity-40 grayscale transition"
                   unoptimized
                 />
               </div>
