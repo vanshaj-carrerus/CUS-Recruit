@@ -13,7 +13,7 @@ function mapMeeting(item: {
   token: string;
   topic: string;
   meetingNumber: string;
-  startTime: Date | null;
+  startTime?: Date | null;
   durationMinutes: number;
   timezone: string;
   status: string;

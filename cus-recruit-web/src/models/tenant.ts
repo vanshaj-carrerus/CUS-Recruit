@@ -101,12 +101,16 @@ function getTenantModel(): Model<InferSchemaType<typeof tenantSchema>> {
       !existing.schema.path("documentTemplates"))
   ) {
     delete models[TENANT_MODEL];
-    delete mongoose.connection.models[TENANT_MODEL];
+    delete (mongoose.connection.models as Record<string, unknown>)[
+      TENANT_MODEL
+    ];
   }
 
   return (
     (models[TENANT_MODEL] as Model<InferSchemaType<typeof tenantSchema>> | undefined) ||
-    model(TENANT_MODEL, tenantSchema)
+    (model(TENANT_MODEL, tenantSchema) as unknown as Model<
+      InferSchemaType<typeof tenantSchema>
+    >)
   );
 }
 
