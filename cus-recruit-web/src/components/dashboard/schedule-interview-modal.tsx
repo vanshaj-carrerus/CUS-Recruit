@@ -23,6 +23,7 @@ interface ScheduleInterviewModalProps {
   onClose: () => void;
   onSubmit: (data: ScheduleInterviewFormData) => Promise<void>;
   isSubmitting: boolean;
+  submitError?: string | null;
   defaultTopic?: string;
   mode?: "create" | "edit";
   initialData?: Partial<ScheduleInterviewFormData>;
@@ -98,6 +99,7 @@ export function ScheduleInterviewModal({
   onClose,
   onSubmit,
   isSubmitting,
+  submitError = null,
   defaultTopic = "",
   mode = "create",
   initialData,
@@ -285,6 +287,12 @@ export function ScheduleInterviewModal({
             {optionsError && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
                 {optionsError}
+              </div>
+            )}
+
+            {submitError && (
+              <div className="alert-error rounded-xl px-3.5 py-3 text-sm">
+                {submitError}
               </div>
             )}
 

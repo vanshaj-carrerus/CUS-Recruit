@@ -10,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useSession } from "@/hooks/use-session";
 import { useDashboardLayout, type DashboardWidgetId } from "@/hooks/use-dashboard-layout";
@@ -229,6 +229,7 @@ export function CompanyDashboard() {
   const { user, tenant, hasPermission, loading: sessionLoading } = useSession();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [interviews, setInterviews] = useState<InterviewItem[]>([]);
+  const [scheduleLoadError, setScheduleLoadError] = useState<string | null>(null);
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedJobs, setFeedJobs] = useState<FeedJobOption[]>([]);
@@ -285,7 +286,10 @@ export function CompanyDashboard() {
     [visibleOrder, reorderVisible],
   );
 
+  const dashboardRequestIdRef = useRef(0);
+
   const loadDashboard = useCallback(async () => {
+    const requestId = ++dashboardRequestIdRef.current;
     setLoading(true);
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
@@ -298,6 +302,7 @@ export function CompanyDashboard() {
       avgTimeToHireDays: null,
     };
     let nextInterviews: InterviewItem[] = [];
+    let nextScheduleError: string | null = null;
     let nextTitles: string[] = [];
     let nextStageFunnel: Record<PipelineStage, number> = emptyStageCounts();
     let nextTopJobs: TopJobItem[] = [];
@@ -386,14 +391,22 @@ export function CompanyDashboard() {
       requests.push(
         fetch("/api/dashboard/meetings")
           .then(async (res) => {
-            if (!res.ok) return;
-            const payload = await res.json();
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(
+                (payload as { message?: string }).message ||
+                  "Could not load your schedule.",
+              );
+            }
             nextInterviews = (payload.meetings ?? []) as InterviewItem[];
             if (typeof payload.interviewsNext48h === "number") {
               nextStats.interviewsNext48h = payload.interviewsNext48h;
             }
           })
-          .catch(() => undefined),
+          .catch((error) => {
+            nextScheduleError =
+              error instanceof Error ? error.message : "Could not load your schedule.";
+          }),
       );
 
       requests.push(
@@ -473,8 +486,15 @@ export function CompanyDashboard() {
     }
 
     await Promise.all(requests);
+
+    // A newer loadDashboard() call may have already resolved while this one was
+    // in flight (e.g. the initial mount fetch racing a post-create refresh) —
+    // ignore this stale response so it can't clobber fresher state.
+    if (dashboardRequestIdRef.current !== requestId) return;
+
     setStats(nextStats);
     setInterviews(nextInterviews);
+    setScheduleLoadError(nextScheduleError);
     setOpenJobTitles(nextTitles);
     setStageFunnel(nextStageFunnel);
     setTopJobs(nextTopJobs);
@@ -535,6 +555,11 @@ export function CompanyDashboard() {
     if (sessionLoading) return;
     void loadApplicationFeed();
   }, [loadApplicationFeed, sessionLoading]);
+
+  const openScheduleModal = () => {
+    setCreateError(null);
+    setScheduleOpen(true);
+  };
 
   const handleCreateInterview = async (data: ScheduleInterviewFormData) => {
     setCreating(true);
@@ -747,7 +772,7 @@ export function CompanyDashboard() {
             hint="Next 48h"
             hintTone="muted"
             loading={isLoading}
-            onClick={canManageApps ? () => setScheduleOpen(true) : undefined}
+            onClick={canManageApps ? () => openScheduleModal() : undefined}
             icon={
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -897,7 +922,7 @@ export function CompanyDashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setScheduleOpen(true)}
+                    onClick={() => openScheduleModal()}
                     className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
                   >
                     <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -920,12 +945,23 @@ export function CompanyDashboard() {
                     <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/60" />
                   ))}
                 </div>
+              ) : scheduleLoadError ? (
+                <div className="py-8 text-center">
+                  <p className="text-sm text-red-500">{scheduleLoadError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboard()}
+                    className="mt-3 text-xs font-medium text-primary hover:underline"
+                  >
+                    Retry
+                  </button>
+                </div>
               ) : scheduleGroups.length === 0 ? (
                 <div className="py-8 text-center">
                   <p className="text-sm text-foreground/60">No interviews scheduled</p>
                   <button
                     type="button"
-                    onClick={() => setScheduleOpen(true)}
+                    onClick={() => openScheduleModal()}
                     className="mt-3 text-xs font-medium text-primary hover:underline"
                   >
                     Schedule interview
@@ -1337,7 +1373,7 @@ export function CompanyDashboard() {
           },
           {
             label: "Add meeting",
-            onClick: () => setScheduleOpen(true),
+            onClick: () => openScheduleModal(),
             show: canManageApps,
             icon: (
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -1480,7 +1516,7 @@ export function CompanyDashboard() {
             {canManageApps && (
               <button
                 type="button"
-                onClick={() => setScheduleOpen(true)}
+                onClick={() => openScheduleModal()}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1538,7 +1574,7 @@ export function CompanyDashboard() {
           {stats.interviewsNext48h > 0 && (
             <button
               type="button"
-              onClick={() => setScheduleOpen(true)}
+              onClick={() => openScheduleModal()}
               className="group flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3.5 text-left transition hover:border-primary/35"
             >
               <span className="grid h-9 w-9 shrink-0 place-content-center rounded-lg bg-primary/15 text-primary">
@@ -1642,10 +1678,14 @@ export function CompanyDashboard() {
       <ScheduleInterviewModal
         open={scheduleOpen}
         onClose={() => {
-          if (!creating) setScheduleOpen(false);
+          if (!creating) {
+            setScheduleOpen(false);
+            setCreateError(null);
+          }
         }}
         onSubmit={handleCreateInterview}
         isSubmitting={creating}
+        submitError={createError}
         defaultTopic=""
       />
 
@@ -1659,6 +1699,7 @@ export function CompanyDashboard() {
         }}
         onSubmit={handleUpdateInterview}
         isSubmitting={updatingInterview}
+        submitError={updateError}
         mode="edit"
         initialData={editingFormData}
       />

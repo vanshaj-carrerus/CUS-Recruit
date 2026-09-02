@@ -21,8 +21,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
-import { SoonBadge } from "@/components/home/landing/ui";
+import { useRef, useState, type ReactNode } from "react"
+import { SoonBadge } from "@/components/home/landing/ui"
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -444,7 +444,7 @@ export function ProcessTimeline() {
           <div className="mt-5 h-0.75 w-full overflow-hidden rounded-full bg-slate-900 md:mt-7">
             <div
               ref={progressRef}
-              className="h-full w-full origin-left scale-x-0 bg-linear-to-r from-purple-500 via-indigo-500 via-blue-500 to-cyan-400 shadow-[0_0_15px_rgba(99,102,241,0.8)]"
+              className="h-full w-full origin-left scale-x-0 bg-linear-to-r from-purple-500 via-blue-600 to-cyan-400 shadow-[0_0_15px_rgba(99,102,241,0.8)]"
             />
           </div>
         </div>
@@ -460,8 +460,8 @@ export function ProcessTimeline() {
             ))}
 
             {/* Finale Action Card */}
-            <div className="relative flex h-[min(520px,74vh)] w-[min(340px,75vw)] shrink-0 flex-col justify-center rounded-3xl border border-purple-500/60 bg-gradient-to-br from-[#130f30] via-[#090e21] to-[#070e24] p-8 shadow-[0_0_50px_rgba(139,92,246,0.3)] backdrop-blur-xl">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-purple-500 to-blue-500 text-white shadow-lg">
+            <div className="relative flex h-[min(520px,74vh)] w-[min(340px,75vw)] shrink-0 flex-col justify-center rounded-3xl border border-purple-500/60 bg-linear-to-br from-[#130f30] via-[#090e21] to-[#070e24] p-8 shadow-[0_0_50px_rgba(139,92,246,0.3)] backdrop-blur-xl">
+              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-r from-purple-500 to-blue-500 text-white shadow-lg">
                 <Sparkles size={24} />
               </div>
               <p className="ai-mono text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-400">
