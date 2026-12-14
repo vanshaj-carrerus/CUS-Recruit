@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 interface LogoProps {
   href?: string;
@@ -9,9 +10,9 @@ interface LogoProps {
 }
 
 const sizes = {
-  sm: { mark: "h-7 w-7 text-xs", title: "text-sm", subtitle: "text-[10px]" },
-  md: { mark: "h-9 w-9 text-sm", title: "text-sm", subtitle: "text-[10px]" },
-  lg: { mark: "h-11 w-11 text-base", title: "text-base", subtitle: "text-xs" },
+  sm: { full: "h-7", mark: "h-8", subtitle: "text-[10px]" },
+  md: { full: "h-8", mark: "h-10", subtitle: "text-[10px]" },
+  lg: { full: "h-10", mark: "h-12", subtitle: "text-xs" },
 };
 
 export function Logo({
@@ -24,24 +25,25 @@ export function Logo({
   const s = sizes[size];
 
   const content = (
-    <div className={`flex items-center gap-2.5 ${className}`}>
-      <span className={`brand-mark ${s.mark}`}>C</span>
-      {showText && (
-        <div className="hidden sm:block">
-          <p className={`${s.title} font-semibold leading-tight tracking-tight text-foreground`}>
-            CUS Recruit
-          </p>
-          {subtitle && (
-            <p className={`${s.subtitle} font-medium text-foreground/45`}>{subtitle}</p>
-          )}
-        </div>
+    <div className={`flex items-center gap-3 ${className}`}>
+      {showText ? (
+        <BrandLogo className={s.full} priority />
+      ) : (
+        <BrandLogo markOnly className={s.mark} priority />
       )}
+      {showText && subtitle ? (
+        <span
+          className={`hidden border-l border-border pl-3 font-medium text-foreground/50 sm:block ${s.subtitle}`}
+        >
+          {subtitle}
+        </span>
+      ) : null}
     </div>
   );
 
   if (href) {
     return (
-      <Link href={href} className="shrink-0">
+      <Link href={href} className="shrink-0" aria-label="CUS Recruit home">
         {content}
       </Link>
     );

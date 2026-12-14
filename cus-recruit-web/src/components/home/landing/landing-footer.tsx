@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 
 const FOOTER_COLUMNS = [
@@ -48,14 +48,7 @@ export function LandingFooter() {
           {/* Brand Info */}
           <div>
             <Link href="/" className="inline-block transition-opacity hover:opacity-90">
-              <Image
-                src="/cusLogo.png"
-                alt="CUS Recruit Logo"
-                width={512}
-                height={79}
-                className="h-8 sm:h-9 md:h-10 w-auto object-contain"
-                style={{ width: "auto" }}
-              />
+              <BrandLogo tone="light" className="h-9 sm:h-10" />
             </Link>
 
             <p className="mt-5 text-base leading-relaxed text-slate-500 max-w-md">

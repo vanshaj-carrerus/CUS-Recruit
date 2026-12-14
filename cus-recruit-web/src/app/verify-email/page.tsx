@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
@@ -234,14 +234,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="theme-cus-tech relative min-h-screen bg-[#f7f6f2] text-foreground antialiased">
       <Link href="/" className="absolute left-5 top-5 z-10 sm:left-8 sm:top-7">
-        <Image
-          src="/brand/cus-tech-logo.png"
-          alt="CUS Tech"
-          width={40}
-          height={40}
-          className="h-10 w-10 object-contain"
-          priority
-        />
+        <BrandLogo tone="light" className="h-8 sm:h-9" priority />
       </Link>
 
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-20">

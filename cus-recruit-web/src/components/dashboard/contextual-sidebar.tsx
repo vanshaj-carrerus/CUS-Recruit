@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -726,7 +727,7 @@ export function ContextualSidebar({
   permissions: Permission[];
 }) {
   const pathname = usePathname();
-  const { user, tenant } = useSession();
+  const { user } = useSession();
   const contextKey = resolveContext(pathname);
   const isTenantAdmin = user?.role === "tenant_admin";
   const context = buildContext(
@@ -742,18 +743,7 @@ export function ContextualSidebar({
     <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col self-start overflow-hidden border-r border-border bg-background lg:flex">
       <div className="flex shrink-0 items-center border-b border-border px-5 py-3">
         <Link href="/dashboard" className="flex min-w-0 flex-col items-start gap-1">
-          {tenant?.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={tenant.logoUrl}
-              alt={`${tenant.name ?? "Company"} logo`}
-              className="h-8 w-auto max-w-[140px] object-contain"
-            />
-          ) : (
-            <span className="text-sm font-bold text-primary">
-              {(tenant?.name ?? "C").trim().charAt(0).toUpperCase()}
-            </span>
-          )}
+          <BrandLogo className="h-7" />
           <p className="truncate text-[11px] font-medium text-primary/80">
             Hiring workspace
           </p>

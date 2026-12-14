@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -65,14 +66,8 @@ export function TenantAdminHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-surface/90 backdrop-blur-md">
       <div className="flex h-[68px] items-center gap-3 px-4 sm:px-6 lg:px-7">
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2 lg:hidden">
-          {tenant?.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={tenant.logoUrl} alt="" className="h-7 w-7 rounded-md object-contain" />
-          ) : null}
-          <p className="text-sm font-semibold tracking-tight text-foreground">
-            {tenant?.name ?? "Cus Recruit"}
-          </p>
+        <Link href="/dashboard" aria-label="Dashboard home" className="flex shrink-0 items-center lg:hidden">
+          <BrandLogo className="h-7" priority />
         </Link>
 
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -357,14 +357,7 @@ export function HelpPage() {
       >
         <header className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 md:px-8">
           <Link href="/" className="flex items-center">
-            <Image
-              src="/brand/cus-tech-logo.png"
-              alt="CUS Tech"
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain"
-              priority
-            />
+            <BrandLogo tone="light" className="h-7" priority />
           </Link>
           <div className="flex items-center gap-5">
             <Link
@@ -462,13 +455,7 @@ export function HelpPage() {
       <footer className="border-t border-black/[0.06] bg-white py-10">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 md:flex-row md:items-center md:justify-between md:px-8">
           <div>
-            <Image
-              src="/brand/cus-tech-logo.png"
-              alt="CUS Tech"
-              width={32}
-              height={32}
-              className="h-8 w-8 object-contain opacity-70"
-            />
+            <BrandLogo tone="light" className="h-7 opacity-80" />
             <p className="mt-2 max-w-xs text-sm text-foreground/45">
               The recruitment software your candidates &amp; team will love
             </p>

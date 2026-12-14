@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -175,11 +176,8 @@ export function LandingNavbar() {
       >
       <div className="relative flex h-[62px] w-full items-center justify-between py-2.5 pl-6 pr-2.5">
         {/* Logo */}
-        <Link
-          href="/"
-          className="text-[19px] font-extrabold tracking-[-0.04em] text-[#1c1b22] transition-opacity hover:opacity-90"
-        >
-          CUS <span className="text-[#8b5cf6]">Recruit.</span>
+        <Link href="/" aria-label="CUS Recruit home" className="shrink-0 transition-opacity hover:opacity-90">
+          <BrandLogo tone="light" className="h-[30px]" priority />
         </Link>
 
         {/* Desktop Nav Links */}

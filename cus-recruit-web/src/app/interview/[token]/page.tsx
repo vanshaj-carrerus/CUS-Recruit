@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 
 import { InterviewThemeShell } from "@/components/interview/interview-theme-shell";
@@ -48,19 +48,10 @@ export default async function InterviewPage({ params }: InterviewPageProps) {
       <header className="relative z-10 border-b border-border/50 bg-surface/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-3 transition hover:opacity-80">
-            <Image
-              src="/brand/cus-tech-logo.png"
-              alt="CUS Tech"
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold tracking-tight text-foreground">
-                CUS Recruit
-              </p>
-              <p className="text-xs text-foreground/45">Interview lobby</p>
-            </div>
+            <BrandLogo className="h-7" priority />
+            <span className="hidden border-l border-border pl-3 text-xs text-foreground/45 sm:block">
+              Interview lobby
+            </span>
           </Link>
 
           <div className="hidden items-center gap-2 rounded-full border border-border/70 bg-surface/80 px-3 py-1.5 text-xs text-foreground/55 sm:flex">

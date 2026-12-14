@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -95,14 +95,7 @@ function ChevronDown({ open }: { open?: boolean }) {
 function BrandMark() {
   return (
     <Link href="/" className="flex shrink-0 items-center">
-      <Image
-        src="/brand/cus-tech-logo.png"
-        alt="CUS Tech"
-        width={40}
-        height={40}
-        className="h-10 w-10 object-contain"
-        priority
-      />
+      <BrandLogo tone="light" className="h-8" priority />
     </Link>
   );
 }

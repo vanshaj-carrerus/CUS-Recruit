@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
 
 const FOOTER = {
@@ -18,13 +19,7 @@ const FOOTER = {
 function BrandMark() {
   return (
     <Link href="/" className="flex items-center">
-      <Image
-        src="/brand/cus-tech-logo.png"
-        alt="CUS Tech"
-        width={48}
-        height={48}
-        className="h-12 w-12 object-contain"
-      />
+      <BrandLogo tone="light" className="h-9" />
     </Link>
   );
 }

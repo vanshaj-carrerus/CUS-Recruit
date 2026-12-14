@@ -22,7 +22,7 @@ export function AuthShell({
       <div className="animate-fade-up relative w-full max-w-[420px]">
         <div className="mb-8 text-center">
           <div className="flex justify-center">
-            <Logo href={homeHref} size="lg" showText={false} />
+            <Logo href={homeHref} size="lg" />
           </div>
           <h1 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">
             {title}

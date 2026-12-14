@@ -155,7 +155,7 @@ function DashboardApp() {
         {/* Sidebar */}
         <aside className="flex w-[206px] shrink-0 flex-col border-r border-[#eef0f4] bg-white px-[14px] pt-[30px]">
           <div className="flex items-center px-[8px] pb-[18px]">
-            <Image src="/cusLogo.png" alt="" width={512} height={79} className="h-[22px] w-auto" />
+            <Image src="/brand/cus-recruit-logo.png" alt="" width={1200} height={220} className="h-[24px] w-auto" />
           </div>
           <div className="mb-[12px] h-px bg-[#eef0f4]" />
           <nav className="flex flex-col gap-[3px]" aria-label="Demo dashboard">
@@ -258,7 +258,7 @@ export function TabletDashboard() {
             aria-hidden
             className={`absolute inset-0 flex items-center justify-center bg-white ${boot === "out" ? "home-splash-out" : ""}`}
           >
-            <Image src="/cusLogo.png" alt="" width={512} height={79} priority className="home-splash-logo h-auto w-[34%]" />
+            <Image src="/brand/cus-recruit-logo.png" alt="" width={1200} height={220} priority className="home-splash-logo h-auto w-[34%]" />
           </div>
         )}
       </div>
