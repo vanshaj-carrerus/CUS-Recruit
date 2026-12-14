@@ -1,24 +1,24 @@
 import { BrandColorSettingsPanel } from "@/components/settings/brand-color-settings-panel";
 import { BrandLogoSettingsPanel } from "@/components/settings/brand-logo-settings-panel";
-import { ThemeSettingsPanel } from "@/components/settings/theme-settings-panel";
-import { PageHeader } from "@/components/ui/page-header";
+import { SETTINGS_COLUMN, SettingsHeader } from "@/components/settings/settings-header";
+import { WorkspaceThemeSection } from "@/components/settings/workspace-theme-section";
 
 export default function DashboardSettingsPage() {
   return (
-    <div className="animate-fade-up relative mx-auto w-full max-w-3xl space-y-8">
-      <div className="pointer-events-none absolute -left-24 top-0 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 top-32 h-44 w-44 rounded-full bg-primary/5 blur-3xl" />
+    <div className={SETTINGS_COLUMN}>
+      <SettingsHeader />
 
-      <div className="relative space-y-8">
-        <PageHeader
-          eyebrow="Settings"
-          title="Workspace preferences"
-          description="Customize how CUS Recruit looks and feels in your workspace."
-        />
+      <div className="mt-5 rounded-2xl border border-transparent bg-surface p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] dark:border-border sm:p-8">
+        <h2 className="text-[20px] font-bold tracking-[-0.02em] text-foreground">Workspace preferences</h2>
+        <p className="mt-1 text-[12px] text-foreground/55">
+          Customize how CUS Recruit looks and feels in your workspace.
+        </p>
 
-        <ThemeSettingsPanel />
-        <BrandLogoSettingsPanel />
-        <BrandColorSettingsPanel />
+        <div className="mt-5 space-y-6">
+          <WorkspaceThemeSection />
+          <BrandLogoSettingsPanel />
+          <BrandColorSettingsPanel />
+        </div>
       </div>
     </div>
   );

@@ -6,10 +6,30 @@ import type { ReactNode } from "react";
 
 import type { WidgetSpan } from "@/components/dashboard/dashboard-widget-registry";
 
+/**
+ * Placement on the 12-column xl grid (2 columns on sm). The grid uses dense auto-flow, so
+ * the feed (2 rows tall) gets the schedule + agent cards stacked beside it, and the funnel
+ * sits next to the boost card — the layout of the dashboard design.
+ */
 const SPAN_CLASSES: Record<WidgetSpan, string> = {
-  quarter: "xl:col-span-1",
-  half: "sm:col-span-2 xl:col-span-2",
-  full: "sm:col-span-2 xl:col-span-4",
+  quarter: "xl:col-span-3",
+  half: "sm:col-span-2 xl:col-span-8",
+  full: "sm:col-span-2 xl:col-span-12",
+};
+
+const WIDGET_CLASSES: Partial<Record<string, string>> = {
+  "application-feed": "sm:col-span-2 xl:col-span-8 xl:row-span-2",
+  "pipeline-funnel": "sm:col-span-2 xl:col-span-8",
+  "daily-schedule": "xl:col-span-4",
+  "agent-status": "xl:col-span-4",
+  "boost-roles": "xl:col-span-4",
+  "stale-candidates": "xl:col-span-4",
+  "top-jobs": "xl:col-span-4",
+  // Starts its own row, leaving the slot beside follow-up / top jobs open as in the design.
+  "trending-tags": "xl:col-span-4 xl:col-start-1",
+  "team-snapshot": "xl:col-span-4",
+  "my-todos": "xl:col-span-4",
+  "quick-actions": "xl:col-span-4",
 };
 
 export function DashboardWidgetFrame({
@@ -36,10 +56,10 @@ export function DashboardWidgetFrame({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`relative ${SPAN_CLASSES[span]} ${isDragging ? "z-20 opacity-90" : ""}`}
+      className={`relative ${WIDGET_CLASSES[id] ?? SPAN_CLASSES[span]} ${isDragging ? "z-20 opacity-90" : ""}`}
     >
       {editing && (
-        <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl border-2 border-dashed border-primary/30" />
+        <div className="pointer-events-none absolute inset-0 z-10 rounded-[20px] border-2 border-dashed border-primary/30" />
       )}
 
       {editing && (
@@ -75,7 +95,7 @@ export function DashboardWidgetFrame({
         </div>
       )}
 
-      <div className={editing ? "pointer-events-none select-none" : ""}>{children}</div>
+      <div className={`h-full ${editing ? "pointer-events-none select-none" : ""}`}>{children}</div>
     </div>
   );
 }

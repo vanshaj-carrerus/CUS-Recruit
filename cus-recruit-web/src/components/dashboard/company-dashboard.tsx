@@ -15,7 +15,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useSession } from "@/hooks/use-session";
 import { useDashboardLayout, type DashboardWidgetId } from "@/hooks/use-dashboard-layout";
 import { DashboardWidgetFrame } from "@/components/dashboard/dashboard-widget-frame";
-import { WIDGET_REGISTRY, widgetIcon } from "@/components/dashboard/dashboard-widget-registry";
+import { WIDGET_REGISTRY } from "@/components/dashboard/dashboard-widget-registry";
+import { OPEN_MEETING_EVENT, OPEN_MEETING_FLAG } from "@/components/dashboard/tenant-admin-header";
 import { WidgetLibraryTray } from "@/components/dashboard/widget-library-tray";
 import { MyTodosWidget } from "@/components/dashboard/my-todos-widget";
 import {
@@ -129,7 +130,7 @@ function AnimatedNumber({ value }: { value?: number }) {
       return;
     }
     const start = performance.now();
-    const duration = 600;
+    const duration = 1200;
     let frame = 0;
 
     const tick = (now: number) => {
@@ -395,7 +396,7 @@ export function CompanyDashboard() {
             if (!res.ok) {
               throw new Error(
                 (payload as { message?: string }).message ||
-                  "Could not load your schedule.",
+                "Could not load your schedule.",
               );
             }
             nextInterviews = (payload.meetings ?? []) as InterviewItem[];
@@ -578,15 +579,15 @@ export function CompanyDashboard() {
 
       const typeLabel = data.interviewType
         ? (
-            {
-              screening: "Phone / screening",
-              technical: "Technical",
-              behavioral: "Behavioral / culture",
-              hiring_manager: "Hiring manager",
-              final: "Final round",
-              other: "Other",
-            } as Record<string, string>
-          )[data.interviewType]
+          {
+            screening: "Phone / screening",
+            technical: "Technical",
+            behavioral: "Behavioral / culture",
+            hiring_manager: "Hiring manager",
+            final: "Final round",
+            other: "Other",
+          } as Record<string, string>
+        )[data.interviewType]
         : "";
 
       const agendaParts = [
@@ -722,124 +723,129 @@ export function CompanyDashboard() {
   const isLoading = loading || sessionLoading;
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  // Header "Add meeting": opens the modal here, either via an event (already on this page)
+  // or a one-shot sessionStorage flag (navigated here from another dashboard page).
+  useEffect(() => {
+    const open = () => {
+      setCreateError(null);
+      setScheduleOpen(true);
+    };
+    window.addEventListener(OPEN_MEETING_EVENT, open);
+    let pending = false;
+    try {
+      pending = window.sessionStorage.getItem(OPEN_MEETING_FLAG) === "1";
+      if (pending) window.sessionStorage.removeItem(OPEN_MEETING_FLAG);
+    } catch {
+      // storage unavailable
+    }
+    const timer = pending ? window.setTimeout(open, 0) : undefined;
+    return () => {
+      window.removeEventListener(OPEN_MEETING_EVENT, open);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
+
   const renderWidget = (id: DashboardWidgetId): ReactNode => {
     switch (id) {
       case "kpi-jobs":
         return (
           <KpiCard
-            label="Total Active Jobs"
+            label="Total active jobs"
             value={stats?.openJobs}
-            hint={
+            chip={
               typeof stats?.jobsThisWeek === "number" && stats.jobsThisWeek > 0
                 ? `+${stats.jobsThisWeek} this week`
                 : "Published roles"
             }
-            hintTone="success"
+            tone="success"
             href={canManageJobs ? "/dashboard/jobs" : undefined}
             loading={isLoading}
-            icon={
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-            }
           />
         );
       case "kpi-applications":
         return (
           <KpiCard
-            label="Active Applications"
+            label="Active applications"
             value={stats?.activeApplications}
-            hint={
+            chip={
               typeof stats?.pendingAudit === "number"
                 ? `${stats.pendingAudit} pending AI audit`
                 : "In pipeline"
             }
-            hintTone="primary"
+            tone="primary"
             href={canManageApps ? "/dashboard/applications" : undefined}
             loading={isLoading}
-            icon={
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            }
           />
         );
       case "kpi-interviews":
         return (
           <KpiCard
-            label="Upcoming Interviews"
+            label="Upcoming interviews"
             value={stats?.interviewsNext48h}
-            hint="Next 48h"
-            hintTone="muted"
-            loading={isLoading}
+            chip="Next 48h"
+            tone="muted"
             onClick={canManageApps ? () => openScheduleModal() : undefined}
-            icon={
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            }
+            loading={isLoading}
           />
         );
       case "kpi-time-to-hire":
         return (
           <KpiCard
-            label="Avg Time-To-Hire"
-            valueDisplay={
-              stats?.avgTimeToHireDays != null ? `${stats.avgTimeToHireDays} days` : "—"
-            }
-            hint="(Benchmark: 22)"
-            hintTone="muted"
+            label="Avg time-to-hire"
+            value={stats?.avgTimeToHireDays ?? undefined}
+            unit="days"
+            chip="(Benchmark: 22)"
+            tone="plain"
             href={canManageApps || canManageJobs ? "/dashboard/analytics" : undefined}
             loading={isLoading}
-            icon={
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            }
           />
         );
       case "application-feed":
         return (
-          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Application Feed</h2>
-              <div className="flex items-center gap-2">
+          <Card className="flex flex-col overflow-hidden px-5 pb-3 pt-5 sm:px-6">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold tracking-tight text-foreground">Application Feed</h2>
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() =>
-                    setSortMode((m) => (m === "match" ? "recent" : "match"))
-                  }
-                  className="rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground/70 transition hover:border-primary/40 hover:text-foreground"
+                  onClick={() => setSortMode((m) => (m === "match" ? "recent" : "match"))}
+                  className={`${PILL} bg-secondary hover:bg-muted`}
                 >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3" />
+                  </svg>
                   Sort: {sortMode === "match" ? "High Match" : "Recent"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFeedFilterOpen((open) => !open)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  className={`${PILL} ${
                     feedFilterOpen || feedFiltersActive
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border bg-secondary text-foreground/70 hover:border-primary/40 hover:text-foreground"
+                      ? "bg-primary/10 text-primary"
+                      : "hover:bg-secondary"
                   }`}
                 >
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+                  </svg>
                   Filter{feedFiltersActive ? " · On" : ""}
                 </button>
               </div>
             </div>
 
             {feedFilterOpen && canManageApps ? (
-              <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-5 py-3">
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-secondary/50 p-2.5">
                 <input
                   type="search"
                   value={feedSearch}
                   onChange={(e) => setFeedSearch(e.target.value)}
                   placeholder="Search candidates…"
-                  className="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                  className={`${FIELD} w-44`}
                 />
                 <select
                   value={feedJobFilter}
                   onChange={(e) => setFeedJobFilter(e.target.value)}
-                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                  className={FIELD}
                 >
                   <option value="all">All positions</option>
                   {feedJobs.map((job) => (
@@ -850,10 +856,8 @@ export function CompanyDashboard() {
                 </select>
                 <select
                   value={feedStatusFilter}
-                  onChange={(e) =>
-                    setFeedStatusFilter(e.target.value as PipelineStage | "all")
-                  }
-                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary/40"
+                  onChange={(e) => setFeedStatusFilter(e.target.value as PipelineStage | "all")}
+                  className={FIELD}
                 >
                   <option value="all">All stages</option>
                   {feedStages.map((stage) => (
@@ -870,7 +874,7 @@ export function CompanyDashboard() {
                       setFeedStatusFilter("all");
                       setFeedSearch("");
                     }}
-                    className="text-xs font-medium text-primary hover:underline"
+                    className="cursor-pointer px-1 text-xs font-semibold text-primary hover:underline"
                   >
                     Clear
                   </button>
@@ -878,144 +882,133 @@ export function CompanyDashboard() {
               </div>
             ) : null}
 
-            <div className="divide-y divide-border">
+            <div className="flex flex-1 flex-col">
               {!canManageApps ? (
-                <div className="px-5 py-10 text-center text-sm text-foreground/45">
-                  Applications permission required to view the feed.
-                </div>
+                <EmptyState title="Applications permission required to view the feed." />
               ) : isLoading || feedLoading ? (
-                <div className="space-y-3 p-5">
+                <div className="space-y-2 py-1">
                   {[0, 1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-20 animate-pulse rounded-xl bg-muted/60" />
+                    <div key={i} className="h-[68px] animate-pulse rounded-xl bg-secondary/60" />
                   ))}
                 </div>
               ) : feed.length === 0 ? (
-                <div className="px-5 py-12 text-center">
-                  <p className="text-sm font-medium text-foreground/70">
-                    {feedFiltersActive ? "No matching applications" : "No applications yet"}
-                  </p>
-                  <p className="mt-1 text-xs text-foreground/40">
-                    {feedFiltersActive
+                <EmptyState
+                  title={feedFiltersActive ? "No matching applications" : "No applications yet"}
+                  body={
+                    feedFiltersActive
                       ? "Try adjusting your filters."
-                      : "New candidates will appear here as they apply."}
-                  </p>
-                </div>
+                      : "New candidates will appear here as they apply."
+                  }
+                />
               ) : (
                 feed.map((item) => <FeedRow key={item.id} item={item} />)
               )}
             </div>
-          </section>
+          </Card>
         );
       case "daily-schedule":
         return (
-          <section className="h-full rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Daily Schedule</h2>
-              {canManageApps && (
-                <div className="flex shrink-0 items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setPastMeetingsOpen(true)}
-                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/45 transition hover:text-primary"
-                  >
-                    Past 30 days
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openScheduleModal()}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
-                  >
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add meeting
-                  </button>
-                </div>
-              )}
-            </div>
+          <Card className="p-5">
+            <CardLabel
+              action={
+                canManageApps && (
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button type="button" onClick={() => setPastMeetingsOpen(true)} className={LABEL_LINK}>
+                      Past 30 days
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openScheduleModal()}
+                      className={`${LABEL_LINK} text-primary/80 hover:text-primary`}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                )
+              }
+            >
+              Daily schedule
+            </CardLabel>
 
-            <div className="px-5 py-4">
+            <div className="mt-4">
               {!canManageApps ? (
-                <p className="py-6 text-center text-xs text-foreground/40">
-                  Applications permission required.
-                </p>
+                <p className="py-6 text-center text-xs text-foreground/40">Applications permission required.</p>
               ) : isLoading ? (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/60" />
+                    <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary/60" />
                   ))}
                 </div>
               ) : scheduleLoadError ? (
-                <div className="py-8 text-center">
+                <div className="rounded-2xl bg-secondary/50 px-4 py-6 text-center">
                   <p className="text-sm text-red-500">{scheduleLoadError}</p>
                   <button
                     type="button"
                     onClick={() => void loadDashboard()}
-                    className="mt-3 text-xs font-medium text-primary hover:underline"
+                    className="mt-2 cursor-pointer text-xs font-semibold text-primary hover:underline"
                   >
                     Retry
                   </button>
                 </div>
               ) : scheduleGroups.length === 0 ? (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-foreground/60">No interviews scheduled</p>
+                <div className="flex flex-col items-center rounded-2xl bg-secondary/50 px-4 py-6 text-center">
+                  <span className="grid h-10 w-10 place-content-center rounded-xl bg-surface text-foreground/40 shadow-sm">
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <p className="mt-3 text-sm font-semibold text-foreground/80">No interviews scheduled</p>
                   <button
                     type="button"
                     onClick={() => openScheduleModal()}
-                    className="mt-3 text-xs font-medium text-primary hover:underline"
+                    className="mt-1 cursor-pointer text-xs font-medium text-primary hover:underline"
                   >
                     Schedule interview
                   </button>
                 </div>
               ) : (
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {scheduleGroups.map((group) => (
                     <div key={group.label}>
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/35">
+                      <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-foreground/35">
                         {group.label}
                       </p>
-                      <ul className="space-y-3">
+                      <ul className="space-y-2">
                         {group.items.map((item) => (
-                          <li key={item.id} className="group flex gap-3">
-                            <div className="w-16 shrink-0 pt-0.5 text-right text-xs font-medium tabular-nums text-foreground/45">
+                          <li
+                            key={item.id}
+                            className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 transition hover:bg-primary/5"
+                          >
+                            <span className="w-14 shrink-0 font-mono text-[11px] text-foreground/50">
                               {formatInterviewTime(item.startTime, item.timezone)}
-                            </div>
-                            <div className="min-w-0 flex-1 border-l border-border pl-3">
-                              <div className="flex items-start justify-between gap-2">
-                                <p className="truncate text-sm font-medium text-foreground">
-                                  Interview: {item.topic}
-                                </p>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setUpdateError(null);
-                                    setEditingInterview(item);
-                                  }}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-muted/40 px-2 py-1 text-[11px] font-semibold text-foreground/70 transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-                                  aria-label={`Edit interview: ${item.topic}`}
-                                >
-                                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                  </svg>
-                                  Edit
-                                </button>
-                              </div>
-                              <p className="mt-0.5 text-xs text-foreground/40">
-                                {item.durationMinutes} min · Zoom lobby
-                              </p>
-                              <div className="mt-2 flex items-center gap-1">
-                                <span className="grid h-6 w-6 place-content-center rounded-full bg-primary/25 text-[9px] font-bold text-primary ring-2 ring-surface">
-                                  {(user?.name ?? "Y").slice(0, 1)}
-                                </span>
+                            </span>
+                            <span className="h-8 w-[3px] shrink-0 rounded-full bg-primary" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[13px] font-bold text-foreground">{item.topic}</p>
+                              <p className="text-[11px] text-foreground/45">
+                                {item.durationMinutes} min ·{" "}
                                 <Link
                                   href={item.candidateJoinPath}
                                   target="_blank"
-                                  className="ml-1 text-[11px] font-medium text-primary hover:underline"
+                                  className="font-medium text-primary hover:underline"
                                 >
                                   Open lobby
                                 </Link>
-                              </div>
+                              </p>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUpdateError(null);
+                                setEditingInterview(item);
+                              }}
+                              aria-label={`Edit interview: ${item.topic}`}
+                              className="grid h-7 w-7 shrink-0 cursor-pointer place-content-center rounded-full text-foreground/40 transition hover:bg-surface hover:text-primary"
+                            >
+                              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                              </svg>
+                            </button>
                           </li>
                         ))}
                       </ul>
@@ -1024,129 +1017,91 @@ export function CompanyDashboard() {
                 </div>
               )}
             </div>
-          </section>
+          </Card>
         );
       case "agent-status":
         return (
-          <section className="relative h-full overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center gap-2 border-b border-border px-5 py-3.5">
+          <section className="h-full rounded-[20px] bg-[#e4e6ea] p-4 dark:bg-muted">
+            <div className="mb-3 flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#344054] dark:text-foreground/70">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/80">
-                Agent Engine Status
-              </h2>
+              Agent engine status
             </div>
-            <div className="relative px-5 py-4 font-mono text-[12px] leading-relaxed">
+            <div className="flex flex-col gap-1.5 rounded-xl bg-[#9a9ea6] p-3 font-mono text-[11px] leading-snug text-white dark:bg-black/40">
               {agentLogs.map((log) => (
-                <p key={`${log.time}-${log.message}`} className="text-foreground/70">
-                  <span className="text-success">[{log.time}]</span> {log.message}
+                <p key={`${log.time}-${log.message}`} className="truncate">
+                  <span className="text-white/75">[{log.time}]</span> {log.message}
                 </p>
               ))}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute bottom-3 right-4 opacity-[0.12]"
-              >
-                <svg className="h-16 w-16 text-primary" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M9 3a1 1 0 00-1 1v1H6a2 2 0 00-2 2v1H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v2H3a1 1 0 100 2h1v1a2 2 0 002 2h2v1a1 1 0 102 0v-1h2v1a1 1 0 102 0v-1h2a2 2 0 002-2v-1h1a1 1 0 100-2h-1v-2h1a1 1 0 100-2h-1V9h1a1 1 0 100-2h-1V6a2 2 0 00-2-2h-2V3a1 1 0 10-2 0v1h-2V3a1 1 0 00-1-1zm1 5h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1V9a1 1 0 011-1z" />
-                </svg>
-              </div>
             </div>
           </section>
         );
       case "boost-roles":
         return (
-          <section className="relative h-full overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[0_16px_40px_-16px_rgba(var(--primary-shadow),0.65)]">
+          <section className="relative h-full overflow-hidden rounded-[20px] bg-[#8b5cf6] p-5 text-white">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 opacity-30"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35), transparent 40%), radial-gradient(circle at 80% 80%, rgba(0,0,0,0.25), transparent 45%), linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.08) 41%, transparent 41%)",
-              }}
+              className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl"
             />
             <div className="relative">
-              <div className="mb-3 grid h-9 w-9 place-content-center rounded-lg bg-primary-foreground/15">
-                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold leading-snug">Boost Active Roles</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-primary-foreground/80">
+              <h3 className="text-lg font-bold leading-snug">Boost Active Roles</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-white/85">
                 Leverage our autonomous sourcing agent to find 20+ candidates in minutes.
               </p>
-              {canManageJobs ? (
-                <Link
-                  href="/dashboard/jobs/new"
-                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
-                >
-                  Enable Auto-Source
-                </Link>
-              ) : (
-                <Link
-                  href="/dashboard/jobs"
-                  className="mt-4 inline-flex rounded-xl bg-primary-foreground/15 px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-foreground/25"
-                >
-                  View roles
-                </Link>
-              )}
+              <Link
+                href={canManageJobs ? "/dashboard/jobs/new" : "/dashboard/jobs"}
+                className="mt-4 flex h-10 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-[#7c3aed] transition hover:bg-white/90 active:scale-[0.98]"
+              >
+                {canManageJobs ? "Enable Auto-Source" : "View roles"}
+              </Link>
             </div>
           </section>
         );
       case "pipeline-funnel": {
         const funnel = stageFunnel;
-        const maxCount = funnel
-          ? Math.max(1, ...PRIMARY_PIPELINE_STAGES.map((s) => funnel[s.key]))
-          : 1;
-        const hasActivity = funnel
-          ? PRIMARY_PIPELINE_STAGES.some((s) => funnel[s.key] > 0)
-          : false;
+        const maxCount = funnel ? Math.max(1, ...PRIMARY_PIPELINE_STAGES.map((s) => funnel[s.key])) : 1;
+        const hasActivity = funnel ? PRIMARY_PIPELINE_STAGES.some((s) => funnel[s.key] > 0) : false;
 
         return (
-          <section className="rounded-2xl border border-border bg-surface p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-foreground">Hiring Funnel</h2>
-              <span className="text-xs text-foreground/40">All open roles</span>
+          <Card className="px-5 py-5 sm:px-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-bold tracking-tight text-foreground">Hiring Funnel</h2>
+              <span className="rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold text-foreground/60">
+                All open roles
+              </span>
             </div>
             {!canManageApps && !canManageJobs ? (
-              <p className="py-8 text-center text-sm text-foreground/40">
-                Jobs or applications permission required.
-              </p>
+              <EmptyState title="Jobs or applications permission required." />
             ) : isLoading ? (
               <div className="space-y-3">
                 {[0, 1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-6 animate-pulse rounded-full bg-muted/60" />
+                  <div key={i} className="h-3 animate-pulse rounded-full bg-secondary/70" />
                 ))}
               </div>
             ) : !hasActivity ? (
-              <p className="py-8 text-center text-sm text-foreground/40">
-                No pipeline activity yet.
-              </p>
+              <EmptyState title="No pipeline activity yet." />
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {PRIMARY_PIPELINE_STAGES.map((stage, index) => {
                   const count = funnel?.[stage.key] ?? 0;
-                  const widthPct = Math.max(3, Math.round((count / maxCount) * 100));
+                  const widthPct = count > 0 ? Math.max(3, Math.round((count / maxCount) * 100)) : 0;
                   const prevCount =
                     index > 0 ? funnel?.[PRIMARY_PIPELINE_STAGES[index - 1].key] ?? 0 : null;
                   const conversion =
                     prevCount && prevCount > 0 ? Math.round((count / prevCount) * 100) : null;
                   return (
-                    <div key={stage.key} className="flex items-center gap-3">
-                      <span className="w-20 shrink-0 text-xs font-medium text-foreground/50">
-                        {stage.label}
-                      </span>
-                      <div className="h-6 flex-1 overflow-hidden rounded-full bg-muted/50">
+                    <div key={stage.key} className="grid grid-cols-[84px_1fr_28px_44px] items-center gap-3">
+                      <span className="truncate text-xs font-medium text-foreground/85">{stage.label}</span>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
                         <div
-                          className="h-full rounded-full bg-primary/70 transition-all duration-500"
+                          className={`h-full rounded-full transition-all duration-700 ${STAGE_BAR[stage.key] ?? "bg-primary"}`}
                           style={{ width: `${widthPct}%` }}
                         />
                       </div>
-                      <span className="w-8 shrink-0 text-right text-sm font-semibold tabular-nums text-foreground">
-                        {count}
-                      </span>
-                      <span className="w-12 shrink-0 text-right text-[11px] font-medium text-foreground/35">
+                      <span className="text-right text-xs font-bold tabular-nums text-foreground">{count}</span>
+                      <span className="text-right text-[11px] font-medium text-foreground/40">
                         {conversion != null ? `${conversion}%` : "—"}
                       </span>
                     </div>
@@ -1154,119 +1109,96 @@ export function CompanyDashboard() {
                 })}
               </div>
             )}
-          </section>
+          </Card>
         );
       }
       case "stale-candidates":
         return (
-          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Needs Follow-Up</h2>
-              {canManageApps && (
-                <Link
-                  href="/dashboard/applications"
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
-                >
-                  Review all
-                </Link>
-              )}
-            </div>
-            <div className="divide-y divide-border">
+          <Card className="flex flex-col p-5">
+            <CardLabel
+              action={
+                canManageApps && (
+                  <Link href="/dashboard/applications" className={LABEL_LINK}>
+                    Review all
+                  </Link>
+                )
+              }
+            >
+              Needs follow-up
+            </CardLabel>
+            <div className="mt-4 flex flex-1 flex-col gap-2">
               {!canManageApps ? (
-                <div className="px-5 py-10 text-center text-sm text-foreground/45">
-                  Applications permission required.
-                </div>
+                <EmptyState title="Applications permission required." />
               ) : isLoading ? (
-                <div className="space-y-3 p-5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-14 animate-pulse rounded-xl bg-muted/60" />
-                  ))}
-                </div>
+                [0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary/60" />)
               ) : staleCandidates.length === 0 ? (
-                <div className="px-5 py-12 text-center">
-                  <p className="text-sm font-medium text-foreground/70">All caught up</p>
-                  <p className="mt-1 text-xs text-foreground/40">
-                    No candidates are waiting on a response.
-                  </p>
-                </div>
+                <EmptyState title="All caught up" body="No candidates are waiting on a response." />
               ) : (
                 staleCandidates.map((c) => (
                   <Link
                     key={c.id}
                     href={`/dashboard/candidates/${c.id}`}
-                    className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-muted/50"
+                    className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 transition hover:bg-primary/5"
                   >
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-content-center rounded-full text-[11px] font-bold ${c.avatarColor}`}
-                    >
+                    <span className={`grid h-8 w-8 shrink-0 place-content-center rounded-full text-[11px] font-bold ${c.avatarColor}`}>
                       {c.initials}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
-                      <p className="truncate text-xs text-foreground/40">
+                      <p className="truncate text-[13px] font-bold text-foreground">{c.name}</p>
+                      <p className="truncate text-[11px] text-foreground/45">
                         {c.jobTitle} · {c.status === "applied" ? "Applied" : "Screening"}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-500">
+                    <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-bold tabular-nums text-foreground shadow-sm">
                       {c.daysWaiting}d
                     </span>
                   </Link>
                 ))
               )}
             </div>
-          </section>
+            <p className="mt-4 text-[11px] text-foreground/40">
+              Candidates awaiting feedback longer than policy thresholds.
+            </p>
+          </Card>
         );
       case "top-jobs":
         return (
-          <section className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Top Performing Jobs</h2>
-              {canManageJobs && (
-                <Link
-                  href="/dashboard/jobs"
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary transition hover:opacity-80"
-                >
-                  View all
-                </Link>
-              )}
-            </div>
-            <div className="divide-y divide-border">
+          <Card className="flex flex-col p-5">
+            <CardLabel
+              action={
+                canManageJobs && (
+                  <Link href="/dashboard/jobs" className={LABEL_LINK}>
+                    View all
+                  </Link>
+                )
+              }
+            >
+              Top performing jobs
+            </CardLabel>
+            <div className="mt-4 flex flex-1 flex-col gap-2">
               {!canManageJobs && !canManageApps ? (
-                <div className="px-5 py-10 text-center text-sm text-foreground/45">
-                  Jobs permission required.
-                </div>
+                <EmptyState title="Jobs permission required." />
               ) : isLoading ? (
-                <div className="space-y-3 p-5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-14 animate-pulse rounded-xl bg-muted/60" />
-                  ))}
-                </div>
+                [0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary/60" />)
               ) : topJobs.length === 0 ? (
-                <div className="px-5 py-12 text-center">
-                  <p className="text-sm font-medium text-foreground/70">No applicants yet</p>
-                  <p className="mt-1 text-xs text-foreground/40">
-                    Rankings appear once candidates start applying.
-                  </p>
-                </div>
+                <EmptyState title="No applicants yet" body="Rankings appear once candidates start applying." />
               ) : (
                 topJobs.map((job, index) => (
                   <Link
                     key={job.id}
                     href={`/dashboard/jobs/${job.id}`}
-                    className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-muted/50"
+                    className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 transition hover:bg-primary/5"
                   >
-                    <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-secondary text-xs font-bold text-foreground/50">
+                    <span className="w-5 shrink-0 text-center text-xs font-bold text-foreground/80">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{job.title}</p>
-                      <p className="text-xs text-foreground/40">{job.hired} hired</p>
+                      <p className="truncate text-[13px] font-bold text-foreground">{job.title}</p>
+                      <p className="text-[11px] text-foreground/45">{job.hired} hired</p>
                     </div>
                     <span className="shrink-0 text-right">
-                      <span className="block text-base font-semibold tabular-nums text-foreground">
-                        {job.applicants}
-                      </span>
-                      <span className="block text-[10px] uppercase tracking-wide text-foreground/35">
+                      <span className="block text-sm font-bold tabular-nums text-foreground">{job.applicants}</span>
+                      <span className="block text-[9px] font-semibold uppercase tracking-[0.08em] text-foreground/35">
                         Applicants
                       </span>
                     </span>
@@ -1274,84 +1206,69 @@ export function CompanyDashboard() {
                 ))
               )}
             </div>
-          </section>
+            <p className="mt-4 text-[11px] text-foreground/40">Based on active candidate throughput.</p>
+          </Card>
         );
       case "trending-tags":
         return (
-          <section className="h-full rounded-2xl border border-border bg-surface">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-base font-semibold text-foreground">Trending Skills</h2>
-            </div>
-            <div className="px-5 py-5">
+          <Card className="p-5">
+            <h2 className="text-sm font-bold text-foreground">Trending Skills</h2>
+            <div className="mt-4">
               {!canManageApps ? (
-                <p className="py-6 text-center text-xs text-foreground/40">
-                  Applications permission required.
-                </p>
+                <p className="py-4 text-center text-xs text-foreground/40">Applications permission required.</p>
               ) : isLoading ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="h-7 w-20 animate-pulse rounded-full bg-muted/60" />
+                    <div key={i} className="h-7 w-16 animate-pulse rounded-lg bg-secondary/70" />
                   ))}
                 </div>
               ) : trendingTags.length === 0 ? (
-                <p className="py-6 text-center text-xs text-foreground/40">
-                  Tags will appear as candidates apply.
-                </p>
+                <p className="py-4 text-center text-xs text-foreground/40">Tags will appear as candidates apply.</p>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {trendingTags.map((t, index) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {trendingTags.map((t) => (
                     <span
                       key={t.tag}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        index < 2
-                          ? "bg-primary/15 text-primary"
-                          : "bg-secondary text-foreground/60"
-                      }`}
+                      className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[11.5px] font-medium text-foreground/80"
                     >
-                      {t.tag} <span className="ml-1 opacity-60">{t.count}</span>
+                      {t.tag}
+                      <span className="text-foreground/35">{t.count}</span>
                     </span>
                   ))}
                 </div>
               )}
             </div>
-          </section>
+          </Card>
         );
       case "team-snapshot":
         return (
-          <div className="flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/40">
-                Team Snapshot
-              </p>
-              <span className="grid h-8 w-8 place-content-center rounded-lg bg-secondary text-foreground/50">
-                {widgetIcon("team-snapshot")}
-              </span>
-            </div>
+          <Card className="flex flex-col p-5">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-foreground/40">Team snapshot</p>
             {!canManageTeam ? (
               <p className="mt-3 text-xs text-foreground/40">Team permission required.</p>
             ) : (
               <>
-                <p className="mt-3 text-[1.75rem] font-semibold tabular-nums tracking-tight text-foreground">
+                <p className="mt-3 text-[28px] font-bold leading-none tabular-nums tracking-tight text-foreground">
                   {isLoading ? (
-                    <span className="inline-block h-8 w-14 animate-pulse rounded bg-muted" />
+                    <span className="inline-block h-7 w-12 animate-pulse rounded bg-secondary" />
                   ) : (
                     (teamSnapshot?.total ?? 0)
                   )}
                 </p>
-                <p className="mt-1 text-xs font-medium text-foreground/45">
+                <p className="mt-1.5 text-xs font-medium text-foreground/50">
                   {teamSnapshot && teamSnapshot.pendingInvites > 0
                     ? `${teamSnapshot.pendingInvites} invite${teamSnapshot.pendingInvites === 1 ? "" : "s"} pending`
                     : "Active teammates"}
                 </p>
                 <Link
                   href="/dashboard/team"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  className="mt-3 inline-flex items-center gap-1 self-start text-xs font-semibold text-primary hover:underline"
                 >
-                  Manage team →
+                  Manage team
                 </Link>
               </>
             )}
-          </div>
+          </Card>
         );
       case "my-todos":
         return <MyTodosWidget userId={user?.id} />;
@@ -1414,46 +1331,37 @@ export function CompanyDashboard() {
         ].filter((action) => action.show);
 
         return (
-          <section className="h-full rounded-2xl border border-border bg-surface p-4">
-            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/40">
-              Quick Actions
-            </p>
+          <Card className="p-5">
+            <CardLabel>Quick actions</CardLabel>
             {actions.length === 0 ? (
-              <p className="text-xs text-foreground/40">
-                No quick actions available for your role.
-              </p>
+              <p className="mt-3 text-xs text-foreground/40">No quick actions available for your role.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {actions.map((action) => {
                   const content = (
                     <>
-                      <span className="grid h-7 w-7 place-content-center rounded-lg bg-secondary text-foreground/50">
+                      <span className="grid h-7 w-7 place-content-center rounded-lg bg-surface text-foreground/55">
                         {action.icon}
                       </span>
-                      <span className="text-xs font-medium text-foreground/75">{action.label}</span>
+                      <span className="text-xs font-semibold text-foreground/75">{action.label}</span>
                     </>
                   );
                   const className =
-                    "flex flex-col items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2.5 text-left transition hover:border-primary/30 hover:bg-primary/5";
+                    "flex cursor-pointer flex-col items-start gap-2 rounded-xl bg-secondary/50 px-3 py-2.5 text-left transition hover:bg-primary/5";
 
                   return action.href !== undefined ? (
                     <Link key={action.label} href={action.href} className={className}>
                       {content}
                     </Link>
                   ) : (
-                    <button
-                      key={action.label}
-                      type="button"
-                      onClick={action.onClick}
-                      className={className}
-                    >
+                    <button key={action.label} type="button" onClick={action.onClick} className={className}>
                       {content}
                     </button>
                   );
                 })}
               </div>
             )}
-          </section>
+          </Card>
         );
       }
       default:
@@ -1461,200 +1369,90 @@ export function CompanyDashboard() {
     }
   };
 
-  return (
-    <main className="animate-fade-up space-y-5">
-      {/* Welcome hero */}
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-surface">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at 0% 0%, rgba(var(--primary-shadow), 0.12), transparent 50%), radial-gradient(ellipse at 100% 100%, rgba(var(--primary-shadow), 0.06), transparent 50%)",
-          }}
-        />
-        <div className="relative flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
-          <div className="flex min-w-0 items-start gap-4">
-            <div className="min-w-0">
-              {tenant?.name ? (
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary/80">
-                  {tenant.name}
-                </p>
-              ) : (
-                <p className="text-xs font-medium text-foreground/40">{formatToday()}</p>
-              )}
-              <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                {getGreeting()}, {firstName} 👋
-              </h1>
-              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-foreground/50">
-                {isLoading
-                  ? "Loading your hiring overview…"
-                  : stats && stats.pendingAudit > 0
-                    ? `You have ${stats.pendingAudit} application${stats.pendingAudit === 1 ? "" : "s"} waiting for review. Let's make progress today.`
-                    : stats && stats.interviewsNext48h > 0
-                      ? `${stats.interviewsNext48h} interview${stats.interviewsNext48h === 1 ? "" : "s"} coming up in the next 48 hours — you're on track.`
-                      : "Your hiring pipeline is looking good. Here's what's happening."}
-              </p>
-              {tenant?.name ? (
-                <p className="mt-1 text-xs text-foreground/35">{formatToday()}</p>
-              ) : null}
-            </div>
-          </div>
+  const pendingReview = stats?.pendingAudit ?? 0;
 
-          <div className="flex flex-wrap gap-2">
-            {canManageApps && (
-              <Link
-                href="/dashboard/applications"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
-              >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
-                Review pipeline
-              </Link>
-            )}
-            {canManageApps && (
+  return (
+    <main className="animate-fade-up space-y-4">
+      {/* Welcome */}
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-[20px] border border-border/60 bg-surface px-6 py-6 sm:px-7">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
+            {getGreeting()}, {firstName}{" "}
+            <span className="inline-block origin-[70%_70%] animate-[home-wave_2.4s_ease-in-out_infinite]">👋</span>
+          </h1>
+          <p className="mt-1 text-sm font-medium text-foreground/60">
+            Here&apos;s what&apos;s happening with your hiring today.
+          </p>
+          <p className="mt-0.5 text-xs text-foreground/40">
+            {formatToday()}
+            {tenant?.name ? ` · ${tenant.name}` : ""}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {editing ? (
+            <>
               <button
                 type="button"
-                onClick={() => openScheduleModal()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
+                onClick={resetLayout}
+                className={`${PILL} h-9 bg-secondary px-4 hover:bg-muted`}
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zm7-7v4m-2-2h4" />
-                </svg>
-                Add meeting
+                Reset layout
               </button>
-            )}
-            {canManageJobs && (
-              <Link
-                href="/dashboard/jobs/new"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.5)] transition hover:opacity-95"
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className={`${PILL} h-9 bg-primary px-4 text-primary-foreground hover:opacity-90`}
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                Post a role
-              </Link>
-            )}
-          </div>
+                Done
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className={`${PILL} h-9 px-3.5 text-foreground/55 hover:bg-secondary hover:text-foreground`}
+              title="Rearrange, hide or add dashboard widgets"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              Customize
+            </button>
+          )}
+          {canManageApps && (
+            <Link
+              href="/dashboard/applications"
+              className="relative inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-semibold text-background transition hover:bg-primary hover:text-primary-foreground active:scale-95"
+            >
+              Review candidate
+              {pendingReview > 0 && (
+                <span className="absolute -right-1.5 -top-2 grid h-[18px] min-w-[18px] place-content-center rounded-full border-[1.5px] border-foreground bg-surface px-1 text-[10px] font-bold text-foreground">
+                  {pendingReview}
+                </span>
+              )}
+            </Link>
+          )}
         </div>
       </section>
 
-      {createError && (
-        <p className="alert-error rounded-xl px-4 py-3 text-sm">{createError}</p>
-      )}
+      {createError && <p className="alert-error rounded-xl px-4 py-3 text-sm">{createError}</p>}
 
-      {updateError && (
-        <p className="alert-error rounded-xl px-4 py-3 text-sm">{updateError}</p>
-      )}
-
-      {/* Needs attention strip */}
-      {!isLoading && canManageApps && stats && (stats.pendingAudit > 0 || stats.interviewsNext48h > 0) && (
-        <section className="grid gap-3 sm:grid-cols-2">
-          {stats.pendingAudit > 0 && (
-            <Link
-              href="/dashboard/applications"
-              className="group flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3.5 transition hover:border-amber-500/35"
-            >
-              <span className="grid h-9 w-9 shrink-0 place-content-center rounded-lg bg-amber-500/15 text-amber-400">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
-                  {stats.pendingAudit} awaiting review
-                </p>
-                <p className="text-xs text-foreground/45 group-hover:text-primary">
-                  Tap to review applications →
-                </p>
-              </div>
-            </Link>
-          )}
-          {stats.interviewsNext48h > 0 && (
-            <button
-              type="button"
-              onClick={() => openScheduleModal()}
-              className="group flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3.5 text-left transition hover:border-primary/35"
-            >
-              <span className="grid h-9 w-9 shrink-0 place-content-center rounded-lg bg-primary/15 text-primary">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
-                  {stats.interviewsNext48h} interview{stats.interviewsNext48h === 1 ? "" : "s"} soon
-                </p>
-                <p className="text-xs text-foreground/45 group-hover:text-primary">
-                  View schedule or book another →
-                </p>
-              </div>
-            </button>
-          )}
-        </section>
-      )}
+      {updateError && <p className="alert-error rounded-xl px-4 py-3 text-sm">{updateError}</p>}
 
       {lastCreatedLink && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
           <p>Interview scheduled{copied ? " — link copied" : ""}.</p>
-          <Link
-            href={lastCreatedLink}
-            className="font-medium underline-offset-2 hover:underline"
-            target="_blank"
-          >
+          <Link href={lastCreatedLink} className="font-medium underline-offset-2 hover:underline" target="_blank">
             View lobby
           </Link>
         </div>
       )}
 
-      {/* Dashboard customization toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground/40">
-          Your dashboard
-        </h2>
-        {editing ? (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetLayout}
-              className="rounded-lg border border-border bg-secondary px-3.5 py-2 text-xs font-medium text-foreground/70 transition hover:border-primary/30 hover:text-foreground"
-            >
-              Reset layout
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.5)] transition hover:opacity-95"
-            >
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              Done
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground/70 transition hover:border-primary/30 hover:text-primary"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            Edit dashboard
-          </button>
-        )}
-      </div>
-
       {/* Widget grid */}
-      <DndContext
-        sensors={dndSensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleWidgetDragEnd}
-      >
+      <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleWidgetDragEnd}>
         <SortableContext items={visibleOrder} strategy={rectSortingStrategy}>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-12">
             {visibleOrder.map((id) => (
               <DashboardWidgetFrame
                 key={id}
@@ -1671,9 +1469,7 @@ export function CompanyDashboard() {
         </SortableContext>
       </DndContext>
 
-      {editing && (
-        <WidgetLibraryTray hiddenWidgets={hiddenWidgets} onAdd={showWidget} />
-      )}
+      {editing && <WidgetLibraryTray hiddenWidgets={hiddenWidgets} onAdd={showWidget} />}
 
       <ScheduleInterviewModal
         open={scheduleOpen}
@@ -1704,67 +1500,113 @@ export function CompanyDashboard() {
         initialData={editingFormData}
       />
 
-      <PastMeetingsModal
-        open={pastMeetingsOpen}
-        onClose={() => setPastMeetingsOpen(false)}
-      />
+      <PastMeetingsModal open={pastMeetingsOpen} onClose={() => setPastMeetingsOpen(false)} />
     </main>
   );
 }
 
+/* ── Building blocks ─────────────────────────────────────────────── */
+
+const PILL =
+  "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-foreground/75 transition active:scale-95";
+
+const FIELD =
+  "h-8 rounded-lg border border-border bg-surface px-3 text-xs text-foreground outline-none focus:border-primary/40";
+
+const LABEL_LINK =
+  "cursor-pointer text-[10.5px] font-semibold uppercase tracking-[0.08em] text-foreground/40 transition hover:text-primary";
+
+const STAGE_BAR: Partial<Record<PipelineStage, string>> = {
+  applied: "bg-foreground/25",
+  screening: "bg-[#f97066]",
+  interview: "bg-primary",
+  offered: "bg-primary/70",
+  hired: "bg-emerald-500",
+};
+
+function Card({ className = "", children }: { className?: string; children: ReactNode }) {
+  return (
+    <section className={`h-full rounded-[20px] border border-border/60 bg-surface ${className}`}>{children}</section>
+  );
+}
+
+function CardLabel({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground/70">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+function EmptyState({ title, body }: { title: string; body?: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+      <p className="text-sm font-medium text-foreground/65">{title}</p>
+      {body && <p className="mt-1 text-xs text-foreground/40">{body}</p>}
+    </div>
+  );
+}
+
+type KpiTone = "success" | "primary" | "muted" | "plain";
+
+const KPI_CHIP: Record<KpiTone, string> = {
+  success: "rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  primary: "rounded-md bg-primary/10 px-2 py-0.5 text-primary",
+  muted: "rounded-md bg-secondary px-2 py-0.5 text-foreground/60",
+  plain: "text-foreground/50",
+};
+
+const KPI_DOT: Record<KpiTone, string> = {
+  success: "bg-emerald-500",
+  primary: "bg-primary",
+  muted: "bg-foreground/30",
+  plain: "bg-amber-500",
+};
+
 function KpiCard({
   label,
   value,
-  valueDisplay,
-  hint,
-  hintTone,
-  icon,
+  unit,
+  chip,
+  tone,
   href,
   onClick,
   loading,
 }: {
   label: string;
   value?: number;
-  valueDisplay?: string;
-  hint: string;
-  hintTone: "success" | "primary" | "muted";
-  icon: ReactNode;
+  unit?: string;
+  chip: string;
+  tone: KpiTone;
   href?: string;
   onClick?: () => void;
   loading?: boolean;
 }) {
-  const hintClass =
-    hintTone === "success"
-      ? "text-success"
-      : hintTone === "primary"
-        ? "text-primary"
-        : "text-foreground/40";
-
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-foreground/40">
-          {label}
-        </p>
-        <span className="grid h-8 w-8 place-content-center rounded-lg bg-secondary text-foreground/50">
-          {icon}
-        </span>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/45">{label}</p>
+        <span className={`h-2 w-2 shrink-0 rounded-full ${KPI_DOT[tone]}`} />
       </div>
-      <p className="mt-3 text-[1.75rem] font-semibold tabular-nums tracking-tight text-foreground">
+      <p className="mt-3 flex items-baseline gap-1.5 text-[32px] font-bold leading-none tracking-tight tabular-nums text-foreground">
         {loading ? (
-          <span className="inline-block h-8 w-14 animate-pulse rounded bg-muted" />
-        ) : valueDisplay != null ? (
-          valueDisplay
+          <span className="inline-block h-8 w-14 animate-pulse rounded bg-secondary" />
         ) : (
-          <AnimatedNumber value={value} />
+          <>
+            <AnimatedNumber value={value} />
+            {unit && typeof value === "number" && (
+              <span className="text-sm font-semibold tracking-normal text-foreground/45">{unit}</span>
+            )}
+          </>
         )}
       </p>
-      <p className={`mt-1 text-xs font-medium ${hintClass}`}>{hint}</p>
+      <span className={`mt-4 self-start text-[11px] font-medium ${KPI_CHIP[tone]}`}>{chip}</span>
     </>
   );
 
   const className =
-    "block rounded-2xl border border-border bg-surface p-4 transition hover:border-primary/25";
+    "flex h-full flex-col rounded-[20px] border border-border/60 bg-surface p-5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_28px_-16px_rgba(var(--primary-shadow),0.4)]";
 
   if (href) {
     return (
@@ -1776,7 +1618,7 @@ function KpiCard({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={`${className} w-full text-left`}>
+      <button type="button" onClick={onClick} className={`${className} w-full cursor-pointer`}>
         {body}
       </button>
     );
@@ -1787,40 +1629,47 @@ function KpiCard({
 
 function FeedRow({ item }: { item: FeedItem }) {
   const badgeStyles: Record<NonNullable<FeedItem["badge"]>, string> = {
-    "AI+": "bg-primary/20 text-primary",
-    NEW: "bg-emerald-500/15 text-emerald-400",
-    PRO: "bg-amber-500/15 text-amber-300",
+    "AI+": "bg-primary text-primary-foreground",
+    NEW: "bg-emerald-500 text-white",
+    PRO: "bg-amber-500 text-white",
   };
+  const high = item.matchScore != null && item.matchScore >= 70;
+  const href = `/dashboard/candidates/${item.id}`;
 
   return (
-    <div className="flex items-center gap-3 px-5 py-4 transition hover:bg-muted/50">
-      <div className="relative shrink-0">
-        <span
-          className={`grid h-11 w-11 place-content-center rounded-full text-xs font-bold ${item.avatarColor}`}
-        >
+    <div className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-secondary/50 sm:gap-4">
+      <Link href={href} className="relative shrink-0">
+        <span className={`grid h-10 w-10 place-content-center rounded-full text-xs font-bold ${item.avatarColor}`}>
           {item.initials}
         </span>
         {item.badge && (
           <span
-            className={`absolute -bottom-1 -right-1 rounded px-1 py-px text-[9px] font-bold leading-none ${badgeStyles[item.badge]}`}
+            className={`absolute -bottom-1 -right-1 rounded px-1 py-px text-[8px] font-bold leading-none ${badgeStyles[item.badge]}`}
           >
             {item.badge}
           </span>
         )}
-      </div>
+      </Link>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
-        <p className="mt-0.5 truncate text-xs text-foreground/45">
-          {item.jobTitle}
-          {item.appliedAgo ? ` — Applied ${item.appliedAgo}` : ""}
+        <Link href={href} className="block truncate text-sm font-bold text-foreground transition hover:text-primary">
+          {item.name}
+        </Link>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-foreground/50">
+          <span className="truncate">
+            {item.jobTitle}
+            {item.appliedAgo ? " — Applied" : ""}
+          </span>
+          {item.appliedAgo && (
+            <span className="shrink-0 rounded px-1.5 text-[10px] ring-1 ring-border">{item.appliedAgo}</span>
+          )}
         </p>
         {item.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {item.tags.map((tag) => (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {item.tags.slice(0, 4).map((tag) => (
               <span
                 key={tag}
-                className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground/50"
+                className="rounded-md border border-border/70 px-2 py-0.5 text-[10.5px] font-medium text-foreground/60"
               >
                 {tag}
               </span>
@@ -1829,50 +1678,40 @@ function FeedRow({ item }: { item: FeedItem }) {
         )}
       </div>
 
-      <div className="hidden shrink-0 text-right sm:block">
+      <div className="hidden w-[78px] shrink-0 text-right sm:block">
         {item.matchScore != null ? (
           <>
-            <p className="text-lg font-semibold tabular-nums text-primary">
+            <p className={`text-base font-bold tabular-nums ${high ? "text-primary" : "text-foreground/35"}`}>
               {item.matchScore}%
             </p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-foreground/35">
-              Match Score
-            </p>
+            <p className="text-[8.5px] font-semibold uppercase tracking-[0.08em] text-foreground/35">Match score</p>
           </>
         ) : (
           <p className="text-xs text-foreground/35">Unscored</p>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Link
+          href={href}
+          className="rounded-full bg-foreground px-3.5 py-1.5 text-[11px] font-semibold text-background transition hover:bg-primary hover:text-primary-foreground active:scale-95"
+        >
+          Details
+        </Link>
         {item.resumeUrl ? (
           <a
             href={item.resumeUrl}
             target="_blank"
             rel="noreferrer"
-            aria-label="View resume"
-            className="grid h-8 w-8 place-content-center rounded-lg text-foreground/35 transition hover:bg-secondary hover:text-foreground"
+            className="hidden rounded-full border border-border px-3.5 py-1.5 text-[11px] font-semibold text-foreground/75 transition hover:border-primary/40 hover:text-primary active:scale-95 sm:inline-block"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+            Resume
           </a>
         ) : (
-          <span className="grid h-8 w-8 place-content-center rounded-lg text-foreground/20">
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+          <span className="hidden cursor-not-allowed rounded-full border border-border/60 px-3.5 py-1.5 text-[11px] font-semibold text-foreground/30 sm:inline-block">
+            Resume
           </span>
         )}
-        <Link
-          href={`/dashboard/candidates/${item.id}`}
-          aria-label="Open candidate"
-          className="grid h-8 w-8 place-content-center rounded-lg text-foreground/35 transition hover:bg-secondary hover:text-foreground"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
-        </Link>
       </div>
     </div>
   );

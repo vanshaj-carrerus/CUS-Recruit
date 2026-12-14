@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
@@ -14,19 +14,9 @@ import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
 import { buildInviteMailto } from "@/lib/interview-invite";
 import { formatExpectedSalary } from "@/lib/job-settings";
-import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, getNextPipelineStage, type PipelineStage } from "@/lib/stages";
+import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
 import { formatRelativeTime, formatShortDate } from "@/lib/time";
 import type { Candidate, Job } from "@/lib/types";
-import { btnPrimary, btnSecondary } from "@/lib/ui";
-
-const AVATAR_COLORS = [
-  "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
-  "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
-  "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
-  "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
-  "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-  "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300",
-];
 
 type ActivityTab = "activity" | "details" | "files";
 
@@ -37,78 +27,171 @@ export type CandidateNavItem = {
   avatarColor: string;
 };
 
+/** Badge colours per pipeline stage (light pill + strong text). */
+const STAGE_BADGE: Record<string, string> = {
+  applied: "bg-[#E1F5EA] text-[#1F8A50]",
+  screening: "bg-[#FFF1E2] text-[#C2620A]",
+  interview: "bg-[#EEEAFD] text-[#7C4DFF]",
+  offered: "bg-[#FFF6D9] text-[#A07400]",
+  hired: "bg-[#E1F5EA] text-[#1F8A50]",
+  on_hold: "bg-[#F1F1F5] text-[#4B5563]",
+  rejected: "bg-[#FDE6E6] text-[#D93636]",
+};
+
+/** Dot colours in the stage dropdown. */
+const STAGE_DOT: Record<string, string> = {
+  applied: "#A1A1AA",
+  screening: "#9CA3AF",
+  interview: "#A78BFA",
+  offered: "#FCD34D",
+  hired: "#6EE7B7",
+  on_hold: "#D4D4D8",
+  rejected: "#F87171",
+};
+
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
 }
 
-function colorFor(name: string) {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash + name.charCodeAt(i) * (i + 1)) % AVATAR_COLORS.length;
-  }
-  return AVATAR_COLORS[hash];
-}
-
 function stageMeta(status: string) {
-  return (
-    PIPELINE_STAGES.find((stage) => stage.key === status) ?? {
-      key: status,
-      label: status,
-      color: "bg-muted text-foreground/60",
-    }
-  );
+  return PIPELINE_STAGES.find((stage) => stage.key === status) ?? { key: status, label: status };
 }
 
 function sourceLabel(source: Candidate["source"]) {
   return source === "manual" ? "Added by admin" : "Applied";
 }
 
-function sourceBadgeClass(source: Candidate["source"]) {
-  return source === "manual"
-    ? "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
-    : "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300";
-}
-
 function formatValue(value: unknown): string {
-  if (value == null || value === "") return "Empty";
+  if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "Empty";
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }
 
-function DetailField({
-  icon,
-  label,
-  children,
-  hoverTitle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  children: React.ReactNode;
-  hoverTitle?: string;
-}) {
+function Icon({ d, className = "h-4 w-4" }: { d: string | string[]; className?: string }) {
   return (
-    // Values are shown icon-only to stay compact, so the tooltip carries the field meaning.
-    <div title={hoverTitle ?? label} className="flex items-start gap-3 py-2.5">
-      <span
-        title={label}
-        className="mt-0.5 grid h-5 w-5 shrink-0 place-content-center text-foreground/35"
-      >
-        {icon}
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
+      {(Array.isArray(d) ? d : [d]).map((p) => (
+        <path key={p} strokeLinecap="round" strokeLinejoin="round" d={p} />
+      ))}
+    </svg>
+  );
+}
+
+const I = {
+  mail: "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+  phone:
+    "M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z",
+  link: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
+  pin: [
+    "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z",
+    "M15 11a3 3 0 11-6 0 3 3 0 016 0z",
+  ],
+  hash: "M7 20l4-16m2 16l4-16M6 9h14M4 15h14",
+  calendar: "M8 7V3m8 4V3M4 11h16M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+  cap: [
+    "M12 14l9-5-9-5-9 5 9 5z",
+    "M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z",
+  ],
+  bulb: "M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z",
+  chevDown: "M19 9l-7 7-7-7",
+  chevLeft: "M15 19l-7-7 7-7",
+  chevRight: "M9 5l7 7-7 7",
+  video:
+    "M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z",
+  chat: "M8 10h.01M12 10h.01M16 10h.01M21 16a2 2 0 01-2 2H7l-4 4V6a2 2 0 012-2h14a2 2 0 012 2v10z",
+  file: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+  external: "M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14",
+  close: "M6 18L18 6M6 6l12 12",
+};
+
+function DetailRow({ icon, label, children }: { icon: string | string[]; label: string; children: React.ReactNode }) {
+  return (
+    <div title={label} className="flex items-start gap-3 py-[7px]">
+      <span className="mt-[1px] shrink-0 text-[#9CA3AF]">
+        <Icon d={icon} className="h-[15px] w-[15px]" />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="sr-only">{label}</p>
-        <div className="text-sm text-foreground/80">{children}</div>
-      </div>
+      <span className="sr-only">{label}</span>
+      <div className="min-w-0 flex-1 text-[12.5px] leading-[18px] text-[#1F2937]">{children}</div>
     </div>
   );
 }
 
-function EmptyValue() {
-  return <span className="text-foreground/35">Empty</span>;
+const ACTION_BTN =
+  "inline-flex h-[30px] items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 text-[12px] font-medium text-[#1F2937] transition hover:border-[#D9CCFF] hover:bg-[#F7F5FF] active:scale-95 disabled:opacity-60";
+
+function StageDropdown({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  disabled?: boolean;
+  onChange: (stage: PipelineStage) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        title="Change stage"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex h-[26px] items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white pl-2.5 pr-2 text-[11px] font-medium text-[#1F2937] transition hover:border-[#D9CCFF] disabled:opacity-60"
+      >
+        {stageMeta(value).label}
+        <Icon d={I.chevDown} className={`h-3 w-3 text-[#6B7280] transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="animate-scale-in absolute right-0 top-[calc(100%+6px)] z-20 w-[72px] min-w-max rounded-lg border border-[#ECEDF2] bg-white py-1 shadow-[0_12px_32px_-12px_rgba(17,24,39,0.25)]"
+        >
+          {PIPELINE_STAGES.map((s) => {
+            const active = s.key === value;
+            return (
+              <li key={s.key}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    setOpen(false);
+                    onChange(s.key);
+                  }}
+                  className={`flex w-full items-center gap-2 px-2.5 py-[7px] text-left text-[10.5px] transition hover:bg-[#F7F5FF] ${
+                    active ? "font-medium text-[#9365FF]" : "text-[#6B7280]"
+                  }`}
+                >
+                  <span
+                    className="h-[5px] w-[5px] shrink-0 rounded-full"
+                    style={{ background: active ? "#9365FF" : STAGE_DOT[s.key] ?? "#D4D4D8" }}
+                  />
+                  {s.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function CandidateDetailModal({
@@ -211,7 +294,7 @@ export function CandidateDetailModal({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       // The scheduling dialog stacks on top and owns Escape/arrow keys while open.
-      if (scheduleOpen || confirmDelete) return;
+      if (scheduleOpen || confirmDelete || emailOpen) return;
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && index > 0) onNavigate(candidates[index - 1].id);
       if (e.key === "ArrowRight" && index >= 0 && index < candidates.length - 1) {
@@ -225,10 +308,9 @@ export function CandidateDetailModal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, onNavigate, candidates, index, scheduleOpen, confirmDelete]);
+  }, [open, onClose, onNavigate, candidates, index, scheduleOpen, confirmDelete, emailOpen]);
 
   const initials = candidate ? getInitials(candidate.name) : "";
-  const avatarColor = candidate ? colorFor(candidate.name) : "";
   const stage = candidate ? stageMeta(candidate.status) : null;
 
   const phoneDisplay = candidate
@@ -240,10 +322,7 @@ export function CandidateDetailModal({
     const items: { id: string; title: string; detail: string; when: string }[] = [
       {
         id: "created",
-        title:
-          candidate.source === "manual"
-            ? "Candidate added by admin"
-            : "Candidate applied",
+        title: candidate.source === "manual" ? "Candidate added by admin" : "Candidate applied",
         detail: job
           ? `${candidate.source === "manual" ? "Sourced to" : "Applied to"} ${job.title}`
           : "Recorded in your pipeline",
@@ -278,6 +357,17 @@ export function CandidateDetailModal({
 
     return items;
   }, [candidate, job]);
+
+  const files = useMemo(() => {
+    if (!candidate) return [];
+    const list: { label: string; url: string }[] = [];
+    if (candidate.resumeUrl) list.push({ label: "Resume / CV", url: candidate.resumeUrl });
+    for (const url of candidate.additionalFileUrls ?? []) {
+      list.push({ label: decodeURIComponent(url.split("/").pop() || url), url });
+    }
+    if (candidate.videoUrl) list.push({ label: "Video", url: candidate.videoUrl });
+    return list;
+  }, [candidate]);
 
   const handleStageChange = async (status: PipelineStage) => {
     if (!candidate || !onStatusChange || status === candidate.status) return;
@@ -364,121 +454,76 @@ export function CandidateDetailModal({
 
   if (!open || !mounted || !candidateId) return null;
 
+  const primaryIdx = candidate
+    ? PRIMARY_PIPELINE_STAGES.findIndex((x) => x.key === candidate.status)
+    : -1;
+
+  const detailEntries: [string, unknown][] = candidate
+    ? [
+        ["Work authorized", candidate.workAuthorized],
+        ...Object.entries(candidate.screeningAnswers ?? {}),
+      ]
+    : [];
+
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-stretch justify-center sm:items-center sm:px-4 sm:py-6">
+    <div className="fixed inset-0 z-100 flex items-stretch justify-center sm:items-center sm:px-6 sm:py-6">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-foreground/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#111111]/70 backdrop-blur-[2px]"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Candidate details"
-        className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-surface shadow-2xl sm:h-[min(92vh,880px)] sm:max-w-6xl sm:rounded-2xl sm:border sm:border-border"
+        className="animate-scale-in relative z-10 flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_40px_120px_-28px_rgba(0,0,0,0.6)] sm:h-[min(92vh,716px)] sm:max-w-[1070px] sm:rounded-[24px]"
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={index <= 0}
-              onClick={() => index > 0 && onNavigate(candidates[index - 1].id)}
-              className="grid h-8 w-8 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted disabled:opacity-30"
-              aria-label="Previous candidate"
-              title="Previous candidate (←)"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <span
-              className="text-sm font-medium text-foreground/55"
-              title="Position in list"
-            >
-              {index >= 0 ? `${index + 1} of ${candidates.length}` : "—"}
-            </span>
-            <button
-              type="button"
-              disabled={index < 0 || index >= candidates.length - 1}
-              onClick={() =>
-                index >= 0 &&
-                index < candidates.length - 1 &&
-                onNavigate(candidates[index + 1].id)
-              }
-              className="grid h-8 w-8 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted disabled:opacity-30"
-              aria-label="Next candidate"
-              title="Next candidate (→)"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="grid h-9 w-9 place-content-center rounded-lg text-foreground/50 transition hover:bg-muted hover:text-foreground"
-              aria-label="Close"
-              title="Close (Esc)"
-            >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 z-10 grid h-8 w-8 place-content-center rounded-full text-[#9CA3AF] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
+          aria-label="Close"
+          title="Close (Esc)"
+        >
+          <Icon d={I.close} />
+        </button>
 
         {isLoading ? (
           <div className="grid flex-1 place-content-center gap-3 p-8">
-            <div className="h-10 w-48 animate-pulse rounded-lg bg-muted" />
-            <div className="h-4 w-64 animate-pulse rounded bg-muted/70" />
+            <div className="h-10 w-48 animate-pulse rounded-lg bg-[#F3F4F6]" />
+            <div className="h-4 w-64 animate-pulse rounded bg-[#F3F4F6]" />
           </div>
         ) : error || !candidate ? (
           <div className="grid flex-1 place-content-center p-8 text-center">
-            <p className="text-sm font-medium text-foreground/70">
-              {error || "Candidate not found."}
-            </p>
-            <button type="button" onClick={onClose} className={`${btnSecondary} mt-4`}>
+            <p className="text-sm font-medium text-[#4B5563]">{error || "Candidate not found."}</p>
+            <button type="button" onClick={onClose} className={`${ACTION_BTN} mx-auto mt-4`}>
               Close
             </button>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.78fr)]">
             {/* Left column */}
-            <div className="overflow-y-auto border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
-              <div className="flex items-start gap-4">
-                <span
-                  title={candidate.name}
-                  className={`grid h-16 w-16 shrink-0 place-content-center rounded-full text-lg font-bold ${avatarColor}`}
-                >
+            <div className="overflow-y-auto px-6 pb-6 pt-10 sm:px-10 lg:border-r lg:border-[#F0F0F4]">
+              <div className="flex items-start gap-3">
+                <span className="grid h-[46px] w-[46px] shrink-0 place-content-center rounded-full bg-[#EEEAFD] text-[15px] font-bold text-[#9365FF]">
                   {initials}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <h2 className="text-[17px] font-bold leading-tight tracking-[-0.01em] text-[#111827]">
                     {candidate.name}
                   </h2>
-                  <p
-                    className="mt-1 text-sm text-foreground/55"
-                    title={job ? "Job applied to" : "No job linked"}
-                  >
+                  <p className="mt-1 text-[11.5px] text-[#6B7280]">
                     {job ? `${job.title}${job.team ? ` · ${job.team}` : ""}` : "No job linked"}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span
-                      title="Source"
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${sourceBadgeClass(candidate.source)}`}
-                    >
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-[#E1F5EA] px-2.5 py-[3px] text-[10.5px] font-medium text-[#1F8A50]">
                       {sourceLabel(candidate.source)}
                     </span>
                     {stage && (
                       <span
-                        title="Current stage"
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stage.color}`}
+                        className={`rounded-full px-2.5 py-[3px] text-[10.5px] font-medium ${STAGE_BADGE[stage.key] ?? "bg-[#F1F1F5] text-[#4B5563]"}`}
                       >
                         {stage.label}
                       </span>
@@ -487,234 +532,152 @@ export function CandidateDetailModal({
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-7">
                 <button
                   type="button"
                   title={detailsOpen ? "Hide details" : "Show details"}
                   onClick={() => setDetailsOpen((v) => !v)}
                   className="flex w-full items-center justify-between text-left"
                 >
-                  <h3 className="text-sm font-semibold text-foreground">Candidate details</h3>
-                  <svg
-                    className={`h-4 w-4 text-foreground/40 transition ${detailsOpen ? "rotate-180" : ""}`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
+                  <h3 className="text-[12.5px] font-semibold text-[#111827]">Candidate details</h3>
+                  <Icon
+                    d={I.chevDown}
+                    className={`h-3.5 w-3.5 text-[#6B7280] transition ${detailsOpen ? "rotate-180" : ""}`}
+                  />
                 </button>
 
                 {detailsOpen && (
-                  <div className="mt-2 divide-y divide-border/60">
-                    <DetailField
-                      label="Email"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                      }
-                    >
-                      <a href={`mailto:${candidate.email}`} className="text-primary hover:underline">
+                  <div className="mt-2">
+                    <DetailRow icon={I.mail} label="Email">
+                      <a href={`mailto:${candidate.email}`} className="text-[#7C4DFF] hover:underline">
                         {candidate.email}
                       </a>
-                    </DetailField>
-                    <DetailField
-                      label="Phone"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                        </svg>
-                      }
-                    >
-                      {phoneDisplay || <EmptyValue />}
-                    </DetailField>
-                    <DetailField
-                      label="LinkedIn profile"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                        </svg>
-                      }
-                    >
+                    </DetailRow>
+                    <DetailRow icon={I.phone} label="Phone">
+                      {phoneDisplay || "—"}
+                    </DetailRow>
+                    <DetailRow icon={I.link} label="LinkedIn profile">
                       {candidate.linkedinUrl ? (
                         <a
                           href={candidate.linkedinUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="break-all text-primary hover:underline"
+                          className="break-all text-[#7C4DFF] hover:underline"
                         >
                           {candidate.linkedinUrl}
                         </a>
                       ) : (
-                        <EmptyValue />
+                        "—"
                       )}
-                    </DetailField>
-                    <DetailField
-                      label="Preferred locations"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                      }
-                    >
+                    </DetailRow>
+                    <DetailRow icon={I.pin} label="Preferred locations">
                       {candidate.preferredLocations?.length ? (
                         <div className="flex flex-wrap gap-1.5">
                           {candidate.preferredLocations.map((loc) => (
                             <span
                               key={loc}
-                              className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-primary"
+                              className="rounded-[4px] bg-[#EEEAFD] px-2 py-[1px] text-[11px] text-[#7C4DFF]"
                             >
                               {loc}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <EmptyValue />
+                        "—"
                       )}
-                    </DetailField>
-                    <DetailField
-                      label="Expected salary"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-                        </svg>
-                      }
-                    >
+                    </DetailRow>
+                    <DetailRow icon={I.hash} label="Expected salary">
                       {candidate.expectedSalary != null
                         ? formatExpectedSalary({
                             amount: candidate.expectedSalary,
                             currency: candidate.salaryCurrency,
                             period: candidate.salaryPeriod,
                           })
-                        : <EmptyValue />}
-                    </DetailField>
-                    <DetailField
-                      label="Years of experience"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                      }
-                    >
-                      {candidate.yearsExperience != null
-                        ? `${candidate.yearsExperience} years`
-                        : <EmptyValue />}
-                    </DetailField>
-                    <DetailField
-                      label="Education"
-                      icon={
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                        </svg>
-                      }
-                    >
-                      {candidate.education || <EmptyValue />}
-                    </DetailField>
+                        : "—"}
+                    </DetailRow>
+                    <DetailRow icon={I.calendar} label="Years of experience">
+                      {candidate.yearsExperience != null ? `${candidate.yearsExperience} years` : "—"}
+                    </DetailRow>
+                    <DetailRow icon={I.cap} label="Education">
+                      {candidate.education || "—"}
+                    </DetailRow>
                     {candidate.skills?.length ? (
-                      <DetailField
-                        label="Skills"
-                        icon={
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                          </svg>
-                        }
-                      >
+                      <DetailRow icon={I.bulb} label="Skills">
                         <div className="flex flex-wrap gap-1.5">
                           {candidate.skills.map((skill) => (
                             <span
                               key={skill}
-                              className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                              className="rounded-[4px] bg-[#F1F1F5] px-2 py-[1px] text-[11px] text-[#374151]"
                             >
                               {skill}
                             </span>
                           ))}
                         </div>
-                      </DetailField>
+                      </DetailRow>
                     ) : null}
                   </div>
                 )}
               </div>
 
               {job && (
-                <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4">
+                <div className="mt-4 rounded-xl border border-[#ECEDF2] bg-white px-4 py-3.5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-foreground">{job.title}</p>
-                      <p className="mt-1 text-xs text-foreground/50">
+                      <p className="text-[13px] font-semibold text-[#111827]">{job.title}</p>
+                      <p className="mt-1 text-[11px] text-[#9CA3AF]">
                         {candidate.source === "manual" ? "Added" : "Applied"} on{" "}
                         {formatShortDate(candidate.createdAt)}
                         {job.team ? ` · ${job.team}` : ""}
                       </p>
                     </div>
-                    <select
+                    <StageDropdown
                       value={candidate.status}
-                      title="Change stage"
                       disabled={isUpdating || !onStatusChange}
-                      onChange={(e) =>
-                        void handleStageChange(e.target.value as PipelineStage)
-                      }
-                      className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15"
-                    >
-                      {PIPELINE_STAGES.map((s) => (
-                        <option key={s.key} value={s.key}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(s) => void handleStageChange(s)}
+                    />
                   </div>
 
-                  <div className="mt-4 flex gap-1">
+                  <div className="mt-3 flex gap-1.5">
                     {PRIMARY_PIPELINE_STAGES.map((s, i) => {
-                      const currentIdx = PRIMARY_PIPELINE_STAGES.findIndex(
-                        (x) => x.key === candidate.status,
-                      );
-                      const filled = currentIdx >= 0 && i <= currentIdx;
+                      const filled = primaryIdx >= 0 ? i <= primaryIdx : i === 0;
                       return (
                         <div
                           key={s.key}
-                          className={`h-1.5 flex-1 rounded-full ${
-                            filled ? "bg-primary" : "bg-border"
-                          }`}
-                          title={filled ? `${s.label} · done` : s.label}
+                          className={`h-[5px] flex-1 rounded-full ${filled ? "bg-[#7C4DFF]" : "bg-[#D8D9EE]"}`}
+                          title={s.label}
                         />
                       );
                     })}
                   </div>
 
-                  {(candidate.education || candidate.preferredLocations?.length) && (
+                  {candidate.education && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {candidate.education && (
-                        <span className="rounded-md bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground/55">
-                          {candidate.education}
-                        </span>
-                      )}
+                      <span className="rounded-md bg-[#F1F1F5] px-2.5 py-1 text-[10.5px] text-[#374151]">
+                        {candidate.education}
+                      </span>
                     </div>
                   )}
                 </div>
               )}
 
               {(candidate.coverLetter || candidate.notes) && (
-                <div className="mt-6 space-y-4">
+                <div className="mt-5 space-y-4">
                   {candidate.coverLetter && (
                     <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground/40">
+                      <h4 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
                         Cover letter
                       </h4>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/75">
+                      <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#374151]">
                         {candidate.coverLetter}
                       </p>
                     </div>
                   )}
                   {candidate.notes && (
                     <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground/40">
+                      <h4 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
                         Internal notes
                       </h4>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/75">
+                      <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#374151]">
                         {candidate.notes}
                       </p>
                     </div>
@@ -724,12 +687,10 @@ export function CandidateDetailModal({
             </div>
 
             {/* Right column */}
-            <div className="flex min-h-0 flex-col bg-muted/20">
-              <div className="shrink-0 border-b border-border px-4 pt-3 sm:px-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">Activity</h3>
-                </div>
-                <div className="mt-3 flex gap-4 overflow-x-auto">
+            <div className="flex min-h-0 flex-col">
+              <div className="shrink-0 px-6 pt-10 sm:px-11">
+                <h3 className="text-[13px] font-semibold text-[#111827]">Activity</h3>
+                <div className="mt-2 flex gap-1">
                   {(
                     [
                       ["activity", "Activity", "Event timeline"],
@@ -742,10 +703,10 @@ export function CandidateDetailModal({
                       type="button"
                       title={hint}
                       onClick={() => setTab(key)}
-                      className={`shrink-0 border-b-2 pb-2.5 text-sm font-medium transition ${
+                      className={`shrink-0 border-b-2 px-2 pb-1.5 text-[11.5px] font-medium transition ${
                         tab === key
-                          ? "border-primary text-primary"
-                          : "border-transparent text-foreground/45 hover:text-foreground/70"
+                          ? "border-[#7C4DFF] text-[#7C4DFF]"
+                          : "border-transparent text-[#4B5563] hover:text-[#111827]"
                       }`}
                     >
                       {label}
@@ -754,20 +715,21 @@ export function CandidateDetailModal({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="flex-1 overflow-y-auto px-6 pb-6 pt-6 sm:px-11">
                 {tab === "activity" && (
-                  <ul className="space-y-4">
-                    {activityItems.map((item) => (
-                      <li key={item.id} className="flex gap-3">
-                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                  <ul>
+                    {activityItems.map((item, i) => (
+                      <li key={item.id} className="relative flex gap-3.5 pb-6 last:pb-0">
+                        {i < activityItems.length - 1 && (
+                          <span className="absolute left-[5px] top-3 h-[calc(100%-4px)] w-px bg-[#D8D9EE]" />
+                        )}
+                        <span className="relative mt-[3px] h-[11px] w-[11px] shrink-0 rounded-full bg-[#7C4DFF] ring-[3px] ring-[#E4DCFF]" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-sm font-medium text-foreground">{item.title}</p>
-                            <span className="shrink-0 text-[11px] text-foreground/40">
-                              {item.when}
-                            </span>
+                            <p className="text-[12.5px] font-semibold text-[#111827]">{item.title}</p>
+                            <span className="shrink-0 text-[10.5px] text-[#6B7280]">{item.when}</span>
                           </div>
-                          <p className="mt-0.5 text-xs leading-relaxed text-foreground/55">
+                          <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-[#6B7280]">
                             {item.detail}
                           </p>
                         </div>
@@ -777,67 +739,40 @@ export function CandidateDetailModal({
                 )}
 
                 {tab === "details" && (
-                  <dl className="space-y-3 text-sm">
-                    <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wider text-foreground/40">
-                        Work authorized
-                      </dt>
-                      <dd className="mt-1 text-foreground/75">
-                        {formatValue(candidate.workAuthorized)}
-                      </dd>
-                    </div>
-                    {Object.entries(candidate.screeningAnswers ?? {}).map(([key, value]) => (
-                      <div key={key}>
-                        <dt className="text-xs font-semibold uppercase tracking-wider text-foreground/40">
-                          {key}
+                  <dl>
+                    {detailEntries.map(([key, value]) => (
+                      <div key={key} className="flex items-start justify-between gap-6 py-[9px]">
+                        <dt className="text-[9.5px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+                          {key.replace(/\s+/g, " ")}
                         </dt>
-                        <dd className="mt-1 text-foreground/75">{formatValue(value)}</dd>
+                        <dd className="text-right text-[11.5px] text-[#111827]">{formatValue(value)}</dd>
                       </div>
                     ))}
-                    {Object.keys(candidate.screeningAnswers ?? {}).length === 0 &&
-                      candidate.workAuthorized == null && (
-                        <p className="text-sm text-foreground/45">No extra details recorded.</p>
-                      )}
                   </dl>
                 )}
 
                 {tab === "files" && (
-                  <div className="space-y-3">
-                    {candidate.resumeUrl ? (
-                      <a
-                        href={candidate.resumeUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-primary transition hover:border-primary/30"
-                      >
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        View resume / CV
-                      </a>
+                  <div className="max-w-[240px] space-y-2">
+                    {files.length === 0 ? (
+                      <p className="text-[12px] text-[#9CA3AF]">No files uploaded.</p>
                     ) : (
-                      <p className="text-sm text-foreground/45">No resume uploaded.</p>
-                    )}
-                    {candidate.additionalFileUrls?.map((url) => (
-                      <a
-                        key={url}
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-primary transition hover:border-primary/30"
-                      >
-                        {url.split("/").pop() || url}
-                      </a>
-                    ))}
-                    {candidate.videoUrl && (
-                      <a
-                        href={candidate.videoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-primary transition hover:border-primary/30"
-                      >
-                        Open video
-                      </a>
+                      files.map((f) => (
+                        <a
+                          key={f.url}
+                          href={f.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group flex items-center gap-3 rounded-lg bg-[#F7F7FA] px-2 py-1.5 transition hover:bg-[#F1EDFF]"
+                        >
+                          <span className="grid h-[30px] w-[30px] shrink-0 place-content-center rounded-md bg-[#EEEAFD] text-[#9365FF]">
+                            <Icon d={I.file} className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-[#111827]">
+                            {f.label}
+                          </span>
+                          <Icon d={I.external} className="h-3.5 w-3.5 shrink-0 text-[#6B7280] group-hover:text-[#7C4DFF]" />
+                        </a>
+                      ))
                     )}
                   </div>
                 )}
@@ -848,161 +783,147 @@ export function CandidateDetailModal({
 
         {/* Bottom action bar */}
         {candidate && !isLoading && !error && (
-          <div className="shrink-0 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
-            {interviewError && (
-              <p className="mx-auto mb-2.5 max-w-3xl rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {interviewError}
-              </p>
-            )}
-
-            {scoreToast && (
-              <p
-                className={`mx-auto mb-2.5 max-w-3xl rounded-lg border px-3 py-2 text-xs ${
-                  scoreToast.toLowerCase().includes("fail")
-                    ? "border-destructive/30 bg-destructive/10 text-destructive"
-                    : "border-primary/25 bg-primary/5 text-primary"
-                }`}
-              >
-                {scoreToast}
-              </p>
-            )}
-
-            {createdInterview && (
-              <div className="mx-auto mb-2.5 flex max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2">
-                <span className="text-xs font-semibold text-primary">
-                  {linkCopied ? "Meeting created · link copied" : "Meeting created"}
-                </span>
-                {createdInterview.joinUrl && (
-                  <>
-                    <a
-                      href={createdInterview.joinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Opens in new tab"
-                      className="text-xs font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
-                    >
-                      Open lobby
-                    </a>
-                    <a
-                      href={buildInviteMailto(
-                        candidate,
-                        createdInterview.topic,
-                        createdInterview.joinUrl,
-                      )}
-                      title="Email join link"
-                      className="text-xs font-medium text-primary underline decoration-primary/40 hover:decoration-primary"
-                    >
-                      Email link to candidate
-                    </a>
-                  </>
+          <div className="mx-6 shrink-0 border-t border-[#F0F0F4] py-4 sm:mx-10">
+            {(interviewError || scoreToast || createdInterview) && (
+              <div className="mb-3 flex flex-wrap justify-center gap-2">
+                {interviewError && (
+                  <p className="rounded-lg bg-[#FFF2F2] px-3 py-1.5 text-[11.5px] text-[#D93636]">{interviewError}</p>
+                )}
+                {scoreToast && (
+                  <p
+                    className={`rounded-lg px-3 py-1.5 text-[11.5px] ${
+                      scoreToast.toLowerCase().includes("fail")
+                        ? "bg-[#FFF2F2] text-[#D93636]"
+                        : "bg-[#EEEAFD] text-[#7C4DFF]"
+                    }`}
+                  >
+                    {scoreToast}
+                  </p>
+                )}
+                {createdInterview && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#EEEAFD] px-3 py-1.5 text-[11.5px] text-[#7C4DFF]">
+                    <span className="font-semibold">
+                      {linkCopied ? "Meeting created · link copied" : "Meeting created"}
+                    </span>
+                    {createdInterview.joinUrl && (
+                      <>
+                        <a href={createdInterview.joinUrl} target="_blank" rel="noreferrer" className="underline">
+                          Open lobby
+                        </a>
+                        <a
+                          href={buildInviteMailto(candidate, createdInterview.topic, createdInterview.joinUrl)}
+                          className="underline"
+                        >
+                          Email link to candidate
+                        </a>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
             )}
 
-            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-1 sm:gap-2">
-              {onStatusChange &&
-                (() => {
-                  const next = getNextPipelineStage(candidate.status);
-                  if (!next) return null;
-                  const nextLabel =
-                    PIPELINE_STAGES.find((stage) => stage.key === next)?.label ?? next;
-                  return (
-                    <button
-                      type="button"
-                      disabled={isUpdating}
-                      title={`Move to ${nextLabel}`}
-                      onClick={() => void handleStageChange(next)}
-                      className={`${btnPrimary} text-xs`}
-                    >
-                      Next stage · {nextLabel}
-                    </button>
-                  );
-                })()}
-
-              {canScheduleInterviews && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 lg:w-[220px]">
                 <button
                   type="button"
-                  disabled={creatingInterview}
-                  title="Schedule meeting"
-                  onClick={openSchedule}
-                  className={`${btnSecondary} text-xs`}
+                  disabled={index <= 0}
+                  onClick={() => index > 0 && onNavigate(candidates[index - 1].id)}
+                  className="grid h-7 w-7 place-content-center rounded-full text-[#111827] transition hover:bg-[#F3F4F6] disabled:opacity-30"
+                  aria-label="Previous candidate"
+                  title="Previous candidate (←)"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  {creatingInterview ? "Creating meeting…" : "Meeting"}
+                  <Icon d={I.chevLeft} className="h-3.5 w-3.5" />
                 </button>
-              )}
-
-              {canManageApplications ? (
+                <span className="text-[11.5px] font-medium text-[#111827]">
+                  {index >= 0 ? `${index + 1} of ${candidates.length}` : "—"}
+                </span>
                 <button
                   type="button"
-                  disabled={isScoring}
-                  title={
-                    candidate.matchScore != null
-                      ? "Recalculate match score"
-                      : "Generate match score"
+                  disabled={index < 0 || index >= candidates.length - 1}
+                  onClick={() =>
+                    index >= 0 && index < candidates.length - 1 && onNavigate(candidates[index + 1].id)
                   }
-                  onClick={() => void handleScoreMatch()}
-                  className={`${btnSecondary} text-xs`}
+                  className="grid h-7 w-7 place-content-center rounded-full text-[#111827] transition hover:bg-[#F3F4F6] disabled:opacity-30"
+                  aria-label="Next candidate"
+                  title="Next candidate (→)"
                 >
-                  {isScoring
-                    ? "Scoring…"
-                    : candidate.matchScore != null
-                      ? `Rescore · ${candidate.matchScore}%`
-                      : "Score match"}
+                  <Icon d={I.chevRight} className="h-3.5 w-3.5" />
                 </button>
-              ) : null}
+              </div>
 
-              {candidate.resumeUrl && (
-                <a
-                  href={candidate.resumeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Open resume"
-                  className={`${btnSecondary} text-xs`}
-                >
-                  Resume
-                </a>
-              )}
+              <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-center lg:pr-[220px]">
+                {canScheduleInterviews && (
+                  <button
+                    type="button"
+                    disabled={creatingInterview}
+                    title="Schedule meeting"
+                    onClick={openSchedule}
+                    className={ACTION_BTN}
+                  >
+                    <Icon d={I.video} className="h-3.5 w-3.5" />
+                    {creatingInterview ? "Creating…" : "Meeting"}
+                  </button>
+                )}
 
-              {canManageApplications ? (
+                {canManageApplications && (
+                  <button
+                    type="button"
+                    disabled={isScoring}
+                    title={candidate.matchScore != null ? "Recalculate match score" : "Generate match score"}
+                    onClick={() => void handleScoreMatch()}
+                    className={ACTION_BTN}
+                  >
+                    {isScoring
+                      ? "Scoring…"
+                      : candidate.matchScore != null
+                        ? `Rescore · ${candidate.matchScore}%`
+                        : "Score match"}
+                  </button>
+                )}
+
+                {candidate.resumeUrl && (
+                  <a href={candidate.resumeUrl} target="_blank" rel="noreferrer" title="Open resume" className={ACTION_BTN}>
+                    Resume
+                  </a>
+                )}
+
+                {canManageApplications && (
+                  <button
+                    type="button"
+                    title="Send email to candidate"
+                    onClick={() => {
+                      setEmailError(null);
+                      setEmailOpen(true);
+                    }}
+                    className={ACTION_BTN}
+                  >
+                    Send email
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  title="Send email to candidate"
-                  onClick={() => {
-                    setEmailError(null);
-                    setEmailOpen(true);
-                  }}
-                  className={`${btnSecondary} text-xs`}
+                  disabled
+                  aria-label="Chat with candidate"
+                  title="Chat — coming soon"
+                  className="grid h-[30px] w-[30px] place-content-center rounded-full border border-[#E5E7EB] bg-white text-[#4B5563] disabled:cursor-not-allowed"
                 >
-                  Send email
+                  <Icon d={I.chat} className="h-3.5 w-3.5" />
                 </button>
-              ) : null}
 
-              <button
-                type="button"
-                disabled
-                aria-label="Chat with candidate"
-                title="Chat — coming soon"
-                className="grid h-9 w-9 place-content-center rounded-xl text-foreground/40 transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-              </button>
-
-              {canManageApplications && onDelete ? (
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  title="Delete application"
-                  onClick={() => setConfirmDelete(true)}
-                  className="rounded-xl border border-destructive/25 px-3 py-2 text-xs font-medium text-destructive transition hover:bg-destructive/5 disabled:opacity-60"
-                >
-                  Delete
-                </button>
-              ) : null}
+                {canManageApplications && onDelete && (
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    title="Delete application"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex h-[30px] items-center rounded-full bg-[#FDE6E6] px-3.5 text-[12px] font-medium text-[#D93636] transition hover:bg-[#FBD5D5] active:scale-95 disabled:opacity-60"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1047,21 +968,27 @@ export function CandidateDetailModal({
             aria-label="Close"
             disabled={isDeleting}
             onClick={() => setConfirmDelete(false)}
-            className="absolute inset-0 bg-transparent backdrop-blur-md"
+            className="absolute inset-0 bg-white/30 backdrop-blur-md"
           />
-          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
-            <h2 className="text-lg font-semibold text-foreground">Delete application?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-foreground/55">
-              <span className="font-medium text-foreground/75">{candidate.name}</span> will be
-              permanently removed, including their resume and related interview records. This
-              cannot be undone.
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-candidate-title"
+            className="animate-scale-in relative w-full max-w-[340px] rounded-2xl bg-white p-6 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.35)]"
+          >
+            <h2 id="delete-candidate-title" className="text-[18px] font-semibold tracking-[-0.01em] text-[#111827]">
+              Delete application?
+            </h2>
+            <p className="mt-3 text-[13px] leading-[1.6] text-[#4B5563]">
+              <span className="font-semibold text-[#374151]">{candidate.name}</span> will be permanently removed,
+              including their resume and related interview records. This cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted disabled:opacity-60"
+                className="h-8 rounded-lg bg-[#4A4A4A] px-4 text-[12px] font-medium text-white transition hover:bg-[#333] disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -1069,7 +996,7 @@ export function CandidateDetailModal({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => void handleDelete()}
-                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                className="h-8 rounded-lg bg-[#9365FF] px-4 text-[12px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60"
               >
                 {isDeleting ? "Deleting…" : "Delete"}
               </button>

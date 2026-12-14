@@ -8,11 +8,10 @@ import {
   InviteEmployeeModal,
   type InviteEmployeeFormData,
 } from "@/components/dashboard/invite-employee-modal";
-import { PageHeader } from "@/components/ui/page-header";
+import { SETTINGS_COLUMN, SettingsHeader } from "@/components/settings/settings-header";
 import { useSession } from "@/hooks/use-session";
 import { ALL_PERMISSIONS, PERMISSION_GROUPS, type Permission } from "@/lib/permissions";
 import type { TeamMember } from "@/lib/types";
-import { btnPrimary, btnSecondary } from "@/lib/ui";
 
 function roleLabel(role: TeamMember["role"]) {
   if (role === "tenant_admin") return "Company admin";
@@ -28,50 +27,8 @@ function getInitials(name: string) {
     .toUpperCase();
 }
 
-function permissionSummary(permissions: Permission[]) {
-  if (permissions.length === ALL_PERMISSIONS.length) return "Full access";
-  if (permissions.length === 0) return "No access";
-  return PERMISSION_GROUPS.filter((group) =>
-    permissions.includes(group.permission),
-  )
-    .map((group) => group.label)
-    .join(" · ");
-}
-
-function PermissionBadges({ permissions }: { permissions: Permission[] }) {
-  if (permissions.length === ALL_PERMISSIONS.length) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-        Full access
-      </span>
-    );
-  }
-
-  const activeGroups = PERMISSION_GROUPS.filter((group) =>
-    permissions.includes(group.permission),
-  );
-
-  if (activeGroups.length === 0) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground/45">
-        No access
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {activeGroups.map((group) => (
-        <span
-          key={group.key}
-          className="inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground/60"
-        >
-          {group.label}
-        </span>
-      ))}
-    </div>
-  );
-}
+const CARD = "rounded-2xl border border-transparent bg-surface dark:border-border";
+const LAVENDER = "bg-[#EEEAFD] text-[#9365FF] dark:bg-[#9365FF]/15 dark:text-[#C4B5FD]";
 
 export function TeamPanel() {
   const router = useRouter();
@@ -212,113 +169,129 @@ export function TeamPanel() {
   }
 
   return (
-    <section className="animate-fade-up space-y-8">
-      <PageHeader
-        eyebrow={companyName || "Your company"}
-        title="Team"
-        description="Invite employees and control what they can manage — jobs, applications, offer letters, onboarding, and more."
-        action={
-          <button type="button" onClick={() => setInviteOpen(true)} className={`${btnPrimary} px-5 py-3`}>
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Invite employee
-          </button>
-        }
-      />
+    <section className={SETTINGS_COLUMN}>
+      <SettingsHeader />
+
+      <div className={`${CARD} mt-5 flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6`}>
+        <div className="min-w-0">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-foreground/45">
+            {companyName || "Your company"}
+          </p>
+          <h1 className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-foreground">Team</h1>
+          <p className="mt-1.5 text-[11.5px] text-foreground/55">
+            Invite employees and control what they can manage — jobs, applications, offer letters, onboarding, and
+            more.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setInviteOpen(true)}
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-[#9365FF] px-4 text-[12px] font-medium text-white shadow-[0_8px_18px_-8px_rgba(147,101,255,0.8)] transition hover:bg-[#7f4dff]"
+        >
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Invite employee
+        </button>
+      </div>
 
       {toast && (
-        <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-secondary/80 px-4 py-3.5 text-sm text-primary shadow-[inset_0_0_0_1px_rgba(79,70,229,0.06)]">
-          <svg className="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span className="leading-relaxed">{toast}</span>
+        <div className="mt-4 rounded-xl bg-[#EEEAFD] px-4 py-2.5 text-[12.5px] leading-relaxed text-[#7C4DFF] dark:bg-[#9365FF]/15 dark:text-[#C4B5FD]">
+          {toast}
         </div>
       )}
 
-      <div className="surface-elevated overflow-hidden rounded-2xl border border-border/80">
+      <div className="mt-4 space-y-3">
         {loading ? (
-          <div className="space-y-3 p-6">
-            {[1, 2].map((row) => (
-              <div key={row} className="h-24 animate-pulse rounded-xl bg-muted" />
-            ))}
-          </div>
+          [1, 2].map((row) => <div key={row} className="h-[86px] animate-pulse rounded-2xl bg-muted/60" />)
         ) : error ? (
-          <div className="p-10 text-center">
-            <p className="text-sm text-red-600">{error}</p>
+          <div className={`${CARD} p-10 text-center`}>
+            <p className="text-[13px] text-[#D93636] dark:text-[#F87171]">{error}</p>
             <button
               type="button"
               onClick={() => void loadTeam()}
-              className="mt-3 text-sm font-medium text-primary hover:underline"
+              className="mt-3 text-[12.5px] font-medium text-[#9365FF] hover:underline"
             >
               Try again
             </button>
           </div>
         ) : team.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="mx-auto grid h-12 w-12 place-content-center rounded-2xl bg-secondary text-primary">
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-            </div>
-            <h2 className="mt-4 text-base font-semibold text-foreground">No team members yet</h2>
-            <p className="mt-1 text-sm text-foreground/50">
+          <div className={`${CARD} p-12 text-center`}>
+            <h2 className="text-[15px] font-semibold text-foreground">No team members yet</h2>
+            <p className="mt-1 text-[12.5px] text-foreground/55">
               Invite your first employee to start collaborating on hiring.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border/80">
-            {team.map((member) => (
-              <article key={member.id} className="group p-5 transition-colors hover:bg-muted/20 sm:p-6">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex min-w-0 items-start gap-4">
-                    <span className="grid h-11 w-11 shrink-0 place-content-center rounded-xl bg-linear-to-br from-secondary to-secondary/50 text-xs font-bold text-primary ring-1 ring-primary/10">
-                      {getInitials(member.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-foreground">{member.name}</h2>
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground/55">
-                          {roleLabel(member.role)}
+          team.map((member) => {
+            const full = member.permissions.length === ALL_PERMISSIONS.length;
+            const groups = PERMISSION_GROUPS.filter((g) => member.permissions.includes(g.permission));
+            return (
+              <article
+                key={member.id}
+                className={`${CARD} flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6`}
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className="grid h-[34px] w-[34px] shrink-0 place-content-center rounded-full bg-[#EEEAFD] text-[11px] font-semibold text-[#9365FF] dark:bg-[#9365FF]/15 dark:text-[#C4B5FD]">
+                    {getInitials(member.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-[12.5px] font-bold text-foreground">{member.name}</h2>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className={`rounded-full px-2 py-[2px] text-[9.5px] font-medium ${LAVENDER}`}>
+                        {roleLabel(member.role)}
+                      </span>
+                      {member.invitePending && (
+                        <span className="rounded-full bg-[#FFF6D9] px-2 py-[2px] text-[9.5px] font-medium text-[#A07400] dark:bg-amber-500/15 dark:text-amber-300">
+                          Invite pending
                         </span>
-                        {member.invitePending && (
-                          <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                            Invite pending
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-[11px] text-foreground/50">{member.email}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {full ? (
+                        <span className={`rounded-full px-2 py-[2px] text-[9.5px] font-medium ${LAVENDER}`}>
+                          Full access
+                        </span>
+                      ) : groups.length === 0 ? (
+                        <span className="rounded-full bg-muted px-2 py-[2px] text-[9.5px] font-medium text-foreground/55">
+                          No access
+                        </span>
+                      ) : (
+                        groups.map((g) => (
+                          <span
+                            key={g.key}
+                            className="rounded-full bg-muted px-2 py-[2px] text-[9.5px] font-medium text-foreground/60"
+                          >
+                            {g.label}
                           </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-sm text-foreground/45">{member.email}</p>
-                      <div className="mt-3">
-                        <PermissionBadges permissions={member.permissions} />
-                      </div>
-                      <p className="mt-2 text-xs text-foreground/40 lg:hidden">
-                        {permissionSummary(member.permissions)}
-                      </p>
+                        ))
+                      )}
                     </div>
                   </div>
-
-                  {member.role === "employee" && (
-                    <div className="flex shrink-0 flex-wrap gap-2 lg:opacity-90 lg:transition-opacity lg:group-hover:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => setEditingMember(member)}
-                        className="rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground/70 transition hover:border-primary/25 hover:bg-secondary/40 hover:text-foreground"
-                      >
-                        Edit access
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmRemoveId(member.id)}
-                        className="rounded-xl border border-destructive/25 bg-surface px-3.5 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/5"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
                 </div>
+
+                {member.role === "employee" && (
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingMember(member)}
+                      className="h-[30px] rounded-lg border border-border bg-surface px-3 text-[11.5px] font-medium text-foreground transition hover:bg-muted"
+                    >
+                      Edit access
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveId(member.id)}
+                      className="h-[30px] rounded-lg border border-border bg-surface px-3 text-[11.5px] font-medium text-[#E5484D] transition hover:bg-[#FDE6E6] dark:hover:bg-[#D93636]/15"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </article>
-            ))}
-          </div>
+            );
+          })
         )}
       </div>
 
@@ -342,24 +315,28 @@ export function TeamPanel() {
       )}
 
       {memberToRemove && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close"
             onClick={() => setConfirmRemoveId(null)}
-            className="absolute inset-0 bg-transparent backdrop-blur-md"
+            className="absolute inset-0 bg-white/30 backdrop-blur-md dark:bg-black/40"
           />
-          <div className="animate-fade-up relative w-full max-w-sm overflow-hidden rounded-2xl border border-border/80 bg-surface p-6 shadow-[0_32px_64px_-24px_rgba(var(--shadow-color),0.28)]">
-            <h2 className="text-lg font-semibold text-foreground">Remove employee?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-foreground/55">
-              <span className="font-medium text-foreground/75">{memberToRemove.name}</span> will
-              lose access to your workspace immediately. This cannot be undone.
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="animate-scale-in relative w-full max-w-[340px] rounded-2xl border border-transparent bg-surface p-6 shadow-[0_24px_60px_-20px_rgba(17,24,39,0.35)] dark:border-border"
+          >
+            <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-foreground">Remove employee?</h2>
+            <p className="mt-3 text-[13px] leading-[1.6] text-foreground/60">
+              <span className="font-semibold text-foreground">{memberToRemove.name}</span> will lose access to your
+              workspace immediately. This cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmRemoveId(null)}
-                className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted"
+                className="h-8 rounded-lg bg-[#4A4A4A] px-4 text-[12px] font-medium text-white transition hover:bg-[#333]"
               >
                 Cancel
               </button>
@@ -367,7 +344,7 @@ export function TeamPanel() {
                 type="button"
                 disabled={removingId === memberToRemove.id}
                 onClick={() => void removeMember(memberToRemove.id)}
-                className="rounded-xl bg-destructive px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                className="h-8 rounded-lg bg-[#9365FF] px-4 text-[12px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60"
               >
                 {removingId === memberToRemove.id ? "Removing…" : "Remove"}
               </button>

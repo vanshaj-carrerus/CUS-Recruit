@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { PillSelect, type PillOption } from "@/components/dashboard/pill-select";
+import { STAGE_TONES, shortAgo } from "@/components/dashboard/stage-tones";
 import { PIPELINE_STAGES, type PipelineStage } from "@/lib/stages";
 import { formatShortDate } from "@/lib/time";
 import type { JobPipeline, PipelineCandidate } from "@/lib/types";
-import { inputClass } from "@/lib/ui";
 
 export type ApplicationRow = PipelineCandidate & {
   jobId: string;
@@ -37,23 +38,11 @@ function flattenPipelines(pipelines: JobPipeline[]): ApplicationRow[] {
 }
 
 function stageMeta(status: string) {
-  return (
-    PIPELINE_STAGES.find((stage) => stage.key === status) ?? {
-      key: status,
-      label: status,
-      color: "bg-muted text-foreground/60",
-    }
-  );
+  return PIPELINE_STAGES.find((stage) => stage.key === status);
 }
 
-function sourceLabel(source: ApplicationRow["source"]) {
-  return source === "manual" ? "Added" : "Applied";
-}
-
-function sourceBadgeClass(source: ApplicationRow["source"]) {
-  return source === "manual"
-    ? "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
-    : "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300";
+function stagePill(status: string) {
+  return STAGE_TONES[status as PipelineStage]?.pill ?? "bg-muted text-foreground/60";
 }
 
 const STAGE_ORDER = Object.fromEntries(
@@ -83,341 +72,191 @@ function sortRows(rows: ApplicationRow[], sort: SortKey): ApplicationRow[] {
   }
 }
 
-function ChevronIcon({ open }: { open: boolean }) {
+const STAGE_OPTIONS: PillOption<PipelineStage>[] = PIPELINE_STAGES.map((stage) => ({
+  value: stage.key,
+  label: stage.label,
+  dot: STAGE_TONES[stage.key].dot,
+}));
+
+const CHIP = "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] font-semibold";
+
+function ExternalIcon() {
   return (
-    <svg
-      className={`h-3.5 w-3.5 text-foreground/35 transition-transform ${open ? "rotate-180" : ""}`}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+    <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.6}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
     </svg>
   );
 }
 
-function StageSelect({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: PipelineStage;
-  onChange: (stage: PipelineStage) => void;
-  disabled?: boolean;
-}) {
-  const stage = stageMeta(value);
+function CopyEmailButton({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
 
   return (
-    <div className="inline-flex" onClick={(e) => e.stopPropagation()}>
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value as PipelineStage)}
-        className={`cursor-pointer rounded-full py-0.5 pl-2.5 pr-2 text-xs font-semibold transition hover:ring-2 hover:ring-primary/20 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-default disabled:opacity-80 ${stage.color}`}
-        aria-label="Change pipeline stage"
-      >
-        {PIPELINE_STAGES.map((item) => (
-          <option key={item.key} value={item.key}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function RowActionsMenu({
-  candidate,
-  canManage,
-  onStatusChange,
-  onDelete,
-}: {
-  candidate: ApplicationRow;
-  canManage: boolean;
-  onStatusChange: (stage: PipelineStage) => void;
-  onDelete?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [stageOpen, setStageOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-        setStageOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [open]);
-
-  return (
-    <div
-      ref={menuRef}
-      className="relative"
-      onClick={(e) => e.stopPropagation()}
+    <button
+      type="button"
+      aria-label={copied ? "Email copied" : `Copy ${email}`}
+      title={copied ? "Copied" : "Copy email"}
+      onClick={() => {
+        void navigator.clipboard?.writeText(email).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      className="grid h-5 w-5 shrink-0 place-content-center rounded text-foreground/35 transition hover:bg-secondary hover:text-foreground/70"
     >
-      <button
-        type="button"
-        aria-label={`Actions for ${candidate.name}`}
-        aria-expanded={open}
-        onClick={() => {
-          setOpen((prev) => !prev);
-          setStageOpen(false);
-        }}
-        className="grid h-8 w-8 place-content-center rounded-lg text-foreground/40 transition hover:bg-muted hover:text-foreground"
-      >
-        <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-          <circle cx="5" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="19" cy="12" r="2" />
+      {copied ? (
+        <svg className="h-3 w-3 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
         </svg>
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_12px_40px_-12px_rgba(var(--shadow-color),0.25)]">
-          <Link
-            href={`/dashboard/candidates/${candidate.id}?from=applications`}
-            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground/75 transition hover:bg-muted hover:text-foreground"
-            onClick={() => setOpen(false)}
-          >
-            <svg className="h-4 w-4 text-foreground/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            View profile
-          </Link>
-
-          {candidate.resumeUrl && (
-            <a
-              href={candidate.resumeUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground/75 transition hover:bg-muted hover:text-foreground"
-              onClick={() => setOpen(false)}
-            >
-              <svg className="h-4 w-4 text-foreground/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              Open resume
-            </a>
-          )}
-
-          {candidate.email && (
-            <button
-              type="button"
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground/75 transition hover:bg-muted hover:text-foreground"
-              onClick={() => {
-                void navigator.clipboard.writeText(candidate.email);
-                setOpen(false);
-              }}
-            >
-              <svg className="h-4 w-4 text-foreground/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              Copy email
-            </button>
-          )}
-
-          {canManage && (
-            <>
-              <div className="my-1 border-t border-border/80" />
-              <div className="relative">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-foreground/75 transition hover:bg-muted hover:text-foreground"
-                  onClick={() => setStageOpen((prev) => !prev)}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <svg className="h-4 w-4 text-foreground/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                    </svg>
-                    Move to stage
-                  </span>
-                  <ChevronIcon open={stageOpen} />
-                </button>
-                {stageOpen && (
-                  <div className="border-t border-border/60 bg-muted/30 py-1">
-                    {PIPELINE_STAGES.map((stage) => (
-                      <button
-                        key={stage.key}
-                        type="button"
-                        disabled={stage.key === candidate.status}
-                        className={`flex w-full items-center gap-2 px-4 py-1.5 text-left text-xs font-medium transition hover:bg-muted disabled:cursor-default disabled:opacity-40 ${
-                          stage.key === candidate.status ? "text-primary" : "text-foreground/70"
-                        }`}
-                        onClick={() => {
-                          onStatusChange(stage.key);
-                          setOpen(false);
-                          setStageOpen(false);
-                        }}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${stage.color.split(" ")[0]}`} />
-                        {stage.label}
-                        {stage.key === candidate.status && (
-                          <span className="ml-auto text-[10px] text-primary">Current</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {onDelete ? (
-                <>
-                  <div className="my-1 border-t border-border/80" />
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-destructive transition hover:bg-destructive/5"
-                    onClick={() => {
-                      onDelete();
-                      setOpen(false);
-                      setStageOpen(false);
-                    }}
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                    Delete application
-                  </button>
-                </>
-              ) : null}
-            </>
-          )}
-        </div>
+      ) : (
+        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M5 15V5a1 1 0 011-1h10" />
+        </svg>
       )}
-    </div>
+    </button>
   );
 }
 
 function ApplicationListRow({
   candidate,
-  index,
   canManage,
   onStatusChange,
   onDelete,
 }: {
   candidate: ApplicationRow;
-  index: number;
   canManage: boolean;
   onStatusChange: (candidateId: string, jobId: string, stage: PipelineStage) => void;
   onDelete?: (candidate: ApplicationRow) => void;
 }) {
   const profileHref = `/dashboard/candidates/${candidate.id}?from=applications`;
+  const stage = stageMeta(candidate.status);
 
   return (
-    <tr
-      className="group border-b border-border/60 transition last:border-0 hover:bg-muted/35"
-      style={{ animationDelay: `${Math.min(index, 12) * 30}ms` }}
-    >
-      <td className="relative px-4 py-3.5">
-        <span className="absolute inset-y-0 left-0 w-0.5 scale-y-0 bg-primary transition-transform duration-200 group-hover:scale-y-100" />
-        <Link href={profileHref} className="flex items-center gap-3">
+    <tr className="transition hover:bg-secondary/40">
+      <td className="py-3 pl-5 pr-3">
+        <div className="flex items-center gap-3">
           <span
-            className={`grid h-10 w-10 shrink-0 place-content-center rounded-full text-xs font-bold ring-2 ring-transparent transition group-hover:ring-primary/15 ${candidate.avatarColor}`}
+            className={`grid h-8 w-8 shrink-0 place-content-center rounded-full text-[11px] font-bold ${candidate.avatarColor}`}
           >
             {candidate.initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground transition group-hover:text-primary">
+            <Link
+              href={profileHref}
+              className="block truncate text-[13px] font-bold text-foreground transition hover:text-[#7c3aed]"
+            >
               {candidate.name}
-            </p>
-            <p className="truncate text-xs text-foreground/45">{candidate.email}</p>
-            <p className="mt-0.5 truncate text-xs font-medium text-foreground/50 md:hidden">
+            </Link>
+            <div className="flex min-w-0 items-center gap-1">
+              <p className="truncate text-[11px] text-foreground/45">{candidate.email}</p>
+              {candidate.email && <CopyEmailButton email={candidate.email} />}
+            </div>
+            <p className="truncate text-[11px] font-medium text-foreground/55 md:hidden">
               {candidate.jobTitle}
             </p>
           </div>
-        </Link>
+        </div>
       </td>
 
-      <td className="hidden px-3 py-3.5 md:table-cell">
-        <Link href={profileHref} className="flex items-center gap-2.5">
-          <span
-            className={`grid h-7 w-7 shrink-0 place-content-center rounded-lg text-[10px] font-bold ${candidate.jobColor}`}
-          >
-            {candidate.jobInitials}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">{candidate.jobTitle}</p>
-            <p className="truncate text-xs text-foreground/40">{candidate.jobTeam}</p>
-          </div>
-        </Link>
+      <td className="hidden px-3 py-3 md:table-cell">
+        <p className="truncate text-[13px] font-bold text-foreground">{candidate.jobTitle}</p>
+        <p className="truncate text-[11px] text-foreground/45">{candidate.jobTeam}</p>
       </td>
 
-      <td className="px-3 py-3.5">
+      <td className="px-3 py-3">
         {canManage ? (
-          <StageSelect
+          <PillSelect
             value={candidate.status}
-            onChange={(stage) => onStatusChange(candidate.id, candidate.jobId, stage)}
+            options={STAGE_OPTIONS}
+            onChange={(next) => onStatusChange(candidate.id, candidate.jobId, next)}
+            ariaLabel={`Stage for ${candidate.name}`}
+            align="center"
+            buttonClassName={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold transition hover:brightness-95 ${stagePill(candidate.status)}`}
           />
         ) : (
           <span
-            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${stageMeta(candidate.status).color}`}
+            className={`inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold ${stagePill(candidate.status)}`}
           >
-            {stageMeta(candidate.status).label}
+            {stage?.label ?? candidate.status}
           </span>
         )}
       </td>
 
-      <td className="hidden px-3 py-3.5 lg:table-cell">
+      <td className="hidden px-3 py-3 lg:table-cell">
         <span
-          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${sourceBadgeClass(candidate.source)}`}
+          className={`inline-flex rounded-full px-3 py-1 text-[11px] font-semibold ${
+            candidate.source === "manual"
+              ? "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
+              : "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200"
+          }`}
         >
-          {sourceLabel(candidate.source)}
+          {candidate.source === "manual" ? "Added" : "Applied"}
         </span>
       </td>
 
-      <td className="hidden px-3 py-3.5 lg:table-cell">
-        <div className="text-sm text-foreground/60">
-          <span className="font-medium text-foreground/75">
-            {formatShortDate(candidate.createdAt)}
-          </span>
-          <p className="mt-0.5 text-xs text-foreground/40">{candidate.appliedAgo}</p>
-        </div>
+      <td className="hidden px-3 py-3 lg:table-cell">
+        <p className="whitespace-nowrap text-[13px] font-semibold text-foreground/85">
+          {formatShortDate(candidate.createdAt)}
+        </p>
+        <p className="text-[11px] text-foreground/45">{shortAgo(candidate.appliedAgo, false)}</p>
       </td>
 
-      <td className="hidden px-3 py-3.5 xl:table-cell">
-        <div className="flex flex-wrap gap-1">
+      <td className="hidden px-3 py-3 lg:table-cell">
+        <div className="flex flex-wrap items-center gap-1.5">
           {candidate.matchScore != null && (
-            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
-              {candidate.matchScore}%
+            <span className={`${CHIP} bg-lime-200/80 text-lime-900 dark:bg-lime-500/20 dark:text-lime-200`}>
+              Match: {candidate.matchScore}%
             </span>
           )}
           {candidate.yearsExperience != null && (
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
-              {candidate.yearsExperience}y exp
+            <span className={`${CHIP} bg-violet-200/70 text-violet-900 dark:bg-violet-500/20 dark:text-violet-200`}>
+              {candidate.yearsExperience} Year Exp
             </span>
           )}
-          {candidate.education && (
-            <span className="max-w-[120px] truncate rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
-              {candidate.education}
-            </span>
-          )}
+          <Link
+            href={profileHref}
+            className={`${CHIP} bg-sky-200/70 text-sky-900 transition hover:brightness-95 dark:bg-sky-500/20 dark:text-sky-200`}
+          >
+            Details
+            <ExternalIcon />
+          </Link>
           {candidate.resumeUrl && (
             <a
               href={candidate.resumeUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary transition hover:underline"
-              onClick={(e) => e.stopPropagation()}
+              className={`${CHIP} bg-fuchsia-200/70 text-fuchsia-900 transition hover:brightness-95 dark:bg-fuchsia-500/20 dark:text-fuchsia-200`}
             >
               CV
+              <ExternalIcon />
             </a>
           )}
         </div>
       </td>
 
-      <td className="px-3 py-3.5">
-        <div className="flex justify-end opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-          <RowActionsMenu
-            candidate={candidate}
-            canManage={canManage}
-            onStatusChange={(stage) => onStatusChange(candidate.id, candidate.jobId, stage)}
-            onDelete={onDelete ? () => onDelete(candidate) : undefined}
-          />
-        </div>
+      <td className="py-3 pl-3 pr-5 text-right">
+        {canManage && onDelete ? (
+          <button
+            type="button"
+            onClick={() => onDelete(candidate)}
+            aria-label={`Delete application from ${candidate.name}`}
+            className="inline-flex h-7 items-center gap-1 rounded-full bg-foreground/60 px-3 text-[11px] font-semibold text-background transition hover:bg-destructive hover:text-white"
+          >
+            Delete
+            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.4}>
+              <circle cx="12" cy="12" r="9" />
+              <path strokeLinecap="round" d="M9.5 9.5l5 5m0-5l-5 5" />
+            </svg>
+          </button>
+        ) : (
+          <Link
+            href={profileHref}
+            className="inline-flex h-7 items-center rounded-full bg-secondary px-3 text-[11px] font-semibold text-foreground/70 transition hover:text-foreground lg:hidden"
+          >
+            View
+          </Link>
+        )}
       </td>
     </tr>
   );
@@ -448,11 +287,32 @@ export function ApplicationsListToolbar({
   resultCount: number;
   totalCount: number;
 }) {
+  const stageOptions: PillOption<PipelineStage | "all">[] = [
+    { value: "all", label: "All stages" },
+    ...STAGE_OPTIONS,
+  ];
+  const jobOptions: PillOption<string>[] = [
+    { value: "all", label: "All positions" },
+    ...jobs.map((job) => ({ value: job.id, label: job.title })),
+  ];
+  const sortOptions: PillOption<SortKey>[] = [
+    { value: "newest", label: "Newest first" },
+    { value: "oldest", label: "Oldest first" },
+    { value: "name", label: "Name A–Z" },
+    { value: "stage", label: "By stage" },
+  ];
+
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {(search || stageFilter !== "all" || jobFilter !== "all") && (
+        <span className="mr-1 text-xs text-foreground/45">
+          {resultCount} of {totalCount}
+        </span>
+      )}
+
       <div className="relative">
         <svg
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/35"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/40"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -464,53 +324,26 @@ export function ApplicationsListToolbar({
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search candidates…"
-          className={`${inputClass} w-52 py-2 pl-9 pr-3 sm:w-60`}
+          placeholder="Search candidates..."
+          aria-label="Search candidates"
+          className="h-[38px] w-56 rounded-full border border-border/60 bg-surface pl-10 pr-4 text-[13px] text-foreground outline-none transition placeholder:text-foreground/40 focus:border-[#8b5cf6]/50 focus:ring-2 focus:ring-[#8b5cf6]/15 sm:w-64"
         />
       </div>
 
-      <select
+      <PillSelect
         value={stageFilter}
-        onChange={(e) => onStageFilterChange(e.target.value as PipelineStage | "all")}
-        className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground outline-none transition focus:border-primary/50"
-      >
-        <option value="all">All stages</option>
-        {PIPELINE_STAGES.map((stage) => (
-          <option key={stage.key} value={stage.key}>
-            {stage.label}
-          </option>
-        ))}
-      </select>
-
-      <select
+        options={stageOptions}
+        onChange={onStageFilterChange}
+        ariaLabel="Filter by stage"
+      />
+      <PillSelect
         value={jobFilter}
-        onChange={(e) => onJobFilterChange(e.target.value)}
-        className="hidden rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground outline-none transition focus:border-primary/50 sm:block"
-      >
-        <option value="all">All positions</option>
-        {jobs.map((job) => (
-          <option key={job.id} value={job.id}>
-            {job.title}
-          </option>
-        ))}
-      </select>
-
-      <select
-        value={sort}
-        onChange={(e) => onSortChange(e.target.value as SortKey)}
-        className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground outline-none transition focus:border-primary/50"
-      >
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="name">Name A–Z</option>
-        <option value="stage">By stage</option>
-      </select>
-
-      {(search || stageFilter !== "all" || jobFilter !== "all") && (
-        <span className="text-xs text-foreground/40">
-          {resultCount} of {totalCount}
-        </span>
-      )}
+        options={jobOptions}
+        onChange={onJobFilterChange}
+        ariaLabel="Filter by position"
+        className="hidden sm:inline-flex"
+      />
+      <PillSelect value={sort} options={sortOptions} onChange={onSortChange} ariaLabel="Sort applications" />
     </div>
   );
 }
@@ -554,13 +387,8 @@ export function ApplicationsListView({
 
   if (allRows.length === 0) {
     return (
-      <div className="surface-card rounded-xl border border-border p-12 text-center">
-        <div className="mx-auto grid h-14 w-14 place-content-center rounded-2xl bg-muted">
-          <svg className="h-7 w-7 text-foreground/25" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-        </div>
-        <p className="mt-4 text-sm font-medium text-foreground/50">No applications yet</p>
+      <div className="rounded-[20px] border border-border/60 bg-surface p-12 text-center">
+        <p className="text-sm font-medium text-foreground/50">No applications yet</p>
         <p className="mt-1 text-xs text-foreground/40">
           Publish a job and share the application link to start receiving candidates.
         </p>
@@ -570,38 +398,35 @@ export function ApplicationsListView({
 
   if (filteredRows.length === 0) {
     return (
-      <div className="surface-card rounded-xl border border-border p-12 text-center">
+      <div className="rounded-[20px] border border-border/60 bg-surface p-12 text-center">
         <p className="text-sm font-medium text-foreground/50">No matching applications</p>
-        <p className="mt-1 text-xs text-foreground/40">
-          Try adjusting your search or filters.
-        </p>
+        <p className="mt-1 text-xs text-foreground/40">Try adjusting your search or filters.</p>
       </div>
     );
   }
 
   return (
-    <div className="surface-card overflow-hidden rounded-xl border border-border shadow-[0_1px_3px_rgba(var(--shadow-color),0.04)]">
+    <div className="overflow-hidden rounded-[20px] border border-border/60 bg-surface">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left">
+        <table className="w-full min-w-[640px] text-left">
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-foreground/40">
-              <th className="px-4 py-3 font-semibold">Candidate</th>
-              <th className="hidden px-3 py-3 font-semibold md:table-cell">Position</th>
-              <th className="px-3 py-3 font-semibold">Stage</th>
-              <th className="hidden px-3 py-3 font-semibold lg:table-cell">Source</th>
-              <th className="hidden px-3 py-3 font-semibold lg:table-cell">Applied</th>
-              <th className="hidden px-3 py-3 font-semibold xl:table-cell">Details</th>
-              <th className="w-[52px] px-3 py-3">
+            <tr className="text-[11.5px] font-semibold text-foreground/50">
+              <th className="pb-2 pl-5 pr-3 pt-4 font-semibold">Candidate</th>
+              <th className="hidden px-3 pb-2 pt-4 font-semibold md:table-cell">Position</th>
+              <th className="px-3 pb-2 pt-4 font-semibold uppercase tracking-wide">Stage</th>
+              <th className="hidden px-3 pb-2 pt-4 font-semibold lg:table-cell">Source</th>
+              <th className="hidden px-3 pb-2 pt-4 font-semibold lg:table-cell">Applied</th>
+              <th className="hidden px-3 pb-2 pt-4 font-semibold lg:table-cell">Information</th>
+              <th className="pb-2 pl-3 pr-5 pt-4">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody className="[&_tr]:animate-fade-up">
-            {filteredRows.map((row, index) => (
+            {filteredRows.map((row) => (
               <ApplicationListRow
                 key={row.id}
                 candidate={row}
-                index={index}
                 canManage={canManage}
                 onStatusChange={onStatusChange}
                 onDelete={onDelete}
@@ -610,28 +435,7 @@ export function ApplicationsListView({
           </tbody>
         </table>
       </div>
-
-      <div className="flex items-center justify-between border-t border-border bg-muted/20 px-4 py-2.5">
-        <p className="text-xs text-foreground/45">
-          Showing <span className="font-semibold text-foreground/65">{filteredRows.length}</span>{" "}
-          {filteredRows.length === 1 ? "application" : "applications"}
-        </p>
-        <div className="hidden items-center gap-2 sm:flex">
-          {PIPELINE_STAGES.map((stage) => {
-            const count = filteredRows.filter((row) => row.status === stage.key).length;
-            if (count === 0) return null;
-            return (
-              <span
-                key={stage.key}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${stage.color}`}
-              >
-                {stage.label}
-                <span className="opacity-70">{count}</span>
-              </span>
-            );
-          })}
-        </div>
-      </div>
+      <div className="h-2" aria-hidden />
     </div>
   );
 }

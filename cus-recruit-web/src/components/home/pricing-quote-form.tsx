@@ -16,12 +16,8 @@ const LOCATIONS = [
 
 const EMPLOYEE_COUNTS = ["1–10", "11–50", "51–200", "201–1000", "1000+"];
 
-const PLACEHOLDER_GRAY = "#9ca3af";
-
 const fieldClass =
-  "w-full rounded-xl border border-border bg-white px-4 py-3.5 text-[15px] outline-none transition hover:border-foreground/20 focus:border-primary focus:ring-2 focus:ring-primary/25";
-
-const inputClass = `${fieldClass} text-foreground placeholder:text-[#9ca3af]`;
+  "w-full rounded-[10px] border border-[#e7e6ec] bg-white px-3.5 py-3 text-[13px] text-[#1c1b22] outline-none transition placeholder:text-[#5e5c68] hover:border-[#c9bbf9] focus:border-[#8b5cf6] focus:ring-2 focus:ring-[#8b5cf6]/20";
 
 export function PricingQuoteForm() {
   const [submitted, setSubmitted] = useState(false);
@@ -35,17 +31,17 @@ export function PricingQuoteForm() {
 
   if (submitted) {
     return (
-      <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-border bg-white px-8 py-12 text-center">
-        <div className="grid h-14 w-14 place-items-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
+      <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[22px] border border-[#e7e6ec] bg-white px-8 py-12 text-center">
+        <div className="grid h-14 w-14 place-items-center rounded-full bg-[#8b5cf6] text-2xl font-bold text-white">
           ✓
         </div>
-        <h3 className="mt-5 text-xl font-semibold text-foreground">Thanks — we got your request</h3>
-        <p className="mt-2 max-w-sm text-sm text-foreground/60">
+        <h3 className="mt-5 text-xl font-bold tracking-[-0.03em]">Thanks — we got your request</h3>
+        <p className="mt-2 max-w-sm text-sm text-[#5e5c68]">
           Our team will reach out shortly with a tailored quote for your hiring needs.
         </p>
         <Link
           href="/"
-          className="mt-7 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-95"
+          className="mt-7 inline-flex rounded-full bg-[#8b5cf6] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#7a48ee]"
         >
           Back to home
         </Link>
@@ -54,110 +50,76 @@ export function PricingQuoteForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="w-full mt-10">
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-3 rounded-[22px] border border-[#e7e6ec] bg-white p-6 sm:p-8"
+    >
+      <div className="flex flex-col gap-1.5 pb-2">
+        <span className="text-[22px] font-bold tracking-[-0.03em]">Get a quote</span>
+        <span className="text-[13px] leading-[1.5] text-[#5e5c68]">
+          Tell us about your hiring volume and we’ll put together a plan that fits.
+        </span>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
-        <input
-          name="firstName"
-          type="text"
-          required
-          placeholder="First name *"
-          aria-label="First name"
-          className={inputClass}
-        />
-        <input
-          name="lastName"
-          type="text"
-          required
-          placeholder="Last name *"
-          aria-label="Last name"
-          className={inputClass}
-        />
+        <input name="firstName" type="text" required placeholder="First name *" aria-label="First name" className={fieldClass} />
+        <input name="lastName" type="text" required placeholder="Last name *" aria-label="Last name" className={fieldClass} />
       </div>
-
-      <div className="mt-6 space-y-6">
-        <input
-          name="company"
-          type="text"
-          required
-          placeholder="Company *"
-          aria-label="Company"
-          className={inputClass}
-        />
-        <input
-          name="email"
-          type="email"
-          required
-          placeholder="Company email *"
-          aria-label="Company email"
-          className={inputClass}
-        />
-        <select
-          name="location"
-          required
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          aria-label="Company location"
-          className={`${fieldClass} appearance-none`}
-          style={{ color: location ? undefined : PLACEHOLDER_GRAY }}
-        >
-          <option value="" disabled>
-            Company location *
+      <input name="company" type="text" required placeholder="Company *" aria-label="Company" className={fieldClass} />
+      <input name="email" type="email" required placeholder="Company email *" aria-label="Company email" className={fieldClass} />
+      <select
+        name="location"
+        required
+        value={location}
+        onChange={(e) => setLocation(e.target.value)}
+        aria-label="Company location"
+        className={`${fieldClass} ${location ? "" : "text-[#5e5c68]"}`}
+      >
+        <option value="" disabled>
+          Company location *
+        </option>
+        {LOCATIONS.map((c) => (
+          <option key={c} value={c}>
+            {c}
           </option>
-          {LOCATIONS.map((c) => (
-            <option key={c} value={c} style={{ color: "#1a1a1a" }}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <input
-          name="phone"
-          type="tel"
-          required
-          placeholder="Phone *"
-          aria-label="Phone"
-          className={inputClass}
-        />
-        <select
-          name="employees"
-          required
-          value={employees}
-          onChange={(e) => setEmployees(e.target.value)}
-          aria-label="Number of employees"
-          className={`${fieldClass} appearance-none`}
-          style={{ color: employees ? undefined : PLACEHOLDER_GRAY }}
-        >
-          <option value="" disabled>
-            Number of employees *
+        ))}
+      </select>
+      <input name="phone" type="tel" required placeholder="Phone *" aria-label="Phone" className={fieldClass} />
+      <select
+        name="employees"
+        required
+        value={employees}
+        onChange={(e) => setEmployees(e.target.value)}
+        aria-label="Number of employees"
+        className={`${fieldClass} ${employees ? "" : "text-[#5e5c68]"}`}
+      >
+        <option value="" disabled>
+          Number of employees *
+        </option>
+        {EMPLOYEE_COUNTS.map((c) => (
+          <option key={c} value={c}>
+            {c}
           </option>
-          {EMPLOYEE_COUNTS.map((c) => (
-            <option key={c} value={c} style={{ color: "#1a1a1a" }}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
+        ))}
+      </select>
 
-      <label className="mt-5 flex items-start gap-3 text-[13px] leading-relaxed text-foreground/55">
-        <input
-          type="checkbox"
-          name="consent"
-          required
-          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-[var(--primary)]"
-        />
+      <label className="flex items-start gap-2.5 py-1.5 text-[11px] leading-[1.5] text-[#5e5c68]">
+        <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#8b5cf6]" />
         <span>
-          I agree to the{" "}
-          <Link href="/privacy" className="font-medium text-foreground underline-offset-2 hover:underline">
+          By submitting this form, you give us permission to contact you by phone and email. Read
+          our{" "}
+          <Link href="/privacy" className="text-[#8b5cf6] hover:underline">
             Privacy Policy
-          </Link>{" "}
-          and consent to being contacted about CUS Tech.
+          </Link>
+          .
         </span>
       </label>
 
       <button
         type="submit"
-        className="mt-6 w-full rounded-full bg-primary py-4 text-[15px] font-semibold text-primary-foreground transition hover:brightness-95"
+        className="self-start rounded-full bg-[#8b5cf6] px-5 py-3 text-[13px] font-bold text-white transition hover:bg-[#7a48ee]"
       >
-        Get a quote
+        Get a quote →
       </button>
     </form>
   );

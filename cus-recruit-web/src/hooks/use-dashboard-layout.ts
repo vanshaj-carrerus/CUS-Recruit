@@ -10,8 +10,8 @@ export const DASHBOARD_WIDGET_IDS = [
   "application-feed",
   "daily-schedule",
   "agent-status",
-  "boost-roles",
   "pipeline-funnel",
+  "boost-roles",
   "stale-candidates",
   "top-jobs",
   "trending-tags",
@@ -31,7 +31,8 @@ type LayoutState = {
 
 const DEFAULT_STATE: LayoutState = {
   order: DEFAULT_WIDGET_ORDER,
-  hidden: [],
+  // Quick actions duplicate the header buttons in the current design; available via "Customize".
+  hidden: ["quick-actions"],
 };
 
 function isWidgetId(value: unknown): value is DashboardWidgetId {
@@ -51,7 +52,8 @@ function sanitize(raw: unknown): LayoutState {
 }
 
 function storageKey(userId: string | undefined) {
-  return `cus-recruit:dashboard-layout:${userId ?? "guest"}`;
+  // v2: the redesigned dashboard has a new default order — start everyone from it once.
+  return `cus-recruit:dashboard-layout-v2:${userId ?? "guest"}`;
 }
 
 export function useDashboardLayout(userId: string | undefined) {

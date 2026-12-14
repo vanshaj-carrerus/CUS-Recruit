@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { JobPipeline, PipelineCandidate } from "@/lib/types";
-import { btnPrimary, btnSecondary, inputClass } from "@/lib/ui";
 
 export interface ScheduleInterviewFormData {
   topic: string;
@@ -29,7 +28,7 @@ interface ScheduleInterviewModalProps {
   initialData?: Partial<ScheduleInterviewFormData>;
 }
 
-const INTERVIEW_TYPES = [
+const INTERVIEW_TYPES = [   
   { value: "", label: "Select type…" },
   { value: "screening", label: "Phone / screening" },
   { value: "technical", label: "Technical" },
@@ -41,7 +40,10 @@ const INTERVIEW_TYPES = [
 
 const DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 
-const fieldLabel = "mb-1.5 block text-sm font-medium text-foreground";
+const fieldLabel = "mb-1.5 block text-[13px] font-medium text-[#1F2937]";
+const optional = "text-[10.5px] font-normal text-[#9CA3AF]";
+const inputClass =
+  "h-[36px] w-full rounded-[10px] border border-[#E5E7EB] bg-white px-3 text-[13px] text-[#111827] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#9365FF] focus:ring-[3px] focus:ring-[#9365FF]/15 disabled:opacity-60";
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -241,64 +243,52 @@ export function ScheduleInterviewModal({
   if (!open || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-6 sm:pt-[8vh] sm:pb-10">
+    <div className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-6 sm:pt-[6vh] sm:pb-10">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="fixed inset-0 bg-foreground/40 backdrop-blur-sm"
+        className="fixed inset-0 bg-white/30 backdrop-blur-md"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="schedule-interview-title"
-        className="animate-scale-in relative z-10 flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_80px_-20px_rgba(var(--shadow-color),0.55)]"
+        className="animate-scale-in relative z-10 w-full max-w-[500px] rounded-[24px] bg-white px-6 py-7 shadow-[0_32px_80px_-24px_rgba(17,24,39,0.35)] sm:px-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 py-5 sm:px-8 sm:py-6">
-          <div className="min-w-0">
-            <h2
-              id="schedule-interview-title"
-              className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
-            >
-              {isEdit ? "Edit interview" : "Schedule interview"}
-            </h2>
-            <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-foreground/55">
-              {isEdit
-                ? "Update the meeting title, time, or details. The Zoom lobby link stays the same."
-                : "Set the meeting details, then create a Zoom lobby link for the candidate and hiring team."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-10 w-10 shrink-0 place-content-center rounded-xl border border-border bg-muted/40 text-foreground/50 transition hover:bg-muted hover:text-foreground"
-            aria-label="Close"
+        <header>
+          <h2
+            id="schedule-interview-title"
+            className="text-[24px] font-bold tracking-[-0.02em] text-[#111827]"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+            {isEdit ? "Edit interview" : "Schedule interview"}
+          </h2>
+          <p className="mt-1.5 max-w-[400px] text-[13px] leading-[1.55] text-[#6B7280]">
+            {isEdit
+              ? "Update the meeting title, time, or details. The Zoom lobby link stays the same."
+              : "Set the meeting details, then create a Zoom lobby link for the candidate and hiring team."}
+          </p>
         </header>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="max-h-[min(65vh,560px)] space-y-6 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
+        <form onSubmit={handleSubmit} className="mt-5">
+          <div className="max-h-[min(64vh,560px)] space-y-4 overflow-y-auto px-px pb-px">
             {optionsError && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700">
+              <div className="rounded-[10px] bg-[#FFF2F2] px-3.5 py-2.5 text-[13px] text-[#D93636]">
                 {optionsError}
               </div>
             )}
 
             {submitError && (
-              <div className="alert-error rounded-xl px-3.5 py-3 text-sm">
+              <div className="rounded-[10px] bg-[#FFF2F2] px-3.5 py-2.5 text-[13px] text-[#D93636]">
                 {submitError}
               </div>
             )}
 
             <div>
               <label htmlFor="schedule-topic" className={fieldLabel}>
-                Meeting title <span className="text-primary">*</span>
+                Meeting title <span className="text-[#9365FF]">*</span>
               </label>
               <input
                 id="schedule-topic"
@@ -314,10 +304,10 @@ export function ScheduleInterviewModal({
               />
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="schedule-date" className={fieldLabel}>
-                  Date <span className="text-primary">*</span>
+                  Date <span className="text-[#9365FF]">*</span>
                 </label>
                 <input
                   id="schedule-date"
@@ -330,7 +320,7 @@ export function ScheduleInterviewModal({
               </div>
               <div>
                 <label htmlFor="schedule-time" className={fieldLabel}>
-                  Start time <span className="text-primary">*</span>
+                  Start time <span className="text-[#9365FF]">*</span>
                 </label>
                 <input
                   id="schedule-time"
@@ -343,7 +333,7 @@ export function ScheduleInterviewModal({
               </div>
               <div>
                 <label htmlFor="schedule-duration" className={fieldLabel}>
-                  Duration <span className="text-primary">*</span>
+                  Duration <span className="text-[#9365FF]">*</span>
                 </label>
                 <select
                   id="schedule-duration"
@@ -371,13 +361,9 @@ export function ScheduleInterviewModal({
                   placeholder="Asia/Kolkata"
                 />
               </div>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="schedule-type" className={fieldLabel}>
-                  Interview type{" "}
-                  <span className="font-normal text-foreground/40">(optional)</span>
+                  Interview type <span className={optional}>(optional)</span>
                 </label>
                 <select
                   id="schedule-type"
@@ -394,8 +380,7 @@ export function ScheduleInterviewModal({
               </div>
               <div>
                 <label htmlFor="schedule-job" className={fieldLabel}>
-                  Related job{" "}
-                  <span className="font-normal text-foreground/40">(optional)</span>
+                  Related job <span className={optional}>(optional)</span>
                 </label>
                 <select
                   id="schedule-job"
@@ -417,8 +402,7 @@ export function ScheduleInterviewModal({
 
             <div>
               <label htmlFor="schedule-candidate" className={fieldLabel}>
-                Candidate{" "}
-                <span className="font-normal text-foreground/40">(optional)</span>
+                Candidate <span className={optional}>(optional)</span>
               </label>
               <select
                 id="schedule-candidate"
@@ -438,7 +422,10 @@ export function ScheduleInterviewModal({
                 ))}
               </select>
               {selectedCandidate ? (
-                <p className="mt-1.5 text-xs text-foreground/45">
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
                   Linked to {selectedCandidate.name}
                   {selectedCandidate.status ? ` · ${selectedCandidate.status}` : ""}
                 </p>
@@ -447,13 +434,12 @@ export function ScheduleInterviewModal({
 
             <div>
               <label htmlFor="schedule-agenda" className={fieldLabel}>
-                Agenda / notes{" "}
-                <span className="font-normal text-foreground/40">(optional)</span>
+                Agenda / notes <span className={optional}>(optional)</span>
               </label>
               <textarea
                 id="schedule-agenda"
                 rows={3}
-                className={`${inputClass} resize-none`}
+                className={`${inputClass} h-auto min-h-[50px] resize-none py-2.5`}
                 value={form.agenda}
                 onChange={(e) => update("agenda", e.target.value)}
                 placeholder="Round focus, interviewers, prep notes for the panel…"
@@ -461,19 +447,19 @@ export function ScheduleInterviewModal({
             </div>
           </div>
 
-          <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-muted/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+          <footer className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className={`${btnSecondary} w-full sm:w-auto`}
+              className="h-[34px] w-full rounded-[10px] bg-[#4A4A4A] px-5 text-[13px] font-medium text-white transition hover:bg-[#333] disabled:opacity-60 sm:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !form.topic.trim() || !form.date || !form.time}
-              className={`${btnPrimary} w-full sm:w-auto sm:min-w-[180px]`}
+              className="h-[34px] w-full rounded-[10px] bg-[#9365FF] px-5 text-[13px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60 sm:w-auto sm:min-w-[122px]"
             >
               {isSubmitting
                 ? isEdit

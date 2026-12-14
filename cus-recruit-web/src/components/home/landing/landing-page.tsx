@@ -1,37 +1,34 @@
-import { Ambition } from "@/components/home/landing/ambition";
-import { ArchitectureGrid } from "@/components/home/landing/architecture-grid";
-import { CapabilityMarquee } from "@/components/home/landing/capability-marquee";
-import { ClosingCta } from "@/components/home/landing/closing-cta";
-import { Comparison } from "@/components/home/landing/comparison";
-import { EcosystemOrbit } from "@/components/home/landing/ecosystem-orbit";
-import { Faq } from "@/components/home/landing/faq";
-import { landingFontVars } from "@/components/home/landing/fonts";
-import { Hero } from "@/components/home/landing/hero";
-import { ImpactMetrics } from "@/components/home/landing/impact-metrics";
+import { homeSans, landingMono } from "@/components/home/landing/fonts";
 import { LandingFooter } from "@/components/home/landing/landing-footer";
 import { LandingNavbar } from "@/components/home/landing/landing-navbar";
-import { ProcessTimeline } from "@/components/home/landing/process-timeline";
-import { TrustStrip } from "@/components/home/landing/trust-strip";
+import { Analytics } from "@/components/home/redesign/analytics";
+import { CandidateExperience } from "@/components/home/redesign/candidate-experience";
+import { Features, VisionBanner } from "@/components/home/redesign/features";
+import { HomeHero, Intro, TrustedBy } from "@/components/home/redesign/hero";
+import { Journey } from "@/components/home/redesign/journey";
+import { RecruiterConnection } from "@/components/home/redesign/recruiters";
 
 export function LandingPage() {
   return (
     <div
-      className={`dark theme-cus-ai ai-root ${landingFontVars} min-h-screen bg-background text-foreground antialiased`}
+      className={`home-root ${homeSans.variable} ${landingMono.variable} min-h-screen overflow-x-clip bg-white selection:bg-violet-100 selection:text-violet-900`}
     >
       <LandingNavbar />
-      <main>
-        <Hero />
-        <TrustStrip />
-        <CapabilityMarquee />
-        <ProcessTimeline />
-        <ArchitectureGrid />
-        <EcosystemOrbit />
-        <Comparison />
-        <ImpactMetrics />
-        <Ambition />
-        <Faq />
-        <ClosingCta />
-      </main>
+
+      <div className="home-wide mx-auto flex w-full max-w-[1128px] flex-col px-4 pb-20 sm:px-6 sm:pb-[110px]">
+        <main className="flex flex-col">
+          <HomeHero />
+          <TrustedBy />
+          <Intro />
+          <Journey />
+          <VisionBanner />
+          <Features />
+          <Analytics />
+          <CandidateExperience />
+          <RecruiterConnection />
+        </main>
+      </div>
+
       <LandingFooter />
     </div>
   );

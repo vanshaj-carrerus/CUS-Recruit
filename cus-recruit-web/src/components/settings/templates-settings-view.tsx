@@ -12,7 +12,7 @@ import {
   type ManagedDocumentTemplate,
   type ManagedEmailTemplate,
 } from "@/lib/tenant-templates";
-import { btnPrimary, btnSecondary, inputClass } from "@/lib/ui";
+import { SETTINGS_COLUMN, SettingsHeader } from "@/components/settings/settings-header";
 
 type TabKey = "email" | "documents";
 
@@ -26,6 +26,23 @@ const EMAIL_CATEGORIES = [
 ] as const;
 
 const MAX_DOC_BYTES = 15 * 1024 * 1024;
+
+const CARD = "rounded-2xl border border-transparent bg-surface dark:border-border";
+const BTN_PRIMARY =
+  "inline-flex h-[34px] items-center justify-center rounded-lg bg-[#9365FF] px-4 text-[12.5px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60";
+const BTN_GHOST =
+  "inline-flex h-[34px] items-center justify-center rounded-lg border border-border bg-surface px-4 text-[12.5px] font-medium text-foreground transition hover:bg-muted disabled:opacity-60";
+const BTN_GHOST_SM =
+  "inline-flex h-[30px] items-center justify-center rounded-lg border border-border bg-surface px-3 text-[12px] font-medium text-foreground transition hover:bg-muted disabled:opacity-60";
+const FIELD =
+  "h-[36px] w-full rounded-lg border border-border bg-surface px-3 text-[12.5px] text-foreground outline-none transition focus:border-[#9365FF] focus:ring-[3px] focus:ring-[#9365FF]/15 disabled:opacity-60";
+const LABEL = "mb-1.5 block text-[12px] font-semibold text-foreground";
+const LAVENDER_CHIP = "bg-[#EEEAFD] text-[#9365FF] dark:bg-[#9365FF]/15 dark:text-[#C4B5FD]";
+const DISABLED_CHIP = "bg-[#FDE6E6] text-[#D93636] dark:bg-[#D93636]/15 dark:text-[#F87171]";
+
+type EditorSnapshot =
+  | { kind: "email"; item: ManagedEmailTemplate; isNew?: boolean }
+  | { kind: "doc"; item: ManagedDocumentTemplate; isNew?: boolean };
 
 const CATEGORY_TONE: Record<string, string> = {
   Screening: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
@@ -98,6 +115,7 @@ export function TemplatesSettingsView() {
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null);
   const [generatingEmailId, setGeneratingEmailId] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
 
   useEffect(() => {
     if (!sessionLoading && !isAdmin) {
@@ -367,509 +385,454 @@ export function TemplatesSettingsView() {
     return null;
   }
 
+  const editingEmail = tab === "email" ? emailTemplates.find((t) => t.id === editingEmailId) : undefined;
+  const editingDoc = tab === "documents" ? documentTemplates.find((t) => t.id === editingDocId) : undefined;
+
+  const openEmail = (template: ManagedEmailTemplate) => {
+    setSnapshot({ kind: "email", item: { ...template } });
+    setEditingEmailId(template.id);
+  };
+  const openDoc = (template: ManagedDocumentTemplate) => {
+    setSnapshot({ kind: "doc", item: { ...template } });
+    setEditingDocId(template.id);
+  };
+  const closeEditor = () => {
+    setEditingEmailId(null);
+    setEditingDocId(null);
+    setSnapshot(null);
+  };
+  const cancelEditor = () => {
+    if (snapshot?.kind === "email") {
+      const original = snapshot.item;
+      setEmailTemplates((prev) =>
+        snapshot.isNew ? prev.filter((t) => t.id !== original.id) : prev.map((t) => (t.id === original.id ? original : t)),
+      );
+    } else if (snapshot?.kind === "doc") {
+      const original = snapshot.item;
+      setDocumentTemplates((prev) =>
+        snapshot.isNew ? prev.filter((t) => t.id !== original.id) : prev.map((t) => (t.id === original.id ? original : t)),
+      );
+    }
+    closeEditor();
+  };
+  const saveAndClose = async () => {
+    await saveEdits();
+    closeEditor();
+  };
+
+  const backToList = (
+    <button
+      type="button"
+      onClick={closeEditor}
+      className="inline-flex items-center gap-1 text-[12px] font-semibold text-foreground transition hover:text-[#9365FF]"
+    >
+      <ChevronLeft />
+      Templates
+    </button>
+  );
+
   return (
-    <div className="animate-fade-up relative mx-auto w-full max-w-6xl space-y-6">
-      <div className="pointer-events-none absolute -left-28 top-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -right-20 top-40 h-64 w-64 rounded-full bg-secondary blur-3xl" />
+    <div className={SETTINGS_COLUMN}>
+      <SettingsHeader />
 
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[28px] border border-border/70 bg-surface shadow-[0_24px_80px_-40px_rgba(var(--shadow-color),0.55)]">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-linear-to-br from-primary/14 via-transparent to-secondary/40"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary/50 to-transparent"
-        />
-
-        <div className="relative px-6 py-7 sm:px-8 sm:py-9">
-          <Link
-            href="/dashboard/settings"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/55 transition hover:text-primary"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-            Settings
-          </Link>
-
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-5">
-            <div className="max-w-2xl">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                Company library
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Templates
-              </h1>
-              <p className="mt-3 text-sm leading-relaxed text-foreground/55 sm:text-base">
-                Curate the emails and documents your hiring team sends from{" "}
-                <span className="font-medium text-foreground/75">
-                  {tenant?.name || "this company"}
-                </span>
-                . Disable applies to every employee in the workspace.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <div className="rounded-2xl border border-border/70 bg-surface/80 px-4 py-3 backdrop-blur">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-foreground/40">
-                  Emails live
-                </p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-primary">
-                  {enabledEmailCount}
-                  <span className="text-sm font-medium text-foreground/35">
-                    /{emailTemplates.length}
-                  </span>
-                </p>
-              </div>
-              <div className="rounded-2xl border border-border/70 bg-surface/80 px-4 py-3 backdrop-blur">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-foreground/40">
-                  Docs live
-                </p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-                  {enabledDocCount}
-                  <span className="text-sm font-medium text-foreground/35">
-                    /{documentTemplates.length}
-                  </span>
-                </p>
-              </div>
-            </div>
+      <section className={`${CARD} mt-5 p-5 sm:p-7`}>
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="max-w-[460px]">
+            <Link
+              href="/dashboard/settings"
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-foreground transition hover:text-[#9365FF]"
+            >
+              <ChevronLeft />
+              Settings
+            </Link>
+            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9365FF]">
+              Company library
+            </p>
+            <h1 className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.03em] text-foreground">
+              Templates
+            </h1>
+            <p className="mt-2 text-[12.5px] leading-[1.6] text-foreground/60">
+              Curate the emails and documents your hiring team sends from{" "}
+              <span className="font-semibold text-foreground">{tenant?.name || "this company"}</span>. Disable
+              applies to every employee in the workspace.
+            </p>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <div className="inline-flex rounded-2xl bg-muted/60 p-1 ring-1 ring-border/60">
-              {(
-                [
-                  { key: "email", label: "Email templates" },
-                  { key: "documents", label: "Document templates" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setTab(item.key)}
-                  className={`rounded-xl px-4 py-2 text-sm font-medium transition ${
-                    tab === item.key
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-foreground/55 hover:text-foreground"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+          <div className="flex gap-2">
+            {(
+              [
+                ["Emails live", enabledEmailCount, emailTemplates.length],
+                ["Docs live", enabledDocCount, documentTemplates.length],
+              ] as const
+            ).map(([label, live, total]) => (
+              <div key={label} className="min-w-[88px] rounded-lg border border-border px-4 py-2.5 text-center">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-foreground/55">{label}</p>
+                <p className="mt-1 text-[20px] font-bold leading-none text-foreground tabular-nums">
+                  {live}
+                  <span className="text-[12px] font-normal text-foreground/35">/{total}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
 
-            <div className="ml-auto flex flex-wrap gap-2">
-              {tab === "email" ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const created = emptyEmail();
-                    setEmailTemplates((prev) => [created, ...prev]);
-                    setEditingEmailId(created.id);
-                  }}
-                  className={`${btnSecondary} text-sm`}
-                >
-                  Add email
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const created = emptyDocument();
-                    setDocumentTemplates((prev) => [created, ...prev]);
-                    setEditingDocId(created.id);
-                  }}
-                  className={`${btnSecondary} text-sm`}
-                >
-                  Add document
-                </button>
-              )}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="inline-flex gap-1 rounded-full bg-[#EFEDF8] p-1 dark:bg-white/5">
+            {(
+              [
+                { key: "email", label: "Email templates" },
+                { key: "documents", label: "Document templates" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setTab(item.key);
+                  closeEditor();
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-[11.5px] font-medium transition ${
+                  tab === item.key
+                    ? "bg-[#9365FF] text-white shadow-[0_6px_14px_-6px_rgba(147,101,255,0.7)]"
+                    : "bg-surface text-foreground hover:text-[#9365FF]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex flex-wrap gap-2">
+            {tab === "email" ? (
               <button
                 type="button"
-                disabled={saving || loading}
-                onClick={() => void saveEdits()}
-                className={`${btnPrimary} text-sm`}
+                onClick={() => {
+                  const created = emptyEmail();
+                  setEmailTemplates((prev) => [created, ...prev]);
+                  setSnapshot({ kind: "email", item: created, isNew: true });
+                  setEditingEmailId(created.id);
+                }}
+                className={BTN_GHOST}
               >
-                {saving ? "Saving…" : "Save changes"}
+                Add email
               </button>
-            </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const created = emptyDocument();
+                  setDocumentTemplates((prev) => [created, ...prev]);
+                  setSnapshot({ kind: "doc", item: created, isNew: true });
+                  setEditingDocId(created.id);
+                }}
+                className={BTN_GHOST}
+              >
+                Add document
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={saving || loading}
+              onClick={() => void saveEdits()}
+              className={BTN_PRIMARY}
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </button>
           </div>
         </div>
       </section>
 
       {error ? (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="mt-4 rounded-xl bg-[#FFF2F2] px-4 py-2.5 text-[12.5px] text-[#D93636] dark:bg-[#D93636]/15 dark:text-[#F87171]">
           {error}
         </div>
       ) : null}
       {success ? (
-        <div className="rounded-2xl border border-primary/20 bg-secondary px-4 py-3 text-sm text-primary">
+        <div className="mt-4 rounded-xl bg-[#EEEAFD] px-4 py-2.5 text-[12.5px] text-[#7C4DFF] dark:bg-[#9365FF]/15 dark:text-[#C4B5FD]">
           {success}
         </div>
       ) : null}
 
-      {loading ? (
-        <div className="grid gap-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-3xl bg-muted/60" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {tab === "email"
-            ? emailTemplates.map((template) => {
-                const open = editingEmailId === template.id;
-                const busy = togglingId === template.id;
-                return (
-                  <article
-                    key={template.id}
-                    className={`overflow-hidden rounded-3xl border bg-surface transition ${
-                      template.enabled
-                        ? "border-border/70 shadow-sm"
-                        : "border-border/40 opacity-80"
-                    }`}
+      <div className="mt-4">
+        {loading ? (
+          <div className="grid gap-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-[68px] animate-pulse rounded-2xl bg-muted/60" />
+            ))}
+          </div>
+        ) : editingEmail ? (
+          /* ── Email editor ── */
+          <section className={`${CARD} p-5 sm:p-7`}>
+            {backToList}
+            <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="text-[19px] font-bold tracking-[-0.01em] text-foreground">{editingEmail.label}</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Chip className={CATEGORY_TONE[editingEmail.category] ?? CATEGORY_TONE.General}>
+                    {editingEmail.category}
+                  </Chip>
+                  <Chip className={editingEmail.isCustom ? LAVENDER_CHIP : "bg-muted text-foreground/50"}>
+                    {editingEmail.isCustom ? "Custom" : "Built-in"}
+                  </Chip>
+                  {!editingEmail.enabled && <Chip className={DISABLED_CHIP}>Disabled company-wide</Chip>}
+                </div>
+                <p className="mt-2 text-[11.5px] text-foreground/55">{editingEmail.subject}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Toggle
+                  on={editingEmail.enabled}
+                  disabled={togglingId === editingEmail.id || saving}
+                  onClick={() => void toggleEmailEnabled(editingEmail)}
+                />
+                <button type="button" onClick={closeEditor} className={BTN_GHOST_SM}>
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL}>Label</label>
+                  <input
+                    className={FIELD}
+                    value={editingEmail.label}
+                    onChange={(e) => updateEmail(editingEmail.id, { label: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL}>Category</label>
+                  <select
+                    className={FIELD}
+                    value={editingEmail.category}
+                    onChange={(e) => updateEmail(editingEmail.id, { category: e.target.value })}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 sm:px-6">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-semibold text-foreground">
-                            {template.label}
-                          </h2>
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                              CATEGORY_TONE[template.category] ?? CATEGORY_TONE.General
-                            }`}
-                          >
-                            {template.category}
-                          </span>
-                          {template.isCustom ? (
-                            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                              Custom
-                            </span>
-                          ) : (
-                            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground/40">
-                              Built-in
-                            </span>
-                          )}
-                          {!template.enabled ? (
-                            <span className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-300">
-                              Disabled company-wide
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 truncate text-sm text-foreground/45">
-                          {template.subject}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={template.enabled}
-                          disabled={busy || saving}
-                          onClick={() => void toggleEmailEnabled(template)}
-                          className={`relative h-8 w-14 rounded-full transition ${
-                            template.enabled ? "bg-primary" : "bg-muted ring-1 ring-border"
-                          } disabled:opacity-60`}
-                          title={
-                            template.enabled
-                              ? "Disable for all employees"
-                              : "Enable for all employees"
-                          }
-                        >
-                          <span
-                            className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition ${
-                              template.enabled ? "translate-x-6" : "translate-x-0"
-                            }`}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingEmailId(open ? null : template.id)}
-                          className={`${btnSecondary} px-3 py-1.5 text-xs`}
-                        >
-                          {open ? "Close" : "Edit"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {open ? (
-                      <div className="space-y-4 border-t border-border/60 bg-muted/15 px-5 py-5 sm:px-6">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                              Label
-                            </label>
-                            <input
-                              className={inputClass}
-                              value={template.label}
-                              onChange={(e) =>
-                                updateEmail(template.id, { label: e.target.value })
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                              Category
-                            </label>
-                            <select
-                              className={inputClass}
-                              value={template.category}
-                              onChange={(e) =>
-                                updateEmail(template.id, { category: e.target.value })
-                              }
-                            >
-                              {EMAIL_CATEGORIES.map((category) => (
-                                <option key={category} value={category}>
-                                  {category}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                        <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                            Subject
-                          </label>
-                          <input
-                            className={inputClass}
-                            value={template.subject}
-                            onChange={(e) =>
-                              updateEmail(template.id, { subject: e.target.value })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <label className="block text-xs font-medium text-foreground/60">
-                              Body
-                            </label>
-                            <button
-                              type="button"
-                              disabled={
-                                generatingEmailId === template.id ||
-                                !template.label.trim() ||
-                                !template.subject.trim()
-                              }
-                              onClick={() => void generateEmailBody(template)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:bg-primary/15 disabled:opacity-50"
-                            >
-                              <SparkleIcon className="h-3.5 w-3.5" />
-                              {generatingEmailId === template.id
-                                ? "Generating…"
-                                : "AI Generate"}
-                            </button>
-                          </div>
-                          <textarea
-                            className={`${inputClass} min-h-44 resize-y leading-relaxed`}
-                            value={template.body}
-                            disabled={generatingEmailId === template.id}
-                            onChange={(e) =>
-                              updateEmail(template.id, { body: e.target.value })
-                            }
-                          />
-                          <p className="mt-1.5 text-[11px] text-foreground/40">
-                            Placeholders: {"{{candidateName}}"}, {"{{jobTitle}}"},{" "}
-                            {"{{companyName}}"}, {"{{senderName}}"}
-                          </p>
-                        </div>
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })
-            : documentTemplates.map((template) => {
-                const open = editingDocId === template.id;
-                const busy = togglingId === template.id;
-                return (
-                  <article
-                    key={template.id}
-                    className={`overflow-hidden rounded-3xl border bg-surface transition ${
-                      template.enabled
-                        ? "border-border/70 shadow-sm"
-                        : "border-border/40 opacity-80"
-                    }`}
+                    {EMAIL_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className={LABEL}>Subject</label>
+                <input
+                  className={FIELD}
+                  value={editingEmail.subject}
+                  onChange={(e) => updateEmail(editingEmail.id, { subject: e.target.value })}
+                />
+              </div>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="text-[12px] font-semibold text-foreground">Body</label>
+                  <button
+                    type="button"
+                    disabled={
+                      generatingEmailId === editingEmail.id ||
+                      !editingEmail.label.trim() ||
+                      !editingEmail.subject.trim()
+                    }
+                    onClick={() => void generateEmailBody(editingEmail)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-medium transition hover:opacity-85 disabled:opacity-50 ${LAVENDER_CHIP}`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 sm:px-6">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-semibold text-foreground">
-                            {template.label}
-                          </h2>
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                              CATEGORY_TONE[template.category] ?? CATEGORY_TONE.General
-                            }`}
-                          >
-                            {template.category}
-                          </span>
-                          {template.fileUrl ? (
-                            <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                              File
-                            </span>
-                          ) : (
-                            <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
-                              Text
-                            </span>
-                          )}
-                          {!template.enabled ? (
-                            <span className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-300">
-                              Disabled company-wide
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 text-sm text-foreground/45">
-                          {template.description || template.fileName || "Document template"}
-                        </p>
-                      </div>
+                    <SparkleIcon className="h-3 w-3" />
+                    {generatingEmailId === editingEmail.id ? "Generating…" : "AI Generate"}
+                  </button>
+                </div>
+                <textarea
+                  className={`${FIELD} h-auto min-h-[200px] resize-y py-3 leading-[1.9]`}
+                  value={editingEmail.body}
+                  disabled={generatingEmailId === editingEmail.id}
+                  onChange={(e) => updateEmail(editingEmail.id, { body: e.target.value })}
+                />
+                <p className="mt-1.5 text-[10.5px] text-foreground/40">
+                  Placeholders: {"{{candidateName}}"}, {"{{jobTitle}}"}, {"{{companyName}}"}, {"{{senderName}}"}
+                </p>
+              </div>
+            </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={template.enabled}
-                          disabled={busy || saving}
-                          onClick={() => void toggleDocumentEnabled(template)}
-                          className={`relative h-8 w-14 rounded-full transition ${
-                            template.enabled ? "bg-primary" : "bg-muted ring-1 ring-border"
-                          } disabled:opacity-60`}
-                        >
-                          <span
-                            className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition ${
-                              template.enabled ? "translate-x-6" : "translate-x-0"
-                            }`}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingDocId(open ? null : template.id)}
-                          className={`${btnSecondary} px-3 py-1.5 text-xs`}
-                        >
-                          {open ? "Close" : "Edit"}
-                        </button>
-                      </div>
-                    </div>
+            <div className="mt-10 flex justify-end gap-2">
+              <button type="button" onClick={cancelEditor} className={BTN_GHOST}>
+                Cancel
+              </button>
+              <button type="button" disabled={saving} onClick={() => void saveAndClose()} className={BTN_PRIMARY}>
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </section>
+        ) : editingDoc ? (
+          /* ── Document editor ── */
+          <section className={`${CARD} p-5 sm:p-7`}>
+            {backToList}
+            <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="text-[19px] font-bold tracking-[-0.01em] text-foreground">{editingDoc.label}</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Chip className={CATEGORY_TONE[editingDoc.category] ?? CATEGORY_TONE.General}>
+                    {editingDoc.category}
+                  </Chip>
+                  <Chip className="bg-muted text-foreground/50">{editingDoc.fileUrl ? "File" : "Text"}</Chip>
+                  {!editingDoc.enabled && <Chip className={DISABLED_CHIP}>Disabled company-wide</Chip>}
+                </div>
+                <p className="mt-2 text-[11.5px] text-foreground/55">
+                  {editingDoc.description || editingDoc.fileName || "Document template"}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Toggle
+                  on={editingDoc.enabled}
+                  disabled={togglingId === editingDoc.id || saving}
+                  onClick={() => void toggleDocumentEnabled(editingDoc)}
+                />
+                <button type="button" onClick={closeEditor} className={BTN_GHOST_SM}>
+                  Close
+                </button>
+              </div>
+            </div>
 
-                    {open ? (
-                      <div className="space-y-4 border-t border-border/60 bg-muted/15 px-5 py-5 sm:px-6">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                              Label
-                            </label>
-                            <input
-                              className={inputClass}
-                              value={template.label}
-                              onChange={(e) =>
-                                updateDocument(template.id, { label: e.target.value })
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                              Category
-                            </label>
-                            <select
-                              className={inputClass}
-                              value={template.category}
-                              onChange={(e) =>
-                                updateDocument(template.id, {
-                                  category: e.target.value,
-                                })
-                              }
-                            >
-                              {DOCUMENT_TEMPLATE_CATEGORIES.map((category) => (
-                                <option key={category} value={category}>
-                                  {category}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                        <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                            Description
-                          </label>
-                          <input
-                            className={inputClass}
-                            value={template.description}
-                            onChange={(e) =>
-                              updateDocument(template.id, {
-                                description: e.target.value,
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="rounded-2xl border border-border/60 bg-surface p-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <p className="text-xs font-semibold text-foreground/70">
-                                Optional file upload
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-foreground/45">
-                                Upload a PDF/DOC to send the real file instead of generated text.
-                              </p>
-                              {template.fileName ? (
-                                <p className="mt-1 text-xs text-primary">{template.fileName}</p>
-                              ) : null}
-                            </div>
-                            <div className="flex gap-1.5">
-                              <button
-                                type="button"
-                                disabled={uploadingDocId === template.id}
-                                onClick={() => handleUploadClick(template.id)}
-                                className={`${btnSecondary} px-3 py-1.5 text-xs`}
-                              >
-                                {uploadingDocId === template.id
-                                  ? "Uploading…"
-                                  : template.fileUrl
-                                    ? "Replace file"
-                                    : "Upload file"}
-                              </button>
-                              {template.fileUrl ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateDocument(template.id, {
-                                      fileUrl: null,
-                                      fileName: `${template.label.replace(/\s+/g, "_")}.txt`,
-                                      mimeType: "text/plain",
-                                    })
-                                  }
-                                  className="rounded-xl px-3 py-1.5 text-xs font-medium text-foreground/55 hover:bg-muted"
-                                >
-                                  Clear file
-                                </button>
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
-                        <div>
-                          <label className="mb-1.5 block text-xs font-medium text-foreground/60">
-                            Text content
-                          </label>
-                          <textarea
-                            className={`${inputClass} min-h-44 resize-y leading-relaxed`}
-                            value={template.content}
-                            onChange={(e) =>
-                              updateDocument(template.id, { content: e.target.value })
-                            }
-                          />
-                          <p className="mt-1.5 text-[11px] text-foreground/40">
-                            Placeholders: {"{{candidateName}}"}, {"{{jobTitle}}"},{" "}
-                            {"{{companyName}}"}, {"{{senderName}}"}, {"{{date}}"}
-                          </p>
-                        </div>
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
-        </div>
-      )}
+            <div className="mt-6 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL}>Label</label>
+                  <input
+                    className={FIELD}
+                    value={editingDoc.label}
+                    onChange={(e) => updateDocument(editingDoc.id, { label: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL}>Category</label>
+                  <select
+                    className={FIELD}
+                    value={editingDoc.category}
+                    onChange={(e) => updateDocument(editingDoc.id, { category: e.target.value })}
+                  >
+                    {DOCUMENT_TEMPLATE_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className={LABEL}>Description</label>
+                <input
+                  className={FIELD}
+                  value={editingDoc.description}
+                  onChange={(e) => updateDocument(editingDoc.id, { description: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-3">
+                <div>
+                  <p className="text-[12px] font-semibold text-foreground">Optional file upload</p>
+                  <p className="mt-0.5 text-[10.5px] text-foreground/50">
+                    Upload a PDF/DOC to send the real file instead of generated text.
+                  </p>
+                  {editingDoc.fileName ? (
+                    <p className="mt-1 text-[11px] font-medium text-[#9365FF]">{editingDoc.fileName}</p>
+                  ) : null}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingDocId === editingDoc.id}
+                    onClick={() => handleUploadClick(editingDoc.id)}
+                    className={BTN_GHOST_SM}
+                  >
+                    {uploadingDocId === editingDoc.id ? "Uploading…" : editingDoc.fileUrl ? "Replace file" : "Upload file"}
+                  </button>
+                  {editingDoc.fileUrl ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDocument(editingDoc.id, {
+                          fileUrl: null,
+                          fileName: `${editingDoc.label.replace(/\s+/g, "_")}.txt`,
+                          mimeType: "text/plain",
+                        })
+                      }
+                      className="h-[30px] rounded-lg px-3 text-[12px] font-medium text-foreground/55 transition hover:bg-muted"
+                    >
+                      Clear file
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div>
+                <label className={LABEL}>Text content</label>
+                <textarea
+                  className={`${FIELD} h-auto min-h-[200px] resize-y py-3 leading-[1.9]`}
+                  value={editingDoc.content}
+                  onChange={(e) => updateDocument(editingDoc.id, { content: e.target.value })}
+                />
+                <p className="mt-1.5 text-[10.5px] text-foreground/40">
+                  Placeholders: {"{{candidateName}}"}, {"{{jobTitle}}"}, {"{{companyName}}"}, {"{{senderName}}"},{" "}
+                  {"{{date}}"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-10 flex justify-end gap-2">
+              <button type="button" onClick={cancelEditor} className={BTN_GHOST}>
+                Cancel
+              </button>
+              <button type="button" disabled={saving} onClick={() => void saveAndClose()} className={BTN_PRIMARY}>
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </section>
+        ) : (
+          /* ── List ── */
+          <div className="grid gap-3">
+            {tab === "email"
+              ? emailTemplates.map((template) => (
+                  <TemplateRow
+                    key={template.id}
+                    title={template.label}
+                    subtitle={template.subject}
+                    enabled={template.enabled}
+                    busy={togglingId === template.id || saving}
+                    onToggle={() => void toggleEmailEnabled(template)}
+                    onEdit={() => openEmail(template)}
+                    chips={
+                      <>
+                        <Chip className={CATEGORY_TONE[template.category] ?? CATEGORY_TONE.General}>
+                          {template.category}
+                        </Chip>
+                        <Chip className={template.isCustom ? LAVENDER_CHIP : "bg-muted text-foreground/50"}>
+                          {template.isCustom ? "Custom" : "Built-in"}
+                        </Chip>
+                        {!template.enabled && <Chip className={DISABLED_CHIP}>Disabled</Chip>}
+                      </>
+                    }
+                  />
+                ))
+              : documentTemplates.map((template) => (
+                  <TemplateRow
+                    key={template.id}
+                    title={template.label}
+                    subtitle={template.description || template.fileName || "Document template"}
+                    enabled={template.enabled}
+                    busy={togglingId === template.id || saving}
+                    onToggle={() => void toggleDocumentEnabled(template)}
+                    onEdit={() => openDoc(template)}
+                    chips={
+                      <>
+                        <Chip className={CATEGORY_TONE[template.category] ?? CATEGORY_TONE.General}>
+                          {template.category}
+                        </Chip>
+                        <Chip className="bg-muted text-foreground/50">{template.fileUrl ? "File" : "Text"}</Chip>
+                        {!template.enabled && <Chip className={DISABLED_CHIP}>Disabled</Chip>}
+                      </>
+                    }
+                  />
+                ))}
+          </div>
+        )}
+      </div>
 
       <input
         ref={fileInputRef}
@@ -879,5 +842,83 @@ export function TemplatesSettingsView() {
         onChange={(e) => void handleFileChange(e)}
       />
     </div>
+  );
+}
+
+function ChevronLeft() {
+  return (
+    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
+function Chip({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <span className={`rounded px-1.5 py-[2px] text-[9px] font-semibold uppercase tracking-[0.04em] ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+function Toggle({ on, disabled, onClick }: { on: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onClick}
+      title={on ? "Disable for all employees" : "Enable for all employees"}
+      className={`relative h-[18px] w-[32px] shrink-0 rounded-full transition disabled:opacity-60 ${
+        on ? "bg-[#9365FF]" : "bg-[#E4E5EA] dark:bg-white/15"
+      }`}
+    >
+      <span
+        className={`absolute left-[2px] top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition ${
+          on ? "translate-x-[14px]" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
+}
+
+function TemplateRow({
+  title,
+  subtitle,
+  chips,
+  enabled,
+  busy,
+  onToggle,
+  onEdit,
+}: {
+  title: string;
+  subtitle: string;
+  chips: React.ReactNode;
+  enabled: boolean;
+  busy: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+}) {
+  return (
+    <article
+      className={`${CARD} flex flex-wrap items-center justify-between gap-4 px-4 py-3 transition sm:px-5 ${
+        enabled ? "" : "opacity-75"
+      }`}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[15px] font-bold tracking-[-0.01em] text-foreground">{title}</h2>
+          {chips}
+        </div>
+        <p className="mt-1 truncate text-[11.5px] text-foreground/55">{subtitle}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Toggle on={enabled} disabled={busy} onClick={onToggle} />
+        <button type="button" onClick={onEdit} className={BTN_GHOST_SM}>
+          Edit
+        </button>
+      </div>
+    </article>
   );
 }

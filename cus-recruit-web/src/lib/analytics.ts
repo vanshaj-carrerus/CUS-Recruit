@@ -2,7 +2,7 @@ import type { CandidateStatus } from "@/models/candidate";
 import type { Candidate, JobWithCounts, TeamMember } from "@/lib/types";
 import { PIPELINE_STAGES, PRIMARY_PIPELINE_STAGES, emptyStageCounts } from "@/lib/stages";
 
-export type AnalyticsTab = "overview" | "jobs" | "employees";
+export type AnalyticsTab = "overview" | "jobs" | "employees" | "reports";
 export type DateRangeKey = "7" | "28" | "90";
 
 export type AnalyticsReport =
@@ -25,6 +25,7 @@ export const ANALYTICS_TABS: { key: AnalyticsTab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "jobs", label: "Jobs" },
   { key: "employees", label: "Employees" },
+  { key: "reports", label: "Reports" },
 ];
 
 export const DATE_RANGE_OPTIONS: { key: DateRangeKey; label: string; days: number }[] = [
@@ -66,14 +67,14 @@ export const DEFAULT_REPORT_BY_TAB: Record<AnalyticsTab, AnalyticsReport> = {
   overview: "overview",
   jobs: "jobs",
   employees: "employees",
+  reports: "pipeline",
 };
 
 export function reportImpliesTab(report: AnalyticsReport): AnalyticsTab {
-  if (report === "jobs" || report === "jobs-overview") return "jobs";
-  if (report === "employees" || report === "activity" || report === "referrals") {
-    return "employees";
+  if (report === "overview" || report === "jobs" || report === "employees") {
+    return report;
   }
-  return "overview";
+  return "reports";
 }
 
 export function isAnalyticsReport(value: string): value is AnalyticsReport {
@@ -97,7 +98,12 @@ export function isAnalyticsReport(value: string): value is AnalyticsReport {
 }
 
 export function isAnalyticsTab(value: string): value is AnalyticsTab {
-  return value === "overview" || value === "jobs" || value === "employees";
+  return (
+    value === "overview" ||
+    value === "jobs" ||
+    value === "employees" ||
+    value === "reports"
+  );
 }
 
 export function isDateRangeKey(value: string): value is DateRangeKey {
@@ -176,6 +182,17 @@ export type AnalyticsSnapshot = {
   timeline: DayBucket[];
   hiresByTeam: Array<{ label: string; value: number }>;
   hiresBySource: Array<{ label: string; value: number }>;
+  /** Same-length window immediately before the selected range, for trend deltas. */
+  previous: {
+    candidateCount: number;
+    hiredCount: number;
+    interviewCount: number;
+    sourcedCount: number;
+    rejectedCount: number;
+  };
+  jobsCreatedInRange: number;
+  teamJoinedInRange: number;
+  rangeDays: number;
 };
 
 function startOfDay(d: Date) {
@@ -246,6 +263,12 @@ export function buildAnalyticsSnapshot(input: {
   const filteredJobs = jobs.filter(
     (j) => parseDate(j.createdAt).getTime() >= since.getTime(),
   );
+
+  const prevSince = daysAgo(rangeDays * 2);
+  const previousCandidates = candidates.filter((c) => {
+    const t = parseDate(c.createdAt).getTime();
+    return t >= prevSince.getTime() && t < since.getTime();
+  });
 
   const stageTotals = emptyStageCounts();
   for (const c of filteredCandidates) {
@@ -453,6 +476,18 @@ export function buildAnalyticsSnapshot(input: {
     timeline,
     hiresByTeam,
     hiresBySource,
+    previous: {
+      candidateCount: previousCandidates.length,
+      hiredCount: previousCandidates.filter((c) => c.status === "hired").length,
+      interviewCount: previousCandidates.filter((c) => c.status === "interview").length,
+      sourcedCount: previousCandidates.filter((c) => c.source === "manual").length,
+      rejectedCount: previousCandidates.filter((c) => c.status === "rejected").length,
+    },
+    jobsCreatedInRange: filteredJobs.length,
+    teamJoinedInRange: team.filter(
+      (m) => parseDate(m.createdAt).getTime() >= since.getTime(),
+    ).length,
+    rangeDays,
   };
 }
 

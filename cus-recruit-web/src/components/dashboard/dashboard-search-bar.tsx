@@ -122,12 +122,12 @@ export function DashboardSearchBar() {
   return (
     <>
     {/* blur background */}
-      <div ref={rootRef} className="relative backdrop-blur-xl w-full min-w-0 max-w-[320px] xl:max-w-[380px]">
+      <div ref={rootRef} className="relative w-full min-w-0">
         <div
-          className={`flex h-10 items-center gap-2.5 rounded-xl border bg-muted/40 px-3 transition ${
+          className={`flex h-9 items-center gap-2.5 rounded-full border px-3.5 transition ${
             open
               ? "border-primary/35 bg-surface shadow-[0_8px_24px_-12px_rgba(var(--primary-shadow),0.25)] ring-2 ring-primary/10"
-              : "border-border hover:border-primary/25 hover:bg-muted/60"
+              : "border-transparent bg-secondary/70 hover:border-primary/25 hover:bg-surface"
           }`}
         >
           <SearchIcon className="h-4 w-4 shrink-0 text-foreground/40" />

@@ -1,4 +1,12 @@
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Manrope, Plus_Jakarta_Sans } from "next/font/google";
+
+/** Home page (redesign) typeface. */
+export const homeSans = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-home-sans",
+  display: "swap",
+});
 
 export const landingDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],

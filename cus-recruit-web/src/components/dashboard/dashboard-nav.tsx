@@ -323,32 +323,37 @@ export function DashboardNav({
   const items = getVisibleItems(permissions);
 
   if (variant === "sidebar") {
+    // Settings is pinned to the bottom of the sidebar; everything else stacks at the top.
+    const main = items.filter((item) => item.href !== "/dashboard/settings");
+    const settings = items.find((item) => item.href === "/dashboard/settings");
+    const link = (item: NavItem) => {
+      const active = isActive(pathname, item.href, item.match);
+      return (
+        <Link
+          key={item.label}
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          className={`group relative flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-all duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px] ${
+            active
+              ? "bg-[#EEEAFD] text-[#7c3aed]"
+              : "text-foreground/60 hover:translate-x-0.5 hover:bg-[#F5F3FE] hover:text-[#7c3aed]"
+          }`}
+        >
+          <span className="shrink-0 transition-transform duration-200 group-hover:scale-110">
+            {item.icon}
+          </span>
+          {item.label}
+        </Link>
+      );
+    };
+
     return (
-      <nav className="flex flex-col gap-1 px-3">
-        {items.map((item) => {
-          const active = isActive(pathname, item.href, item.match);
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                active
-                  ? "bg-primary text-primary-foreground shadow-[0_4px_14px_-4px_rgba(var(--primary-shadow),0.45)]"
-                  : "text-foreground/65 hover:bg-secondary hover:text-primary"
-              }`}
-            >
-              <span
-                className={`grid h-9 w-9 shrink-0 place-content-center rounded-lg transition ${
-                  active ? "bg-primary-foreground/20" : "bg-secondary group-hover:bg-surface"
-                }`}
-              >
-                {item.icon}
-              </span>
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <nav className="flex flex-col gap-1" aria-label="Dashboard">
+          {main.map(link)}
+        </nav>
+        {settings && <nav className="mt-auto flex flex-col gap-1 pt-4">{link(settings)}</nav>}
+      </div>
     );
   }
 

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { useSession } from "@/hooks/use-session";
 import { uploadFileToR2 } from "@/lib/client-r2-upload";
-import { btnPrimary, btnSecondary } from "@/lib/ui";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -145,94 +144,68 @@ export function BrandLogoSettingsPanel() {
   const busy = loading || uploading || saving;
 
   return (
-    <section className="surface-elevated relative overflow-hidden rounded-2xl">
-      <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -left-10 h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary/40 to-transparent" />
+    <section>
+      <h3 className="text-[14px] font-semibold text-foreground">Company logo</h3>
+      <p className="mt-1 text-[12px] text-foreground/55">
+        Upload your company logo for the hiring workspace. PNG or JPG works best. Max 2MB.
+      </p>
 
-      <div className="relative p-6 md:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="page-eyebrow">Branding</p>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
-              Company logo
-            </h2>
-            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-foreground/55">
-              Upload your company logo for the hiring workspace. PNG or JPG
-              works best. Max 2MB.
-            </p>
-          </div>
-
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
-            {logoUrl ? "Logo set" : "No logo"}
-          </span>
-        </div>
-
-        {loading ? (
-          <p className="mt-7 text-sm text-foreground/50">Loading logo settings...</p>
-        ) : (
-          <div className="mt-7 space-y-5">
-            <div className="flex flex-wrap items-center gap-5">
-              <div className="grid h-24 w-24 place-content-center overflow-hidden rounded-2xl border border-border bg-surface">
-                {logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={logoUrl}
-                    alt={`${tenant?.name ?? "Company"} logo`}
-                    className="h-full w-full object-contain p-2"
-                  />
-                ) : (
-                  <span className="text-xs font-medium text-foreground/35">
-                    Preview
-                  </span>
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-3">
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept={ACCEPTED_TYPES.join(",")}
-                  className="hidden"
-                  onChange={(event) => void handleFileChange(event)}
+      {loading ? (
+        <p className="mt-3 text-[12px] text-foreground/40">Loading logo settings...</p>
+      ) : (
+        <div className="mt-3 rounded-xl border border-border p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="grid h-[60px] w-[108px] place-content-center overflow-hidden rounded-lg border border-border bg-surface">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl}
+                  alt={`${tenant?.name ?? "Company"} logo`}
+                  className="h-[60px] w-[108px] object-contain p-2"
                 />
-                <div className="flex flex-wrap gap-3">
+              ) : (
+                <span className="text-[11px] text-foreground/40">No logo</span>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <input
+                ref={inputRef}
+                type="file"
+                accept={ACCEPTED_TYPES.join(",")}
+                className="hidden"
+                onChange={(event) => void handleFileChange(event)}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => inputRef.current?.click()}
+                  className="h-[30px] rounded-lg bg-[#9365FF] px-3.5 text-[12px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60"
+                >
+                  {uploading ? "Uploading..." : saving ? "Saving..." : logoUrl ? "Replace logo" : "Upload logo"}
+                </button>
+                {logoUrl ? (
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => inputRef.current?.click()}
-                    className={btnPrimary}
+                    onClick={() => void persistLogoUrl(null)}
+                    className="h-[30px] rounded-lg border border-border bg-surface px-3.5 text-[12px] font-medium text-foreground transition hover:bg-muted disabled:opacity-60"
                   >
-                    {uploading
-                      ? "Uploading..."
-                      : saving
-                        ? "Saving..."
-                        : logoUrl
-                          ? "Replace logo"
-                          : "Upload logo"}
+                    Remove logo
                   </button>
-                  {logoUrl ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void persistLogoUrl(null)}
-                      className={btnSecondary}
-                    >
-                      Remove logo
-                    </button>
-                  ) : null}
-                </div>
-                <p className="text-xs text-foreground/45">
-                  Recommended: square or wide logo on a transparent background.
-                </p>
+                ) : null}
               </div>
+              <p className="mt-2 text-[10.5px] text-foreground/55">
+                Recommended: square or wide logo on a transparent background.
+              </p>
             </div>
-
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            {success ? <p className="text-sm text-success">{success}</p> : null}
           </div>
-        )}
-      </div>
+
+          {error ? <p className="mt-3 text-[12px] text-[#D93636] dark:text-[#F87171]">{error}</p> : null}
+          {success ? <p className="mt-3 text-[12px] text-[#1F8A50] dark:text-[#4ADE80]">{success}</p> : null}
+        </div>
+      )}
     </section>
   );
 }

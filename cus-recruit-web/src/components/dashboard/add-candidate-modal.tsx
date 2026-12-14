@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 
 import { PIPELINE_STAGES } from "@/lib/stages";
 import type { Job } from "@/lib/types";
-import { btnPrimary, btnSecondary, inputClass } from "@/lib/ui";
 
 export interface AddCandidateFormData {
   jobId: string;
@@ -33,7 +32,25 @@ const emptyForm: AddCandidateFormData = {
   notes: "",
 };
 
-const fieldLabel = "mb-1.5 block text-sm font-medium text-foreground";
+const fieldLabel = "mb-1.5 block text-[13px] font-semibold text-foreground";
+const fieldClass =
+  "h-11 w-full rounded-xl border border-border/70 bg-surface px-3.5 text-sm text-foreground outline-none transition placeholder:text-foreground/35 focus:border-[#8b5cf6]/60 focus:ring-2 focus:ring-[#8b5cf6]/15";
+const selectClass = `${fieldClass} cursor-pointer appearance-none pr-10`;
+
+function SelectChevron() {
+  return (
+    <svg
+      className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground/45"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+      aria-hidden
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+    </svg>
+  );
+}
 
 export function AddCandidateModal({
   open,
@@ -89,73 +106,56 @@ export function AddCandidateModal({
   if (!open || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto px-4 py-6 sm:px-6 sm:pt-[8vh] sm:pb-10">
+    <div className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto p-4 sm:p-6">
       <button
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="fixed inset-0 bg-foreground/40 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/25 backdrop-blur-md"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-candidate-title"
-        className="animate-scale-in relative z-10 flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_24px_80px_-20px_rgba(var(--shadow-color),0.55)]"
+        className="animate-scale-in relative z-10 my-auto w-full max-w-[520px] rounded-[24px] border border-border/60 bg-surface p-6 shadow-[0_32px_80px_-24px_rgba(var(--shadow-color),0.5)] sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 py-5 sm:px-8 sm:py-6">
-          <div className="min-w-0">
-            <h2
-              id="add-candidate-title"
-              className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
-            >
-              Add candidate
-            </h2>
-            <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-foreground/55">
-              Add a referral or sourced profile to a role. They’ll appear in the
-              pipeline at the stage you choose.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-10 w-10 shrink-0 place-content-center rounded-xl border border-border bg-muted/40 text-foreground/50 transition hover:bg-muted hover:text-foreground"
-            aria-label="Close"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </header>
+        <h2 id="add-candidate-title" className="text-[22px] font-bold tracking-tight text-foreground">
+          Add Candidate
+        </h2>
+        <p className="mt-1 max-w-[420px] text-[13px] leading-relaxed text-foreground/55">
+          Add a referral or sourced profile to a role. They&apos;ll appear in the pipeline at the
+          stage you choose.
+        </p>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="max-h-[min(60vh,520px)] space-y-6 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-3">
-                <label htmlFor="add-candidate-job" className={`${fieldLabel} mb-0`}>
-                  Job <span className="text-primary">*</span>
-                </label>
-                {selectedJob ? (
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                      selectedJob.status === "published"
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                    }`}
-                  >
-                    {selectedJob.status}
-                  </span>
-                ) : null}
-              </div>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-3">
+              <label htmlFor="add-candidate-job" className={`${fieldLabel} mb-0`}>
+                Job <span className="text-rose-500">*</span>
+              </label>
+              {selectedJob ? (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    selectedJob.status === "published"
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                  }`}
+                >
+                  {selectedJob.status}
+                </span>
+              ) : null}
+            </div>
+            <div className="relative">
               <select
                 id="add-candidate-job"
-                className={inputClass}
+                className={selectClass}
                 value={form.jobId}
                 onChange={(e) => update("jobId", e.target.value)}
                 required
               >
-                <option value="">Select a role…</option>
+                <option value="">Select a role...</option>
                 {jobs.map((job) => (
                   <option key={job.id} value={job.id}>
                     {job.title}
@@ -163,60 +163,62 @@ export function AddCandidateModal({
                   </option>
                 ))}
               </select>
+              <SelectChevron />
             </div>
+          </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="add-candidate-name" className={fieldLabel}>
-                  Full name <span className="text-primary">*</span>
-                </label>
-                <input
-                  id="add-candidate-name"
-                  className={inputClass}
-                  value={form.name}
-                  onChange={(e) => update("name", e.target.value)}
-                  placeholder="Alex Carter"
-                  required
-                  autoComplete="name"
-                />
-              </div>
-              <div>
-                <label htmlFor="add-candidate-email" className={fieldLabel}>
-                  Email <span className="text-primary">*</span>
-                </label>
-                <input
-                  id="add-candidate-email"
-                  type="email"
-                  className={inputClass}
-                  value={form.email}
-                  onChange={(e) => update("email", e.target.value)}
-                  placeholder="alex@company.com"
-                  required
-                  autoComplete="email"
-                />
-              </div>
-              <div>
-                <label htmlFor="add-candidate-phone" className={fieldLabel}>
-                  Phone{" "}
-                  <span className="font-normal text-foreground/40">(optional)</span>
-                </label>
-                <input
-                  id="add-candidate-phone"
-                  type="tel"
-                  className={inputClass}
-                  value={form.phone}
-                  onChange={(e) => update("phone", e.target.value)}
-                  placeholder="+91 98765 43210"
-                  autoComplete="tel"
-                />
-              </div>
-              <div>
-                <label htmlFor="add-candidate-stage" className={fieldLabel}>
-                  Stage
-                </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="add-candidate-name" className={fieldLabel}>
+                Full name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="add-candidate-name"
+                className={fieldClass}
+                value={form.name}
+                onChange={(e) => update("name", e.target.value)}
+                placeholder="Alex Carter"
+                required
+                autoComplete="name"
+              />
+            </div>
+            <div>
+              <label htmlFor="add-candidate-email" className={fieldLabel}>
+                Email <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="add-candidate-email"
+                type="email"
+                className={fieldClass}
+                value={form.email}
+                onChange={(e) => update("email", e.target.value)}
+                placeholder="alex@company.com"
+                required
+                autoComplete="email"
+              />
+            </div>
+            <div>
+              <label htmlFor="add-candidate-phone" className={fieldLabel}>
+                Phone <span className="font-normal text-foreground/40">(optional)</span>
+              </label>
+              <input
+                id="add-candidate-phone"
+                type="tel"
+                className={fieldClass}
+                value={form.phone}
+                onChange={(e) => update("phone", e.target.value)}
+                placeholder="+91 98765 43210"
+                autoComplete="tel"
+              />
+            </div>
+            <div>
+              <label htmlFor="add-candidate-stage" className={fieldLabel}>
+                Stage
+              </label>
+              <div className="relative">
                 <select
                   id="add-candidate-stage"
-                  className={inputClass}
+                  className={selectClass}
                   value={form.status}
                   onChange={(e) => update("status", e.target.value)}
                 >
@@ -226,42 +228,42 @@ export function AddCandidateModal({
                     </option>
                   ))}
                 </select>
+                <SelectChevron />
               </div>
-            </div>
-
-            <div>
-              <label htmlFor="add-candidate-notes" className={fieldLabel}>
-                Notes{" "}
-                <span className="font-normal text-foreground/40">(optional)</span>
-              </label>
-              <textarea
-                id="add-candidate-notes"
-                rows={3}
-                className={`${inputClass} resize-none`}
-                value={form.notes}
-                onChange={(e) => update("notes", e.target.value)}
-                placeholder="Referral source, LinkedIn context, or screening notes…"
-              />
             </div>
           </div>
 
-          <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-border bg-muted/25 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
+          <div>
+            <label htmlFor="add-candidate-notes" className={fieldLabel}>
+              Notes <span className="font-normal text-foreground/40">(optional)</span>
+            </label>
+            <textarea
+              id="add-candidate-notes"
+              rows={3}
+              className={`${fieldClass} h-auto resize-none py-2.5`}
+              value={form.notes}
+              onChange={(e) => update("notes", e.target.value)}
+              placeholder="Referral source, LinkedIn context, or screening notes..."
+            />
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className={`${btnSecondary} w-full sm:w-auto`}
+              className="h-10 rounded-full bg-foreground/70 px-5 text-sm font-semibold text-background transition hover:bg-foreground/80 disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !form.jobId}
-              className={`${btnPrimary} w-full sm:w-auto sm:min-w-[160px]`}
+              className="h-10 min-w-[140px] rounded-full bg-[#8b5cf6] px-5 text-sm font-semibold text-white transition hover:bg-[#7c3aed] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Adding…" : "Add candidate"}
+              {isSubmitting ? "Adding…" : "Add Candidate"}
             </button>
-          </footer>
+          </div>
         </form>
       </div>
     </div>,

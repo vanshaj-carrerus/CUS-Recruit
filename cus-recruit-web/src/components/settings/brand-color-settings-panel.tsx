@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { useSession } from "@/hooks/use-session";
-import { btnPrimary, btnSecondary } from "@/lib/ui";
 import {
   DEFAULT_TENANT_THEME_COLOR,
   normalizeHexColor,
@@ -81,7 +80,6 @@ export function BrandColorSettingsPanel() {
     normalizedColor &&
       resolveTenantThemeColor(savedColor) !== normalizedColor,
   );
-  const isDefault = !savedColor;
 
   if (!isAdmin) {
     return null;
@@ -159,111 +157,98 @@ export function BrandColorSettingsPanel() {
     }
   };
 
+  const previewColor = toColorInputValue(color);
+
   return (
-    <section className="surface-elevated relative overflow-hidden rounded-2xl">
-      <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -left-10 h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary/40 to-transparent" />
+    <section>
+      <h3 className="text-[14px] font-semibold text-foreground">Theme color</h3>
+      <p className="mt-1 text-[12px] text-foreground/55">
+        Choose the accent color for your company dashboard. This applies to everyone in your
+        workspace and defaults to purple when unset.
+      </p>
 
-      <div className="relative p-6 md:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="page-eyebrow">Branding</p>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
-              Theme color
-            </h2>
-            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-foreground/55">
-              Choose the accent color for your company dashboard. This applies to everyone
-              in your workspace and defaults to purple when unset.
-            </p>
-          </div>
-
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary shadow-[0_0_0_1px_rgba(var(--primary-shadow),0.06)]">
-            <span
-              className="h-3 w-3 rounded-full border border-primary/20"
-              style={{ backgroundColor: toColorInputValue(color) }}
-            />
-            {isDefault ? "Default purple" : "Custom"}
-          </span>
-        </div>
-
-        {loading ? (
-          <p className="mt-7 text-sm text-foreground/50">Loading theme settings...</p>
-        ) : (
-          <div className="mt-7 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-[auto,1fr] sm:items-center">
-              <label className="text-sm font-medium text-foreground/70" htmlFor="theme-color">
-                Color
-              </label>
-              <div className="flex flex-wrap items-center gap-3">
+      {loading ? (
+        <p className="mt-3 text-[12px] text-foreground/40">Loading theme settings...</p>
+      ) : (
+        <div className="mt-3 space-y-4">
+          <div className="rounded-xl border border-border p-3 sm:p-4">
+            <label htmlFor="theme-color-hex" className="text-[12px] font-semibold text-foreground">
+              Color
+            </label>
+            <div className="mt-2 flex h-[34px] max-w-[360px] items-center gap-2.5 rounded-lg border border-border bg-surface px-2.5 focus-within:border-[#9365FF] focus-within:ring-[3px] focus-within:ring-[#9365FF]/15">
+              <span
+                className="relative h-[13px] w-[20px] shrink-0 overflow-hidden rounded-[3px]"
+                style={{ background: previewColor }}
+              >
                 <input
-                  id="theme-color"
                   type="color"
-                  value={toColorInputValue(color)}
+                  aria-label="Pick a color"
+                  value={previewColor}
                   onChange={(event) => {
                     setColor(event.target.value);
                     setError(null);
                     setSuccess(null);
                   }}
-                  className="h-11 w-16 cursor-pointer rounded-xl border border-border bg-transparent p-1"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
-                <input
-                  type="text"
-                  value={color}
-                  onChange={(event) => {
-                    setColor(event.target.value);
-                    setError(null);
-                    setSuccess(null);
-                  }}
-                  placeholder={DEFAULT_TENANT_THEME_COLOR}
-                  className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-foreground outline-none ring-primary/20 transition focus:ring-2"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-surface/70 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-foreground/45">
-                Preview
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" className={btnPrimary}>
-                  Primary button
-                </button>
-                <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                  Accent badge
-                </span>
-                <span className="text-sm font-medium text-primary">Primary text</span>
-              </div>
-            </div>
-
-            {error ? (
-              <p className="text-sm text-destructive">{error}</p>
-            ) : null}
-            {success ? (
-              <p className="text-sm text-success">{success}</p>
-            ) : null}
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => void handleSave()}
-                disabled={saving || !hasChanges || !normalizedColor}
-                className={btnPrimary}
-              >
-                {saving ? "Saving..." : "Save theme color"}
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                disabled={saving}
-                className={btnSecondary}
-              >
-                Reset to default
-              </button>
+              </span>
+              <input
+                id="theme-color-hex"
+                type="text"
+                value={color}
+                onChange={(event) => {
+                  setColor(event.target.value);
+                  setError(null);
+                  setSuccess(null);
+                }}
+                placeholder={DEFAULT_TENANT_THEME_COLOR}
+                className="min-w-0 flex-1 bg-transparent text-[12px] uppercase text-foreground outline-none"
+              />
             </div>
           </div>
-        )}
-      </div>
+
+          <div className="rounded-xl border border-border p-3 sm:p-4">
+            <p className="text-[12px] font-semibold text-foreground">Preview</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <span
+                className="inline-flex h-[30px] items-center rounded-lg px-3.5 text-[12px] font-medium text-white"
+                style={{ background: previewColor }}
+              >
+                Primary button
+              </span>
+              <span
+                className="inline-flex h-[26px] items-center rounded-full px-3 text-[11px] font-medium"
+                style={{ background: `${previewColor}22`, color: previewColor }}
+              >
+                Accent badge
+              </span>
+              <span className="text-[12px] font-semibold text-foreground">Primary text</span>
+            </div>
+          </div>
+
+          {error ? <p className="text-[12px] text-[#D93636] dark:text-[#F87171]">{error}</p> : null}
+          {success ? <p className="text-[12px] text-[#1F8A50] dark:text-[#4ADE80]">{success}</p> : null}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={saving || !hasChanges || !normalizedColor}
+              className="h-[30px] rounded-lg bg-[#9365FF] px-3.5 text-[12px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60"
+            >
+              {saving ? "Saving..." : "Save theme color"}
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={saving}
+              className="h-[30px] rounded-lg border border-border bg-surface px-3.5 text-[12px] font-medium text-foreground transition hover:bg-muted disabled:opacity-60"
+            >
+              Reset to default
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

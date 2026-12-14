@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 
 import { PermissionsSelector } from "@/components/dashboard/permissions-selector";
 import type { Permission } from "@/lib/permissions";
-import { btnPrimary } from "@/lib/ui";
 
 interface EditAccessModalProps {
   open: boolean;
@@ -63,7 +62,7 @@ export function EditAccessModal({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="modal-overlay fixed inset-0"
+          className="fixed inset-0 bg-white/30 backdrop-blur-md dark:bg-black/50"
         />
 
         <div
@@ -71,36 +70,36 @@ export function EditAccessModal({
           aria-modal="true"
           aria-labelledby="edit-access-title"
           onClick={(e) => e.stopPropagation()}
-          className="modal-panel animate-scale-in relative z-10 flex w-full max-w-[520px] flex-col overflow-hidden rounded-2xl"
+          className="animate-scale-in relative z-10 w-full max-w-[440px] rounded-2xl border border-transparent bg-surface px-6 pb-6 pt-6 shadow-[0_32px_80px_-24px_rgba(17,24,39,0.35)] dark:border-border"
         >
-          <div className="shrink-0 border-b border-border/70 bg-gradient-to-r from-secondary/50 to-surface px-6 py-5">
-            <h2
-              id="edit-access-title"
-              className="text-lg font-semibold tracking-tight text-foreground"
-            >
-              Access permissions
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-foreground/50">
-              Update what{" "}
-              <span className="font-medium text-foreground/70">{memberName}</span> can
-              manage in your workspace.
-            </p>
-            <p className="mt-1 text-xs text-foreground/40">{memberEmail}</p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-4 top-4 grid h-7 w-7 place-content-center rounded-full text-foreground/50 transition hover:bg-muted hover:text-foreground"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <h2 id="edit-access-title" className="pr-8 text-[18px] font-bold tracking-[-0.01em] text-foreground">
+            Access permissions
+          </h2>
+          <p className="mt-1.5 pr-8 text-[12px] leading-[1.55] text-foreground/60" title={memberName}>
+            Update what <span className="font-medium text-foreground/80">{memberEmail}</span> can manage in your
+            workspace.
+          </p>
+
+          <div className="mt-6">
+            <PermissionsSelector value={permissions} onChange={setPermissions} allowEmpty />
           </div>
 
-          <div className="max-h-[min(60vh,520px)] flex-1 overflow-y-auto px-6 py-5">
-            <PermissionsSelector
-              value={permissions}
-              onChange={setPermissions}
-              allowEmpty
-            />
-          </div>
-
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/70 bg-surface px-6 py-4">
+          <div className="mt-6 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/55 transition hover:bg-muted hover:text-foreground"
+              className="h-[32px] rounded-lg border border-border bg-surface px-4 text-[12px] font-medium text-foreground transition hover:bg-muted"
             >
               Cancel
             </button>
@@ -108,7 +107,7 @@ export function EditAccessModal({
               type="button"
               disabled={isSaving}
               onClick={() => void onSave(permissions)}
-              className={btnPrimary}
+              className="h-[32px] rounded-lg bg-[#9365FF] px-4 text-[12px] font-medium text-white transition hover:bg-[#7f4dff] disabled:opacity-60"
             >
               {isSaving ? "Saving…" : "Save access"}
             </button>

@@ -1,93 +1,90 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 
-import { Shell } from "@/components/home/landing/ui";
-
-const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
+const FOOTER_COLUMNS = [
   {
     heading: "Platform",
     links: [
-      { label: "Applicant tracking", href: "#platform" },
-      { label: "Career site builder", href: "#platform" },
-      { label: "AI copilot", href: "#platform" },
-      { label: "Interviews & scorecards", href: "#platform" },
-      { label: "Analytics", href: "#platform" },
+      { label: "Product Overview", href: "/product" },
+      { label: "Candidate Manager", href: "/product/candidate-manager" },
+      { label: "Job Management", href: "/product/job-management" },
+      { label: "Career Site Builder", href: "#platform" },
+      { label: "AI Resume Screening", href: "#platform" },
+      { label: "Interview Kits & Scorecards", href: "#platform" },
+      { label: "Recruitment Analytics", href: "/product/recruitment-analytics" },
     ],
   },
   {
-    heading: "Company",
+    heading: "Process",
     links: [
-      { label: "Our ambition", href: "#ambition" },
-      { label: "How we compare", href: "#compare" },
-      { label: "Pricing", href: "/pricing" },
-      { label: "Book a demo", href: "/book-a-demo" },
+      { label: "Talent Acquisition", href: "/solutions/talent-acquisition" },
+      { label: "HR Teams", href: "/solutions/hr-teams" },
+      { label: "Startup & Growing Businesses", href: "/solutions/startup" },
+      { label: "Enterprise Hiring", href: "/solutions/enterprise-hiring" },
+      { label: "Engage Candidates", href: "#process" },
+      { label: "Hire & Evaluate", href: "#process" },
+      { label: "Seamless Onboarding", href: "#process" },
     ],
   },
   {
-    heading: "Resources",
+    heading: "Company & Trust",
     links: [
-      { label: "Help center", href: "/help" },
-      { label: "Getting started", href: "/help/get-started" },
-      { label: "FAQ", href: "#faq" },
-    ],
-  },
-  {
-    heading: "Legal",
-    links: [
-      { label: "Privacy policy", href: "/privacy" },
-      { label: "Security", href: "#platform" },
+      { label: "About Us", href: "/about" },
+      { label: "Pricing & Plans", href: "/pricing" },
+      { label: "Book a Demo", href: "/book-a-demo" },
+      { label: "Help Center", href: "/help" },
+      { label: "Privacy Policy", href: "/privacy" },
     ],
   },
 ];
 
 export function LandingFooter() {
   return (
-    <footer className="relative border-t border-border/60 bg-background pb-10 pt-16">
-      <Shell>
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_2.6fr]">
+    <footer className="border-t border-slate-200 bg-white py-20 text-slate-600">
+      <div className="mx-auto w-full max-w-[1540px] px-6 sm:px-10 lg:px-14">
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-[1.4fr_2.6fr]">
+          {/* Brand Info */}
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl border border-primary/25 bg-primary/10">
-                <Image
-                  src="/brand/cus-tech-logo.png"
-                  alt=""
-                  width={26}
-                  height={26}
-                  className="h-5.5 w-5.5 object-contain"
-                />
-              </span>
-              <span className="ai-display text-[15px] font-bold tracking-tight text-foreground">
-                CUS<span className="text-primary">Recruit</span>
-              </span>
-            </div>
-
-            <p className="ai-display mt-5 text-lg font-bold tracking-tight text-foreground">
-              Hire with precision. Grow without limits.
-            </p>
-            <p className="mt-3 max-w-sm text-[13.5px] leading-relaxed text-foreground/45">
-              The applicant tracking system for teams who would rather spend their time talking to
-              candidates than chasing them through a spreadsheet.
-            </p>
-
-            <Link
-              href="mailto:support@cusrecruit.com"
-              className="ai-lift mt-7 inline-flex flex-col rounded-2xl border border-border bg-surface/60 px-5 py-4"
-            >
-              <span className="ai-label text-foreground/35">Talk to us</span>
-              <span className="mt-1.5 text-[14px] font-medium text-foreground/80">support@cusrecruit.com</span>
+            <Link href="/" className="inline-block transition-opacity hover:opacity-90">
+              <Image
+                src="/cusLogo.png"
+                alt="CUS Recruit Logo"
+                width={512}
+                height={79}
+                className="h-8 sm:h-9 md:h-10 w-auto object-contain"
+                style={{ width: "auto" }}
+              />
             </Link>
+
+            <p className="mt-5 text-base leading-relaxed text-slate-500 max-w-md">
+              The modern ATS designed to attract, evaluate, and hire top talent without friction.
+            </p>
+
+            <div className="mt-7">
+              <Link
+                href="mailto:support@cusrecruit.com"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
+              >
+                <span>✉️ Talk to our team: support@cusrecruit.com</span>
+              </Link>
+            </div>
           </div>
 
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {COLUMNS.map((column) => (
-              <div key={column.heading}>
-                <p className="ai-label text-foreground/35">{column.heading}</p>
-                <ul className="mt-4 space-y-2.5">
-                  {column.links.map((link) => (
+          {/* Nav Columns */}
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.heading}>
+                <h5 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  {col.heading}
+                </h5>
+                <ul className="mt-5 space-y-3.5 text-base">
+                  {col.links.map((link) => (
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-[13.5px] text-foreground/50 transition-colors hover:text-primary"
+                        className="text-slate-500 hover:text-slate-950 transition-colors"
                       >
                         {link.label}
                       </Link>
@@ -99,13 +96,19 @@ export function LandingFooter() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-border/60 pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="ai-mono text-[11.5px] text-foreground/30">
-            © {new Date().getFullYear()} CUS Recruit. All rights reserved.
-          </p>
-          <p className="ai-mono text-[11.5px] text-foreground/30">Built for hiring teams that move fast.</p>
+        {/* Bottom copyright row */}
+        <div className="mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-8 text-sm text-slate-400">
+          <p>© {new Date().getFullYear()} CUS Recruit (CUSTECH). All rights reserved.</p>
+          <div className="flex gap-8">
+            <Link href="/privacy" className="hover:text-slate-600 transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/help" className="hover:text-slate-600 transition-colors">
+              Support
+            </Link>
+          </div>
         </div>
-      </Shell>
+      </div>
     </footer>
   );
 }

@@ -20,7 +20,7 @@ interface CompanyDetailPanelProps {
 }
 
 type CompanyDetailData = {
-  company: CompanyWithAdmin & { deactivatedAt: Date | null };
+  company: CompanyWithAdmin & { deactivatedAt: Date | null }; 
   stats: CompanyDetailStats;
   members: CompanyMemberSummary[];
   jobs: CompanyJobSummary[];

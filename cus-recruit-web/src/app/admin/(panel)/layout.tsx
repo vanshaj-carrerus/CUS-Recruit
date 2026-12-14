@@ -18,3 +18,4 @@ export default function AdminPanelLayout({ children }: AdminPanelLayoutProps) {
     </div>
   );
 }
+  

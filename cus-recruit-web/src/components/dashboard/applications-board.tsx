@@ -32,7 +32,6 @@ import {
   AddCandidateModal,
   type AddCandidateFormData,
 } from "@/components/dashboard/add-candidate-modal";
-import { PageHeader } from "@/components/ui/page-header";
 import { useSession } from "@/hooks/use-session";
 import { redirectIfDeactivated } from "@/lib/api-auth";
 import {
@@ -41,7 +40,7 @@ import {
   type ApplicationRow,
   type SortKey,
 } from "@/components/dashboard/applications-list-view";
-import { btnPrimary } from "@/lib/ui";
+import { STAGE_TONES, shortAgo } from "@/components/dashboard/stage-tones";
 
 type DragItemData = {
   jobId: string;
@@ -153,7 +152,7 @@ function moveCandidateToStage(
 
 function MoveIcon() {
   return (
-    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
     </svg>
   );
@@ -168,16 +167,16 @@ function DropLandingSlot({
 }) {
   return (
     <div
-      className={`animate-fade-up rounded-lg border-2 border-dashed px-3 py-5 text-center transition ${
+      className={`animate-fade-up rounded-xl border-2 border-dashed px-3 py-5 text-center transition ${
         emphasized
-          ? "border-primary/60 bg-secondary ring-2 ring-primary/20"
-          : "border-primary/35 bg-secondary/50"
+          ? "border-[#8b5cf6]/60 bg-[#8b5cf6]/10 ring-2 ring-[#8b5cf6]/20"
+          : "border-[#8b5cf6]/35 bg-[#8b5cf6]/5"
       }`}
     >
-      <p className="text-xs font-semibold text-primary">
+      <p className="text-xs font-semibold text-[#7c3aed] dark:text-[#a78bfa]">
         {emphasized ? "Release here" : "Drop here"}
       </p>
-      <p className="mt-0.5 text-[10px] text-primary/60">Move to {stageLabel}</p>
+      <p className="mt-0.5 text-[10px] text-foreground/45">Move to {stageLabel}</p>
     </div>
   );
 }
@@ -191,6 +190,8 @@ function DragSourcePlaceholder() {
   );
 }
 
+const CHIP = "rounded-full px-2 py-0.5 text-[10px] font-semibold";
+
 function CandidateCardContent({
   candidate,
   moveHandle,
@@ -202,10 +203,10 @@ function CandidateCardContent({
   isDragging?: boolean;
   href?: string;
 }) {
-  const className = `relative box-border block w-full rounded-lg border border-border bg-surface p-3 text-left ${
+  const className = `@container relative box-border block w-full rounded-2xl border border-border/60 bg-surface p-2.5 text-left ${
     isDragging
-      ? "cursor-grabbing border-primary/30 shadow-[0_12px_28px_-10px_rgba(var(--primary-shadow),0.22)]"
-      : "cursor-pointer transition hover:border-primary/25 hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
+      ? "cursor-grabbing border-[#8b5cf6]/40 shadow-[0_12px_28px_-10px_rgba(var(--primary-shadow),0.22)]"
+      : "cursor-pointer transition hover:border-[#8b5cf6]/30 hover:shadow-[0_4px_16px_-6px_rgba(var(--shadow-color),0.12)]"
   }`;
 
   return (
@@ -214,47 +215,47 @@ function CandidateCardContent({
         <Link
           href={href}
           aria-label={`View ${candidate.name}`}
-          className="absolute inset-0 z-1 rounded-lg"
+          className="absolute inset-0 z-1 rounded-2xl"
         />
       )}
-      <div className="flex items-start justify-between gap-2">
+      {/* Wide column: avatar · details · handle in one row. Narrow column: avatar + handle on top, details below. */}
+      <div className="flex flex-wrap items-start gap-2">
         <span
-          className={`grid h-8 w-8 shrink-0 place-content-center rounded-full text-xs font-bold ${candidate.avatarColor}`}
+          className={`order-1 grid h-7 w-7 shrink-0 place-content-center rounded-full text-[10px] font-bold ${candidate.avatarColor}`}
         >
           {candidate.initials}
         </span>
-        <div className="flex items-start gap-1.5">
-          {candidate.matchScore != null ? (
-            <span
-              className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary"
-              title="Match score"
-            >
-              {candidate.matchScore}%
-            </span>
-          ) : null}
-          <span className="text-[10px] font-medium text-foreground/40">
-            {candidate.appliedAgo}
-          </span>
-          {moveHandle && (
-            <span className="relative z-2 inline-flex">{moveHandle}</span>
+        <div className="order-3 min-w-0 basis-full @[200px]:order-2 @[200px]:basis-0 @[200px]:flex-1">
+          <p className="truncate text-[13px] font-bold leading-tight text-foreground" title={candidate.name}>{candidate.name}</p>
+          <p className="mt-0.5 truncate text-[11px] text-foreground/50" title={candidate.email}>{candidate.email}</p>
+          {candidate.phone && (
+            <p className="truncate text-[11px] text-foreground/40">{candidate.phone}</p>
           )}
         </div>
+        {moveHandle && (
+          <span className="relative z-2 order-2 ml-auto inline-flex @[200px]:order-3 @[200px]:ml-0">{moveHandle}</span>
+        )}
       </div>
 
-      <p className="mt-2 text-sm font-semibold text-foreground">{candidate.name}</p>
-      <p className="mt-1 truncate text-xs text-foreground/50">{candidate.email}</p>
-      {candidate.phone && (
-        <p className="mt-0.5 truncate text-xs text-foreground/40">{candidate.phone}</p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className="mt-2.5 flex flex-wrap gap-1">
+        {candidate.matchScore != null && (
+          <span className={`${CHIP} bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300`} title="Match score">
+            Match {candidate.matchScore}%
+          </span>
+        )}
         {candidate.yearsExperience != null && (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
+          <span className={`${CHIP} bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300`}>
             {candidate.yearsExperience}y exp
           </span>
         )}
         {candidate.education && (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground/55">
+          <span className={`${CHIP} bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300`}>
             {candidate.education}
+          </span>
+        )}
+        {candidate.appliedAgo && (
+          <span className={`${CHIP} bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300`}>
+            Applied {shortAgo(candidate.appliedAgo)}
           </span>
         )}
         {candidate.resumeUrl && (
@@ -262,11 +263,14 @@ function CandidateCardContent({
             href={candidate.resumeUrl}
             target="_blank"
             rel="noreferrer"
-            className="relative z-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-primary hover:underline"
+            className={`${CHIP} relative z-2 inline-flex items-center gap-0.5 bg-fuchsia-100 text-fuchsia-700 hover:underline dark:bg-fuchsia-500/15 dark:text-fuchsia-300`}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => event.stopPropagation()}
           >
             CV
+            <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" />
+            </svg>
           </a>
         )}
       </div>
@@ -302,12 +306,12 @@ function SortableCandidateCard({
   };
 
   return (
-    <div className="grid">
+    <div className="grid min-w-0 grid-cols-1">
       {isDragging && <DragSourcePlaceholder />}
       <div
         ref={setNodeRef}
         style={style}
-        className={`col-start-1 row-start-1 touch-none ${
+        className={`col-start-1 row-start-1 min-w-0 touch-none ${
           isDragging ? "pointer-events-none opacity-0" : ""
         }`}
       >
@@ -318,7 +322,7 @@ function SortableCandidateCard({
             <button
               type="button"
               aria-label={`Move ${candidate.name}`}
-              className="grid h-7 w-7 shrink-0 place-content-center rounded-md cursor-grab text-foreground/35 transition hover:bg-muted hover:text-primary"
+              className="grid h-6 w-6 shrink-0 cursor-grab place-content-center rounded-full bg-secondary text-foreground/45 transition hover:bg-[#8b5cf6]/10 hover:text-[#8b5cf6]"
               onClick={(event) => event.preventDefault()}
               {...listeners}
               {...attributes}
@@ -353,17 +357,17 @@ function StageColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`min-h-[160px] border-r border-border/60 p-3 transition last:border-r-0 ${
+      className={`min-h-[150px] min-w-0 border-r border-border/50 px-2.5 pb-4 pt-3 transition last:border-r-0 ${
         isDropTarget
-          ? "bg-secondary/50 ring-2 ring-inset ring-primary/20"
+          ? "bg-[#8b5cf6]/8 ring-2 ring-inset ring-[#8b5cf6]/25"
           : isAvailableDrop
-            ? "bg-secondary/20"
+            ? "bg-[#8b5cf6]/4"
             : ""
       }`}
     >
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-foreground/40">
+      <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-foreground/45">
         {label}
-        <span className="ml-1.5 text-foreground/30">({candidates.length})</span>
+        <span className="ml-1">({candidates.length})</span>
       </p>
       <SortableContext
         items={candidates.map((item) => dragId(jobId, stage, item.id))}
@@ -384,8 +388,8 @@ function StageColumn({
           )}
 
           {!isAvailableDrop && candidates.length === 0 && (
-            <div className="rounded-lg border border-dashed border-border/80 py-8 text-center text-[11px] text-foreground/30">
-              Empty
+            <div className="rounded-xl border border-dashed border-border/60 py-6 text-center text-[11px] text-foreground/25">
+              No candidates
             </div>
           )}
         </div>
@@ -420,56 +424,61 @@ function JobRow({
     : PIPELINE_STAGES;
 
   return (
-    <div className="border-b border-border last:border-0">
+    <div
+      className={`rounded-[20px] border border-border/60 bg-surface ${
+        activeDrag?.jobId === pipeline.id ? "overflow-visible" : "overflow-hidden"
+      }`}
+    >
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center gap-4 px-5 py-3.5 text-left transition hover:bg-muted/50"
+        aria-expanded={!collapsed}
+        className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-secondary/40"
       >
         <svg
-          className={`h-4 w-4 shrink-0 text-foreground/35 transition-transform ${collapsed ? "" : "rotate-90"}`}
+          className={`h-4 w-4 shrink-0 text-foreground/45 transition-transform ${collapsed ? "-rotate-90" : ""}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={2.2}
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
 
-        <span
-          className={`grid h-8 w-8 shrink-0 place-content-center rounded-lg text-sm font-bold ${pipeline.color}`}
-        >
+        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-[#8b5cf6]/15 text-xs font-bold text-[#7c3aed] dark:text-[#c4b5fd]">
           {pipeline.initials}
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-foreground">{pipeline.title}</p>
-          <p className="text-xs text-foreground/45">{pipeline.team}</p>
+          <p className="truncate text-sm font-bold leading-tight text-foreground">{pipeline.title}</p>
+          <p className="truncate text-[11px] text-foreground/45">{pipeline.team}</p>
         </div>
 
-        <div className="hidden items-center gap-1.5 sm:flex">
-          {stageCounts.map((stage) => (
-            <span
-              key={stage.key}
-              title={stage.label}
-              className={`grid h-7 w-7 place-content-center rounded-full text-[11px] font-semibold ${stage.color}`}
-            >
-              {stage.count}
-            </span>
-          ))}
-        </div>
+        {collapsed && (
+          <span className="hidden items-center gap-1 sm:flex" aria-hidden>
+            {stageCounts.map((stage) => (
+              <span
+                key={stage.key}
+                title={`${stage.label}: ${stage.count}`}
+                className={`grid h-4.5 min-w-4.5 place-content-center rounded-full px-1 text-[9.5px] font-bold tabular-nums text-white ${STAGE_TONES[stage.key].solid}`}
+              >
+                {stage.count}
+              </span>
+            ))}
+          </span>
+        )}
 
-        <span className="text-xs font-medium text-foreground/40">
-          {totalCandidates} candidates
+        <span className="shrink-0 text-xs font-medium text-foreground/50">
+          {totalCandidates} {totalCandidates === 1 ? "candidate" : "candidates"}
         </span>
       </button>
 
       {!collapsed && (
         <div
-          className={`grid gap-0 border-t border-border bg-muted/30 ${
-            activeDrag?.jobId === pipeline.id ? "overflow-visible" : ""
+          className={`grid gap-0 border-t border-border/50 ${
+            activeDrag?.jobId === pipeline.id ? "overflow-visible" : "overflow-x-auto"
           }`}
-          style={{ gridTemplateColumns: `repeat(${visibleStages.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${visibleStages.length}, minmax(140px, 1fr))` }}
         >
           {visibleStages.map((stage) => (
             <StageColumn
@@ -845,22 +854,32 @@ export function ApplicationsBoard() {
   }, [pipelines, listSearch, listStageFilter, listJobFilter]);
 
   return (
-    <section className="animate-fade-up min-h-[calc(100vh-100px)] space-y-6">
-      <PageHeader
-        title="Applications"
-        description="Your hiring pipeline at a glance — drag candidates between stages as you review them."
-        badge={<span className="badge badge-neutral">{totalApplications}</span>}
-        action={
-          canManageApplications ? (
-            <button type="button" onClick={() => setAddOpen(true)} className={btnPrimary}>
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              Add candidate
-            </button>
-          ) : undefined
-        }
-      />
+    <section className="animate-fade-up min-h-[calc(100vh-100px)] space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">Applications</h1>
+            <span className="grid h-7 min-w-7 place-content-center rounded-full bg-foreground/[0.07] px-2 text-[13px] font-semibold tabular-nums text-foreground/70">
+              {totalApplications}
+            </span>
+          </div>
+          <p className="mt-1 text-[15px] text-foreground/55">
+            Your hiring pipeline at a glance — drag candidates between stages as you review them.
+          </p>
+        </div>
+        {canManageApplications && (
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background transition hover:opacity-90 active:scale-[0.98]"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Add candidate
+          </button>
+        )}
+      </div>
 
       {toast && (
         <div className="rounded-xl border border-primary/20 bg-secondary px-4 py-3 text-sm text-primary">
@@ -870,10 +889,10 @@ export function ApplicationsBoard() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-border bg-muted p-0.5">
+          <div className="flex gap-1 rounded-xl border border-border/60 bg-surface p-1">
             {(
               [
-                ["board", "Board view", "M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"],
+                ["board", "Board view", "M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"],
                 ["list", "List view", "M4 6h16M4 12h16M4 18h16"],
               ] as const
             ).map(([value, label, iconPath]) => (
@@ -881,10 +900,10 @@ export function ApplicationsBoard() {
                 key={value}
                 type="button"
                 onClick={() => setView(value)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   view === value
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-foreground/50 hover:text-foreground"
+                    ? "bg-[#8b5cf6] text-white shadow-sm"
+                    : "text-foreground/60 hover:bg-secondary hover:text-foreground"
                 }`}
               >
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -900,10 +919,10 @@ export function ApplicationsBoard() {
               <button
                 type="button"
                 onClick={() => setHideEmpty((value) => !value)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                className={`h-[38px] rounded-xl border px-3.5 text-[13px] font-medium transition ${
                   hideEmpty
-                    ? "border-primary/30 bg-secondary text-primary"
-                    : "border-border text-foreground/60 hover:bg-muted"
+                    ? "border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-[#7c3aed] dark:text-[#c4b5fd]"
+                    : "border-border/60 bg-surface text-foreground/75 hover:bg-secondary"
                 }`}
               >
                 Hide empty stages
@@ -912,7 +931,7 @@ export function ApplicationsBoard() {
               <button
                 type="button"
                 onClick={collapsedJobs.size > 0 ? expandAll : collapseAll}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground/60 transition hover:bg-muted"
+                className="h-[38px] rounded-xl border border-border/60 bg-surface px-3.5 text-[13px] font-medium text-foreground/75 transition hover:bg-secondary"
               >
                 {collapsedJobs.size > 0 ? "Expand all" : "Collapse all"}
               </button>
@@ -938,12 +957,12 @@ export function ApplicationsBoard() {
       </div>
 
       {isLoading ? (
-        <div className="surface-card rounded-xl border border-border p-12 text-center text-sm text-foreground/50">
+        <div className="rounded-[20px] border border-border/60 bg-surface p-12 text-center text-sm text-foreground/50">
           Loading applications...
         </div>
       ) : view === "board" ? (
         pipelines.length === 0 ? (
-          <div className="surface-card rounded-xl border border-border p-12 text-center">
+          <div className="rounded-[20px] border border-border/60 bg-surface p-12 text-center">
             <p className="text-sm font-medium text-foreground/50">No applications yet</p>
             <p className="mt-1 text-xs text-foreground/40">
               Publish a job and share the application link to start receiving candidates.
@@ -958,11 +977,7 @@ export function ApplicationsBoard() {
             onDragEnd={handleDragEnd}
             onDragCancel={handleDragCancel}
           >
-            <div
-              className={`surface-card rounded-xl border border-border ${
-                activeDrag ? "overflow-visible" : "overflow-hidden"
-              }`}
-            >
+            <div className="space-y-4">
               {pipelines.map((pipeline) => (
                 <JobRow
                   key={pipeline.id}
@@ -987,7 +1002,7 @@ export function ApplicationsBoard() {
                         candidate={activeDrag.candidate}
                         isDragging
                         moveHandle={
-                          <span className="grid h-7 w-7 shrink-0 place-content-center rounded-md text-primary">
+                          <span className="grid h-6 w-6 shrink-0 place-content-center rounded-full bg-[#8b5cf6]/10 text-[#8b5cf6]">
                             <MoveIcon />
                           </span>
                         }
