@@ -15,7 +15,7 @@ export function ProductPage() {
       className={`${manrope.variable} ${jetbrains.variable} min-h-screen bg-white font-[family-name:var(--font-manrope)] text-[#1f1f22] antialiased`}
     >
       <LandingNavbar />
-      <main className="laptop-fit">
+      <main>
         <ProductHero />
         <ProductBenefitSection />
         <ProductCapabilitiesSection />

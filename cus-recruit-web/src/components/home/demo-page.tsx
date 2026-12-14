@@ -1,110 +1,187 @@
-import { Inter } from "next/font/google";
+import Link from "next/link";
 
 import { DemoRequestForm } from "@/components/home/demo-request-form";
-import { MarketingFooter } from "@/components/home/marketing-footer";
-import { MarketingNavbar } from "@/components/home/marketing-navbar";
-
-const sans = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
+import { LandingFooter } from "@/components/home/landing/landing-footer";
+import { LandingNavbar } from "@/components/home/landing/landing-navbar";
+import { jakarta, jetbrains, MONO } from "@/components/home/landing/product-ui";
 
 const BENEFITS = [
-  "Create an experience that feels unmistakably yours.",
-  "Use AI in every workflow for amplified recruiter productivity.",
-  "Make it easier to involve the right people, gather structured input, and move feedback to decision.",
+  "A walkthrough tailored to how your team hires",
+  "AI matching, pipelines and analytics in action",
+  "Answers on setup, pricing and onboarding",
+  "No commitment — 30 minutes, at a time that suits you",
 ];
 
-const BADGES = [
-  { title: "High Performer", subtitle: "SMALL BUSINESS" },
-  { title: "High Performer", subtitle: "ENTERPRISE" },
-  { title: "Best Relationship", subtitle: "MID-MARKET" },
-  { title: "Best Support", subtitle: "ENTERPRISE" },
-  { title: "Leader", subtitle: "TOP RATED" },
+const STEPS = [
+  {
+    n: "01",
+    title: "Tell us about your team",
+    text: "Share a few details so we can tailor the session to your hiring volume.",
+  },
+  {
+    n: "02",
+    title: "We schedule a call",
+    text: "A product specialist reaches out within one business day to book a time.",
+  },
+  {
+    n: "03",
+    title: "See CUS Recruit live",
+    text: "Walk through your workflow in the product and get your questions answered.",
+  },
 ];
 
-function AwardBadge({ title, subtitle }: { title: string; subtitle: string }) {
-  const isLongTitle = title.length > 14;
+const STATS = [
+  { value: "30 min", label: "Guided session" },
+  { value: "1 day", label: "Response time" },
+  { value: "Free", label: "No commitment" },
+];
 
+function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="group relative w-[100px] shrink-0 transition duration-300 hover:-translate-y-0.5 sm:w-[108px]"
-      style={{
-        filter: "drop-shadow(0 8px 16px rgba(0,0,0,0.10))",
-        clipPath: "polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%)",
-      }}
+    <span
+      className={`${MONO} self-start rounded-full bg-[#1c1b22] px-2.5 py-[5px] text-[9px] font-bold tracking-[0.1em] text-white`}
     >
-      <div className="relative flex min-h-[120px] flex-col border border-black/[0.06] bg-white px-2 pb-8 pt-2 sm:min-h-[128px] sm:px-2.5 sm:pb-9">
-        <div className="flex items-center justify-between gap-1 border-b border-black/[0.08] pb-1.5">
-          <span className="text-[7px] font-semibold tracking-[0.06em] text-foreground/55">2026</span>
-          <span className="rounded-sm bg-primary px-1 py-[2px] text-[7px] font-extrabold tracking-wide text-primary-foreground">
-            CUS
-          </span>
-        </div>
+      {children}
+    </span>
+  );
+}
 
-        <div className="flex flex-1 flex-col items-center justify-center px-0.5 py-2 text-center">
-          <p
-            className={`font-bold leading-[1.15] tracking-tight text-foreground ${
-              isLongTitle ? "text-[10px]" : title === "Leader" ? "text-[16px]" : "text-[12px]"
-            }`}
-          >
-            {title}
-          </p>
-          <p className="mt-1 text-[7.5px] font-semibold uppercase tracking-[0.08em] text-foreground/55">
-            {subtitle}
-          </p>
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 h-[20%]">
-          <div className="absolute inset-x-0 top-0 h-[40%] bg-primary/65" />
-          <div className="absolute inset-x-0 top-[40%] bottom-0 bg-primary" />
-        </div>
-      </div>
-    </div>
+function Tick() {
+  return (
+    <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[#f0eafe] text-[11px] font-bold text-[#8b5cf6]">
+      ✓
+    </span>
   );
 }
 
 export function DemoPage() {
   return (
-    <div className={`theme-cus-tech ${sans.className} min-h-screen bg-background text-foreground antialiased`}>
-      <MarketingNavbar />
+    <div
+      className={`${jakarta.variable} ${jetbrains.variable} min-h-screen bg-[#fbfaf8] font-[family-name:var(--font-jakarta)] text-[#1c1b22] antialiased`}
+    >
+      <LandingNavbar />
 
-      <main className="mx-auto max-w-[1220px] px-5 py-14 md:px-8 md:py-20 lg:py-14">
-        <div className="grid items-start gap-12 lg:grid-cols-[1fr_0.92fr] lg:gap-16 xl:gap-20">
-          <div className="max-w-xl lg:pt-1">
-            <h1 className="text-[2.75rem] font-semibold leading-[1.08] tracking-tight text-foreground/70 md:text-[3.5rem] lg:text-[5.75rem]">
-              <span className="whitespace-nowrap">Get to know</span>
-              <br />
-              CUS.
+      <main className="mx-auto flex w-full max-w-[1540px] flex-col gap-[clamp(64px,8vw,104px)] px-6 pb-12 pt-14 sm:px-10 sm:pt-20 lg:px-14">
+        {/* Hero + form */}
+        <section className="grid items-start gap-12 lg:grid-cols-[1fr_minmax(0,640px)] lg:gap-20">
+          <div className="flex flex-col gap-[22px] lg:pt-6">
+            <span
+              className={`${MONO} flex items-center gap-2 self-start rounded-full border border-[#e7e6ec] bg-white px-3 py-[7px] text-[10px] font-bold tracking-[0.1em]`}
+            >
+              <span className="h-[7px] w-[7px] rounded-full bg-[#8b5cf6]" />
+              BOOK A DEMO
+            </span>
+            <h1 className="text-[clamp(3rem,6.5vw,5.5rem)] font-bold leading-[0.95] tracking-[-0.05em]">
+              Get to know <span className="text-[#8b5cf6]">CUS Recruit.</span>
             </h1>
-            <p className="mt-5 max-w-md text-[19px] leading-relaxed text-foreground/60 md:text-[17px]">
-              Ready to upgrade your hiring? Talk to our experts today.
+            <p className="max-w-[540px] text-[17px] leading-[1.6] text-[#5e5c68] [text-wrap:pretty]">
+              Ready to upgrade your hiring? Talk to our team and see how one centralized workspace
+              keeps roles, candidates and decisions moving.
             </p>
 
-            <p className="mt-10 ms-2 text-[20px] font-semibold text-foreground">CUS Tech gives you</p>
-            <ul className="mt-4 ms-2 space-y-3.5">
-              {BENEFITS.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-[20px] leading-snug text-foreground/80">
-                  <span>✓</span>
-                  {item}
-                </li>
+            <div className="flex flex-col gap-3 pt-2">
+              <span className={`${MONO} text-[10px] font-bold tracking-[0.1em] text-[#5e5c68]`}>
+                YOUR DEMO INCLUDES
+              </span>
+              {BENEFITS.map((b) => (
+                <div key={b} className="flex items-center gap-3 text-[16px]">
+                  <Tick />
+                  {b}
+                </div>
               ))}
-            </ul>
+            </div>
 
-            <div className="mt-12 ms-2 flex max-w-[460px] flex-wrap gap-3">
-              {BADGES.map((badge) => (
-                <AwardBadge key={`${badge.title}-${badge.subtitle}`} {...badge} />
+            <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-2 rounded-[20px] border border-[#e7e6ec] bg-white p-2">
+              {STATS.map((s, i) => (
+                <div
+                  key={s.label}
+                  className={`flex flex-col gap-1 rounded-[14px] px-5 py-5 ${
+                    i === 0 ? "bg-[#8b5cf6] text-white" : ""
+                  }`}
+                >
+                  <span className="text-[28px] font-extrabold leading-none tracking-[-0.04em]">
+                    {s.value}
+                  </span>
+                  <span
+                    className={`${MONO} text-[9px] font-bold tracking-[0.1em] ${
+                      i === 0 ? "text-white/80" : "text-[#5e5c68]"
+                    }`}
+                  >
+                    {s.label.toUpperCase()}
+                  </span>
+                </div>
               ))}
             </div>
           </div>
 
-          <div className="w-full lg:pt-2">
-            <DemoRequestForm />
+          <DemoRequestForm />
+        </section>
+
+        {/* What happens next */}
+        <section className="flex flex-col gap-10">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="flex flex-col gap-4">
+              <Pill>WHAT HAPPENS NEXT</Pill>
+              <h2 className="text-[clamp(2.25rem,4.4vw,3.5rem)] font-extrabold leading-[0.98] tracking-[-0.05em]">
+                Three simple <span className="font-semibold text-[#8b5cf6]">steps.</span>
+              </h2>
+            </div>
+            <p className="max-w-[360px] text-[15px] leading-[1.6] text-[#5e5c68]">
+              From request to live walkthrough — usually within the same week.
+            </p>
           </div>
-        </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <div
+                key={s.n}
+                className={`flex min-h-[260px] flex-col justify-between gap-8 rounded-3xl p-7 ${
+                  i === 0
+                    ? "bg-[#8b5cf6] text-white"
+                    : i === 1
+                      ? "border border-[#e7e6ec] bg-white"
+                      : "bg-[#96f5a8]"
+                }`}
+              >
+                <span className="text-[56px] font-extrabold leading-none tracking-[-0.05em]">
+                  {s.n}
+                </span>
+                <div className="flex flex-col gap-2">
+                  <span className="text-[26px] font-bold leading-[1.1] tracking-[-0.035em]">
+                    {s.title}
+                  </span>
+                  <span className={`text-[15px] leading-[1.55] ${i === 1 ? "text-[#5e5c68]" : "opacity-85"}`}>
+                    {s.text}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="flex flex-wrap items-center justify-between gap-8 rounded-[22px] bg-[#1c1b22] p-[clamp(2rem,5vw,3.5rem)] text-white">
+          <div className="flex max-w-[620px] flex-col gap-4">
+            <span className={`${MONO} text-[10px] font-bold tracking-[0.12em] text-[#c9bbf9]`}>
+              PRICING
+            </span>
+            <h2 className="text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.02] tracking-[-0.045em]">
+              Want to compare plans first?
+            </h2>
+            <p className="text-sm leading-[1.55] text-[#c9c7d1]">
+              Transparent pricing, no setup costs, cancel anytime.
+            </p>
+          </div>
+          <Link
+            href="/pricing"
+            className="whitespace-nowrap rounded-full bg-[#8b5cf6] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#7a48ee]"
+          >
+            View pricing →
+          </Link>
+        </section>
       </main>
 
-      <MarketingFooter />
+      <LandingFooter />
     </div>
   );
 }

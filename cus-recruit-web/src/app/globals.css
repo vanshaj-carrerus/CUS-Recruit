@@ -1195,11 +1195,6 @@ body {
 }
 .home-screen-in { animation: home-screen-in 0.35s ease-out both; }
 .home-log-in { animation: home-log-in 0.4s ease-out both; }
-/* Large desktop monitors: scale the home sections up so they fill the width
-   of the header/footer instead of sitting in a narrow column. */
-@media (min-width: 1700px) { .home-wide { zoom: 1.1; } }
-@media (min-width: 1880px) { .home-wide { zoom: 1.18; } }
-@media (min-width: 2300px) { .home-wide { zoom: 1.3; } }
 @keyframes home-splash-logo {
   from { opacity: 0; scale: 0.82; filter: blur(6px); }
   60% { opacity: 1; scale: 1.03; filter: blur(0); }
@@ -1221,25 +1216,25 @@ body {
   .home-pop-in, .home-fade-in, .home-slide-in, .home-toast-in, .home-caret, .home-rise, .home-splash-logo, .home-splash-out { animation: none !important; }
 }
 
-/* ── Fit product & solution pages to the home-page layout ──────────────
-   These sections were built on a 1428px-wide container with large type,
-   which looks oversized next to the home page (≈1080px content column).
-   From 1024px up we narrow the container and scale the content so every
-   page renders at the same width/proportions as the home page.
-   Navbar and footer are not affected; phones/tablets (<1024px) unchanged. */
-@media (min-width: 1024px) {
-  .laptop-fit.max-w-\[1428px\],
-  .laptop-fit .max-w-\[1428px\] {
-    max-width: 1232px; /* × 0.88 zoom ≈ 1084px rendered, same as home */
-  }
-  /* Pricing: 1540px box includes 2×56px padding → same 1232px content */
-  .laptop-fit.max-w-\[1540px\] {
-    max-width: 1344px;
-  }
+/* Product, solution and pricing pages render at the full navbar width
+   (1428px container, same side padding as the navbar) — no zoom/narrowing. */
+
+/* ── Website page transitions (see app/template.tsx) ───────────────── */
+@keyframes page-enter-content {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
 }
-@media (min-width: 1024px) and (max-width: 1279.98px) {
-  .laptop-fit { zoom: 0.84; }
+@keyframes page-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-@media (min-width: 1280px) {
-  .laptop-fit { zoom: 0.88; }
+.page-enter main:not(main main) {
+  animation: page-enter-content 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.page-enter footer {
+  animation: page-enter-fade 0.6s ease-out 0.15s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter main:not(main main),
+  .page-enter footer { animation: none; }
 }

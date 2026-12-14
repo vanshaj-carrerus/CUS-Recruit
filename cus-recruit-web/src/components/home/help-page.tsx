@@ -1,7 +1,10 @@
 "use client";
 
-import { BrandLogo } from "@/components/ui/brand-logo";
 import Link from "next/link";
+
+import { LandingFooter } from "@/components/home/landing/landing-footer";
+import { LandingNavbar } from "@/components/home/landing/landing-navbar";
+import { jakarta, jetbrains, MONO } from "@/components/home/landing/product-ui";
 import { useMemo, useState, type ReactNode } from "react";
 
 type IconKey =
@@ -73,7 +76,7 @@ const CATEGORIES: HelpCategory[] = [
   },
   {
     title: "How-to Videos",
-    description: "Watch short walkthroughs for the most common CUS Tech workflows.",
+    description: "Watch short walkthroughs for the most common CUS Recruit workflows.",
     articles: 9,
     icon: "play",
   },
@@ -133,7 +136,7 @@ const CATEGORIES: HelpCategory[] = [
   },
   {
     title: "Multi-Brand & Entity Solutions",
-    description: "Run multiple brands or entities from one CUS Tech workspace.",
+    description: "Run multiple brands or entities from one CUS Recruit workspace.",
     articles: 7,
     icon: "building",
   },
@@ -165,7 +168,7 @@ const CATEGORIES: HelpCategory[] = [
 
 function SvgIcon({ children }: { children: ReactNode }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="text-primary-foreground">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
       {children}
     </svg>
   );
@@ -178,7 +181,14 @@ const stroke = {
   strokeLinejoin: "round" as const,
 };
 
-function CategoryIcon({ name }: { name: IconKey }) {
+const ICON_TONES = [
+  "bg-[#8b5cf6] text-white",
+  "bg-[#f0eafe] text-[#8b5cf6]",
+  "bg-[#96f5a8] text-[#1c1b22]",
+  "bg-[#1c1b22] text-white",
+];
+
+function CategoryIcon({ name, tone }: { name: IconKey; tone: number }) {
   const icons: Record<IconKey, ReactNode> = {
     rocket: (
       <SvgIcon>
@@ -318,7 +328,7 @@ function CategoryIcon({ name }: { name: IconKey }) {
   };
 
   return (
-    <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary shadow-[0_4px_10px_-4px_rgba(var(--primary-shadow),0.55)]">
+    <span className={`grid h-11 w-11 place-items-center rounded-xl ${ICON_TONES[tone % ICON_TONES.length]}`}>
       {icons[name]}
     </span>
   );
@@ -346,36 +356,32 @@ export function HelpPage() {
     );
   }, [query]);
 
-  return (
-    <div className="theme-cus-tech min-h-screen bg-[#fafafa] text-foreground antialiased">
-      <div
-        className="border-b border-black/[0.04]"
-        style={{
-          background:
-            "linear-gradient(90deg, rgba(245,224,106,0.35) 0%, rgba(238,246,252,0.9) 45%, rgba(245,224,106,0.28) 100%)",
-        }}
-      >
-        <header className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 md:px-8">
-          <Link href="/" className="flex items-center">
-            <BrandLogo tone="light" className="h-7" priority />
-          </Link>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/login"
-              className="text-sm font-medium text-foreground/70 transition hover:text-foreground"
-            >
-              Log in
-            </Link>
-            <span className="hidden text-sm text-foreground/50 sm:inline">English</span>
-          </div>
-        </header>
+  const totalArticles = CATEGORIES.reduce((n, c) => n + c.articles, 0);
 
-        <div className="mx-auto max-w-[720px] px-5 pb-14 pt-10 text-center md:px-8 md:pb-16 md:pt-14">
-          <h1 className="text-[1.85rem] font-semibold leading-tight tracking-tight text-foreground md:text-[2.35rem]">
-            Explore CUS Tech with help from our team
+  return (
+    <div
+      className={`${jakarta.variable} ${jetbrains.variable} min-h-screen bg-[#fbfaf8] font-[family-name:var(--font-jakarta)] text-[#1c1b22] antialiased`}
+    >
+      <LandingNavbar />
+
+      <main className="mx-auto flex w-full max-w-[1540px] flex-col gap-[clamp(56px,7vw,88px)] px-6 pb-12 pt-14 sm:px-10 sm:pt-20 lg:px-14">
+        {/* Hero + search */}
+        <section className="flex flex-col items-center gap-6 text-center">
+          <span
+            className={`${MONO} flex items-center gap-2 rounded-full border border-[#e7e6ec] bg-white px-3 py-[7px] text-[10px] font-bold tracking-[0.1em]`}
+          >
+            <span className="h-[7px] w-[7px] rounded-full bg-[#8b5cf6]" />
+            HELP CENTER
+          </span>
+          <h1 className="max-w-[900px] text-[clamp(2.75rem,6vw,5rem)] font-bold leading-[0.98] tracking-[-0.05em] [text-wrap:balance]">
+            How can we <span className="text-[#8b5cf6]">help you?</span>
           </h1>
-          <label className="relative mt-8 block">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-foreground/40">
+          <p className="max-w-[560px] text-[17px] leading-[1.6] text-[#5e5c68]">
+            Guides and answers for jobs, candidates, career sites, AI, analytics and more — straight from the
+            CUS Recruit team.
+          </p>
+          <label className="relative mt-2 block w-full max-w-[680px]">
+            <span className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[#5e5c68]">
               <SearchIcon />
             </span>
             <input
@@ -383,99 +389,105 @@ export function HelpPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search for articles..."
-              className="w-full rounded-xl border border-black/[0.08] bg-white py-3.5 pl-11 pr-4 text-[15px] text-foreground outline-none transition placeholder:text-foreground/40 focus:border-primary focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-full border border-[#e7e6ec] bg-white py-4 pl-12 pr-5 text-[15px] text-[#1c1b22] shadow-[0_20px_50px_rgba(28,27,34,0.06)] outline-none transition placeholder:text-[#5e5c68] focus:border-[#8b5cf6] focus:ring-2 focus:ring-[#8b5cf6]/20"
             />
           </label>
-        </div>
-      </div>
+          <div className={`${MONO} flex flex-wrap justify-center gap-2 text-[10px] font-bold tracking-[0.1em] text-[#5e5c68]`}>
+            <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-[#e7e6ec]">{CATEGORIES.length} TOPICS</span>
+            <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-[#e7e6ec]">{totalArticles} ARTICLES</span>
+          </div>
+        </section>
 
-      <main className="mx-auto max-w-[1100px] px-5 py-10 md:px-8 md:py-12">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {filtered.map((category) => {
-            const href =
-              category.title === "Get Started" ? "/help/get-started" : undefined;
+        {/* Categories */}
+        <section className="flex flex-col gap-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-4">
+              <span
+                className={`${MONO} self-start rounded-full bg-[#1c1b22] px-2.5 py-[5px] text-[9px] font-bold tracking-[0.1em] text-white`}
+              >
+                BROWSE BY TOPIC
+              </span>
+              <h2 className="text-[clamp(2rem,4vw,3rem)] font-bold leading-[1] tracking-[-0.045em]">
+                {query.trim() ? (
+                  <>
+                    Results for <span className="text-[#8b5cf6]">&ldquo;{query.trim()}&rdquo;</span>
+                  </>
+                ) : (
+                  <>
+                    Every guide, <span className="text-[#8b5cf6]">organized.</span>
+                  </>
+                )}
+              </h2>
+            </div>
+            <p className="text-[14px] text-[#5e5c68]">
+              Showing {filtered.length} of {CATEGORIES.length} topics
+            </p>
+          </div>
 
-            const cardClassName =
-              "flex flex-col rounded-2xl border border-black/[0.07] bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_12px_28px_-18px_rgba(0,0,0,0.2)] md:p-6";
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((category) => {
+              const href = category.title === "Get Started" ? "/help/get-started" : undefined;
+              const tone = CATEGORIES.indexOf(category);
 
-            const body = (
-              <>
-                <CategoryIcon name={category.icon} />
-                <h2 className="mt-4 text-[16px] font-semibold tracking-tight text-foreground">
-                  {category.title}
-                </h2>
-                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-foreground/55">
-                  {category.description}
-                </p>
-                <p className="mt-5 text-left text-[12px] text-foreground/40">
-                  {category.articles} {category.articles === 1 ? "article" : "articles"}
-                </p>
-              </>
-            );
+              const cardClassName =
+                "group flex flex-col rounded-[22px] border border-[#e7e6ec] bg-white p-6 text-left transition hover:-translate-y-0.5 hover:border-[#c9bbf9] hover:shadow-[0_20px_50px_rgba(28,27,34,0.08)]";
 
-            if (href) {
-              return (
+              const body = (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <CategoryIcon name={category.icon} tone={tone} />
+                    <span className="text-[#5e5c68] transition group-hover:text-[#8b5cf6]">↗</span>
+                  </div>
+                  <h3 className="mt-5 text-[18px] font-bold tracking-[-0.02em]">{category.title}</h3>
+                  <p className="mt-2 flex-1 text-[14px] leading-[1.55] text-[#5e5c68]">{category.description}</p>
+                  <span
+                    className={`${MONO} mt-5 self-start rounded-full bg-[#f0eafe] px-2.5 py-1 text-[9px] font-bold tracking-[0.1em] text-[#8b5cf6]`}
+                  >
+                    {category.articles} {category.articles === 1 ? "ARTICLE" : "ARTICLES"}
+                  </span>
+                </>
+              );
+
+              return href ? (
                 <Link key={category.title} href={href} className={cardClassName}>
                   {body}
                 </Link>
+              ) : (
+                <button key={category.title} type="button" className={cardClassName}>
+                  {body}
+                </button>
               );
-            }
+            })}
+          </div>
 
-            return (
-              <button key={category.title} type="button" className={cardClassName}>
-                {body}
-              </button>
-            );
-          })}
-        </div>
+          {filtered.length === 0 && (
+            <p className="rounded-[22px] border border-dashed border-[#e7e6ec] bg-white py-16 text-center text-[15px] text-[#5e5c68]">
+              No articles matched &ldquo;{query}&rdquo;. Try another search.
+            </p>
+          )}
+        </section>
 
-        {filtered.length === 0 && (
-          <p className="py-16 text-center text-sm text-foreground/50">
-            No articles matched &ldquo;{query}&rdquo;. Try another search.
-          </p>
-        )}
-
-        <div
-          className="mt-12 rounded-2xl px-6 py-10 text-center md:mt-16 md:px-10 md:py-12"
-          style={{
-            background:
-              "linear-gradient(90deg, rgba(245,224,106,0.45) 0%, rgba(255,248,220,0.95) 50%, rgba(245,224,106,0.4) 100%)",
-          }}
-        >
-          <h3 className="text-lg font-semibold text-foreground md:text-xl">
-            Localized Support Articles
-          </h3>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-foreground/65">
-            Looking for help in another language? Change the language in the top-right menu to browse
-            localized guides.
-          </p>
-        </div>
-      </main>
-
-      <footer className="border-t border-black/[0.06] bg-white py-10">
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 md:flex-row md:items-center md:justify-between md:px-8">
-          <div>
-            <BrandLogo tone="light" className="h-7 opacity-80" />
-            <p className="mt-2 max-w-xs text-sm text-foreground/45">
-              The recruitment software your candidates &amp; team will love
+        {/* Contact CTA */}
+        <section className="flex flex-wrap items-center justify-between gap-8 rounded-[22px] bg-[#1c1b22] p-[clamp(2rem,5vw,3.5rem)] text-white">
+          <div className="flex max-w-[620px] flex-col gap-4">
+            <span className={`${MONO} text-[10px] font-bold tracking-[0.12em] text-[#c9bbf9]`}>STILL STUCK?</span>
+            <h2 className="text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.02] tracking-[-0.045em]">
+              Talk to a real person on our team.
+            </h2>
+            <p className="text-sm leading-[1.55] text-[#c9c7d1]">
+              Book a quick call and we&rsquo;ll walk you through anything you need.
             </p>
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/55">
-            <Link href="/" className="hover:text-foreground">
-              Home
-            </Link>
-            <Link href="/pricing" className="hover:text-foreground">
-              Pricing
-            </Link>
-            <Link href="/privacy" className="hover:text-foreground">
-              Privacy Policy
-            </Link>
-            <Link href="/book-a-demo" className="hover:text-foreground">
-              Book a demo
-            </Link>
-          </div>
-        </div>
-      </footer>
+          <Link
+            href="/book-a-demo"
+            className="whitespace-nowrap rounded-full bg-[#8b5cf6] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#7a48ee]"
+          >
+            Contact support →
+          </Link>
+        </section>
+      </main>
+
+      <LandingFooter />
     </div>
   );
 }

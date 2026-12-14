@@ -1,318 +1,778 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { LandingNavbar } from "@/components/home/landing/landing-navbar";
+import { useState } from "react";
+
 import { LandingFooter } from "@/components/home/landing/landing-footer";
+import { LandingNavbar } from "@/components/home/landing/landing-navbar";
+import { jakarta, jetbrains, MONO } from "@/components/home/landing/product-ui";
 
-const STATS = [
-  { value: "45%", label: "Faster time-to-hire", detail: "Automated pipelines & scheduling" },
-  { value: "10,000+", label: "Candidates evaluated", detail: "Across fast-growing teams" },
-  { value: "99.4%", label: "Platform uptime", detail: "Enterprise-grade reliability" },
-  { value: "4.9 / 5", label: "Recruiter satisfaction", detail: "Loved by hiring teams" },
-];
+/* ---------- small shared bits ---------- */
 
-const VALUES = [
+function Tag({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
+  return (
+    <span
+      className={`${MONO} self-start whitespace-nowrap rounded-full px-2.5 py-[5px] text-[10px] font-bold tracking-[0.1em] ${
+        dark ? "bg-[#1c1b22] text-white" : "border border-[#d9ccfd] bg-white text-[#8b5cf6]"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Chip({ children, bg, fg = "#16141c" }: { children: React.ReactNode; bg: string; fg?: string }) {
+  return (
+    <span
+      className={`${MONO} shrink-0 whitespace-nowrap rounded-full px-1.5 py-[3px] text-[8px] font-medium`}
+      style={{ background: bg, color: fg }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Bar({ w, c, h = 5 }: { w: string; c: string; h?: number }) {
+  return <span className="block rounded-[3px]" style={{ width: w, height: h, background: c }} />;
+}
+
+function Dots({ on, total = 5, c = "#8b5cf6", off = "#3a3742" }: { on: number; total?: number; c?: string; off?: string }) {
+  return (
+    <span className="flex gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < on ? c : off }} />
+      ))}
+    </span>
+  );
+}
+
+/* ---------- data ---------- */
+
+const CAPS = [
   {
-    title: "Humanity First",
-    desc: "Technology should empower human judgment, not replace empathy. We build tools that keep candidate relationships personal and authentic.",
-    iconBg: "bg-blue-50 text-blue-600 border border-blue-100",
-    badge: "Empathy",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-      </svg>
-    ),
+    title: "Simplify Recruitment",
+    desc: "Bring essential hiring activities into one centralized platform.",
+    color: "#c9b8fd",
   },
   {
-    title: "Radical Simplicity",
-    desc: "Legacy software is weighed down with clutter. We relentlessly strip away friction so hiring managers and recruiters can move in lockstep.",
-    iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-100",
-    badge: "Clarity",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    ),
+    title: "Improve Visibility",
+    desc: "Keep track of candidates, applications, and recruitment progress.",
+    color: "#ff9a9a",
   },
   {
-    title: "Velocity Without Chaos",
-    desc: "High performers get snapped up in days. Our structured scorecards, instant notes, and real-time alerts ensure you never lose your top pick.",
-    iconBg: "bg-amber-50 text-amber-600 border border-amber-100",
-    badge: "Speed",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-      </svg>
-    ),
-  },
-  {
-    title: "Fairness & Precision",
-    desc: "Structured rubrics and blind evaluation tools remove unconscious bias, giving every candidate an equitable chance to shine.",
-    iconBg: "bg-purple-50 text-purple-600 border border-purple-100",
-    badge: "Integrity",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-      </svg>
-    ),
-  },
-  {
-    title: "Candidate Dignity",
-    desc: "No applicant should disappear into a void. Automated yet thoughtful communications ensure every candidate feels valued and respected.",
-    iconBg: "bg-rose-50 text-rose-600 border border-rose-100",
-    badge: "Respect",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    ),
-  },
-  {
-    title: "Built to Scale",
-    desc: "From your very first hire to 1,000+ member engineering orgs, CUS Recruit adapts flexibly with custom stages, roles, and integrations.",
-    iconBg: "bg-indigo-50 text-indigo-600 border border-indigo-100",
-    badge: "Growth",
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-      </svg>
-    ),
+    title: "Support Better Decisions",
+    desc: "Use recruitment insights to understand hiring performance.",
+    color: "#9df5b0",
   },
 ];
 
-const PILLARS = [
+const MODS = [
   {
-    number: "01",
-    title: "One Unbroken Hiring Pipeline",
-    desc: "Replace fragmented Google Sheets, Slack channels, and isolated emails with a single collaborative dashboard where your entire interview panel stays aligned.",
+    title: "Hiring Dashboard",
+    desc: "Get an overview of jobs, applications, interviews, and recruitment activities.",
   },
   {
-    number: "02",
-    title: "Intelligent AI Assistance",
-    desc: "Automate resume screening, instant score summarization, and interview scheduling so talent partners can focus on talking to the right candidates.",
+    title: "Candidate Management",
+    desc: "Manage candidate profiles and track progress across hiring stages.",
   },
+  { title: "Job Management", desc: "Create, publish, and manage job openings." },
   {
-    number: "03",
-    title: "Delightful Candidate Experience",
-    desc: "Give applicants a polished, responsive career portal with real-time updates and seamless mobile applications that make your employer brand shine.",
+    title: "Recruitment Analytics",
+    desc: "Understand application trends, pipeline distribution, and recruitment performance.",
   },
 ];
+
+const pad = (i: number) => String(i + 1).padStart(2, "0");
+
+/* ---------- capability previews (big panel) ---------- */
+
+const BOARD = [
+  {
+    stage: "APPLIED",
+    count: 24,
+    people: [
+      ["MR", "Maya Reyes", "Frontend Eng.", "#ffa06b"],
+      ["JO", "James Okafor", "Product Designer", "#fff0a0"],
+      ["LC", "Lena Cho", "Data Analyst", "#9df5b0"],
+    ],
+  },
+  {
+    stage: "SCREEN",
+    count: 9,
+    people: [
+      ["AN", "Arjun Nair", "Backend Eng.", "#ff9a9a"],
+      ["SK", "Sofia Klein", "QA Lead", "#ab9af2"],
+    ],
+  },
+  { stage: "OFFER", count: 2, people: [["DW", "Daniel Wu", "Eng. Manager", "#9df5b0"]] },
+];
+
+function CapPreview({ index }: { index: number }) {
+  if (index === 0) {
+    return (
+      <div className="absolute inset-4 flex items-start gap-2">
+        {BOARD.map((col) => (
+          <div key={col.stage} className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl bg-white/50 p-2">
+            <span className={`${MONO} flex justify-between text-[9px] font-medium tracking-[0.05em]`}>
+              <span>{col.stage}</span>
+              <span>{col.count}</span>
+            </span>
+            {col.people.map(([ini, name, role, c]) => (
+              <span key={name} className="flex items-center gap-2 rounded-lg bg-white p-2">
+                <span
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[8px] font-semibold"
+                  style={{ background: c }}
+                >
+                  {ini}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[11px] font-semibold">{name}</span>
+                  <span className="truncate text-[10px] text-[#5e5c68]">{role}</span>
+                </span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (index === 1) {
+    return (
+      <div className="absolute inset-4 flex flex-col gap-3 rounded-xl bg-white p-5">
+        <span className="flex items-center gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#ff9a9a] text-lg font-semibold">
+            MR
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[16px] font-semibold">Maya Reyes</span>
+            <span className="text-[12px] text-[#5e5c68]">Senior Frontend Engineer · Lisbon</span>
+          </span>
+          <Chip bg="#ab9af2">INTERVIEW</Chip>
+        </span>
+        <span className="flex flex-wrap gap-1.5">
+          <Chip bg="#ff9a9a">RÉSUMÉ</Chip>
+          <Chip bg="#ffe3e3">NOTES</Chip>
+          <Chip bg="#ffe3e3">HISTORY</Chip>
+        </span>
+        <span className="flex flex-col gap-2 border-t border-[#ecebf0] pt-3 text-[12px] text-[#5e5c68]">
+          {[
+            ["Applied", "Oct 14, 2026"],
+            ["Source", "Referral"],
+            ["Owner", "Priya S."],
+          ].map(([k, v]) => (
+            <span key={k} className="flex justify-between gap-2">
+              <span>{k}</span>
+              <span className="font-medium text-[#1c1b22]">{v}</span>
+            </span>
+          ))}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="absolute inset-4 flex flex-col gap-3 rounded-xl bg-white p-5">
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex flex-col">
+          <span className="text-[14px] font-semibold">Technical interview</span>
+          <span className="text-[11px] text-[#5e5c68]">Arjun Nair · 3 interviewers</span>
+        </span>
+        <Chip bg="#9df5b0">4.2 / 5</Chip>
+      </span>
+      {[
+        ["Problem solving", 4.5],
+        ["System design", 4.0],
+        ["Communication", 3.8],
+        ["Team fit", 4.4],
+      ].map(([k, v]) => (
+        <span key={k} className="flex flex-col gap-1">
+          <span className="flex justify-between text-[11px] font-medium">
+            <span>{k}</span>
+            <span>{(v as number).toFixed(1)}</span>
+          </span>
+          <span className="block h-1.5 overflow-hidden rounded bg-[#d8f9df]">
+            <span className="block h-full bg-[#1c1b22]" style={{ width: `${((v as number) / 5) * 100}%` }} />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- module previews (dark tiles) ---------- */
+
+function ModPreview({ index }: { index: number }) {
+  const frame =
+    "flex h-[150px] w-full overflow-hidden rounded-[10px] border border-white/10 bg-[#16141c] p-2.5";
+  if (index === 0) {
+    const cols: [string, string[]][] = [
+      ["APP", ["#ffa06b", "#ab9af2", "#9df5b0", "#fff0a0"]],
+      ["SCR", ["#ab9af2", "#ff9a9a", "#9df5b0"]],
+      ["INT", ["#fff0a0", "#ffa06b"]],
+      ["OFR", ["#9df5b0"]],
+    ];
+    return (
+      <span className={`${frame} gap-1.5`}>
+        {cols.map(([k, cs]) => (
+          <span key={k} className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={`${MONO} flex justify-between text-[7px] text-[#b7b3c2]`}>
+              <span>{k}</span>
+              <span className="text-white">{cs.length}</span>
+            </span>
+            {cs.map((c, i) => (
+              <span key={i} className="flex items-center gap-1 rounded-[5px] bg-[#26232d] p-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c }} />
+                <Bar w="60%" c="#3a3742" h={3} />
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
+    );
+  }
+  if (index === 1) {
+    return (
+      <span className={`${frame} flex-col gap-2.5`}>
+        <span className="flex items-center gap-2">
+          <span className="h-7 w-7 shrink-0 rounded-full bg-[#ff9a9a]" />
+          <span className="flex flex-1 flex-col gap-1">
+            <Bar w="70%" c="#fff" />
+            <Bar w="45%" c="#55525e" h={3} />
+          </span>
+          <Chip bg="#ab9af2">INTERVIEW</Chip>
+        </span>
+        <span className="flex gap-1">
+          {["RÉSUMÉ", "NOTES", "HISTORY"].map((t) => (
+            <Chip key={t} bg="#26232d" fg="#e4e0ee">
+              {t}
+            </Chip>
+          ))}
+        </span>
+        <span className="flex flex-col gap-1.5 rounded-md bg-[#26232d] p-2">
+          <Bar w="90%" c="#3a3742" h={4} />
+          <Bar w="75%" c="#3a3742" h={4} />
+          <Bar w="55%" c="#3a3742" h={4} />
+        </span>
+      </span>
+    );
+  }
+  if (index === 2) {
+    return (
+      <span className={`${frame} flex-col gap-1.5`}>
+        <span className="flex items-center justify-between">
+          <span className={`${MONO} text-[7px] text-[#b7b3c2]`}>SCORECARD</span>
+          <Chip bg="#9df5b0">4.2 / 5</Chip>
+        </span>
+        {(
+          [
+            ["40%", 4, "#9df5b0"],
+            ["55%", 5, "#9df5b0"],
+            ["35%", 3, "#fff0a0"],
+            ["48%", 4, "#9df5b0"],
+          ] as const
+        ).map(([w, on, c], i) => (
+          <span key={i} className="flex items-center justify-between gap-2 rounded-[5px] bg-[#26232d] px-2 py-1.5">
+            <Bar w={w} c="#55525e" h={4} />
+            <Dots on={on} c={c} />
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className={`${frame} flex-col gap-2`}>
+      <span className="flex flex-col gap-1.5 rounded-[7px] bg-white p-2.5">
+        <span className={`${MONO} text-[7px] text-[#16141c]`}>OFFER LETTER</span>
+        <Bar w="85%" c="#ecebf0" h={4} />
+        <Bar w="65%" c="#ecebf0" h={4} />
+        <span className="flex items-center justify-between">
+          <Bar w="35%" c="#16141c" />
+          <Chip bg="#fff0a0">SENT</Chip>
+        </span>
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[#9df5b0]" />
+        <span className="h-0.5 flex-1 bg-[#9df5b0]" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[#9df5b0]" />
+        <span className="h-0.5 flex-1 bg-[#3a3742]" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-[#3a3742]" />
+      </span>
+      <span className={`${MONO} flex justify-between text-[7px] text-[#b7b3c2]`}>
+        <span>DRAFT</span>
+        <span>SENT</span>
+        <span>ACCEPTED</span>
+      </span>
+    </span>
+  );
+}
+
+/* ---------- workflow step illustrations ---------- */
+
+function StepArt({ index }: { index: number }) {
+  if (index === 0) {
+    return (
+      <span className="flex w-full flex-col gap-1.5">
+        <span className="flex items-center justify-between">
+          <span className={`${MONO} text-[8px] tracking-[0.06em]`}>JOB OPENINGS</span>
+          <span className="grid h-4 w-4 place-items-center rounded-full bg-[#16141c] text-[11px] text-white">+</span>
+        </span>
+        {(
+          [
+            ["70%", "LIVE", "#9df5b0"],
+            ["55%", "LIVE", "#9df5b0"],
+            ["62%", "DRAFT", "#ffe7d9"],
+          ] as const
+        ).map(([w, s, c], i) => (
+          <span key={i} className="flex items-center gap-2 rounded-md bg-white p-2">
+            <span className="h-4 w-4 shrink-0 rounded bg-[#ffd2b8]" />
+            <span className="flex flex-1 flex-col gap-1">
+              <Bar w={w} c="#16141c" h={4} />
+              <Bar w="45%" c="#ffe7d9" h={3} />
+            </span>
+            <Chip bg={c}>{s}</Chip>
+          </span>
+        ))}
+      </span>
+    );
+  }
+  if (index === 1) {
+    return (
+      <span className="relative flex w-full justify-center">
+        <span className="absolute -top-2 left-[8%] right-[8%] h-10 rounded-lg bg-white/55" />
+        <span className="relative flex w-full flex-col gap-2 rounded-lg bg-white p-2.5 shadow-[0_6px_16px_rgba(22,20,28,0.1)]">
+          <span className="flex items-center gap-2">
+            <span className="h-6 w-6 shrink-0 rounded-full bg-[#ab9af2]" />
+            <span className="flex flex-1 flex-col gap-1">
+              <Bar w="65%" c="#16141c" h={4} />
+              <Bar w="40%" c="#e4defb" h={3} />
+            </span>
+          </span>
+          <span className="flex gap-1">
+            <Chip bg="#e4defb">RÉSUMÉ</Chip>
+            <Chip bg="#ab9af2">APPLIED</Chip>
+          </span>
+          <Bar w="100%" c="#efebfd" h={3} />
+          <Bar w="75%" c="#efebfd" h={3} />
+        </span>
+      </span>
+    );
+  }
+  if (index === 2) {
+    const steps = [
+      ["Applied", true],
+      ["Screening", true],
+      ["Interview", false, true],
+      ["Offer", false],
+    ] as const;
+    return (
+      <span className="flex w-full flex-col gap-2 rounded-lg bg-white p-2.5 shadow-[0_6px_16px_rgba(22,20,28,0.1)]">
+        <span className={`${MONO} text-[8px] tracking-[0.06em]`}>APPLICATION STAGE</span>
+        {steps.map(([label, done, now]) => (
+          <span key={label} className="flex items-center gap-2">
+            <span
+              className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border-2 text-[8px] text-white ${
+                done ? "border-[#16141c] bg-[#16141c]" : "border-[#cfeed6] bg-white"
+              }`}
+            >
+              {done ? "✓" : ""}
+            </span>
+            <span className={`flex-1 text-[11px] ${now ? "font-semibold" : done ? "font-medium" : "text-[#7a8a7e]"}`}>
+              {label}
+            </span>
+            {now && <Chip bg="#9df5b0">NOW</Chip>}
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className="flex w-full flex-col gap-2 rounded-lg bg-white p-2.5 shadow-[0_6px_16px_rgba(22,20,28,0.1)]">
+      <span className="flex items-start justify-between gap-2">
+        <span className="flex flex-col gap-0.5">
+          <span className={`${MONO} text-[8px] tracking-[0.06em] text-[#5e5c68]`}>APPLICATIONS</span>
+          <span className="text-[18px] font-bold leading-none tracking-[-0.03em]">1,284</span>
+        </span>
+        <Chip bg="#16141c" fg="#fff">
+          ↑ 24%
+        </Chip>
+      </span>
+      <span className="flex h-[76px] items-end gap-1">
+        {[30, 44, 38, 56, 50, 72].map((h, i, a) => (
+          <span
+            key={i}
+            className="flex-1 rounded-t-[3px]"
+            style={{ height: h, background: i === a.length - 1 ? "#16141c" : "#fff3b8" }}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+const STEPS = [
+  { bg: "#ffa06b", text: "Manage Jobs: Create, publish, and organize job openings." },
+  { bg: "#ab9af2", text: "Manage Candidates: Organize candidate profiles and applications." },
+  { bg: "#9df5b0", text: "Track Recruitment: Monitor application stages and hiring activities." },
+  { bg: "#fff0a0", text: "Measure Performance: Explore recruitment trends and hiring insights." },
+];
+
+/* ---------- page ---------- */
 
 export function AboutUsPage() {
+  const [cap, setCap] = useState(1);
+  const [mod, setMod] = useState(0);
+
   return (
-    <div className="min-h-screen bg-white text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    <div
+      className={`${jakarta.variable} ${jetbrains.variable} min-h-screen overflow-x-clip bg-white font-[family-name:var(--font-jakarta)] text-[#1c1b22] antialiased`}
+    >
       <LandingNavbar />
 
       <main>
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-white to-white pt-14 pb-16 sm:pt-20 sm:pb-24">
-          <div className="mx-auto max-w-[1540px] px-6 sm:px-10 lg:px-14">
-            <div className="mx-auto max-w-4xl text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-blue-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-                About CUS Recruit
-              </div>
+      <div className="mx-auto flex w-full max-w-[1540px] flex-col px-6 pb-12 sm:px-10 lg:px-14">
+        {/* Hero */}
+        <section className="relative flex flex-col items-center gap-6 pb-24 pt-14 text-center sm:pt-20">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-[-310px] h-[1220px] w-[1220px] -translate-x-1/2 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle,transparent 379px,#ecebf0 379px 380px,transparent 380px 489px,#ecebf0 489px 490px,transparent 490px 609px,#ecebf0 609px 610px,transparent 610px)",
+            }}
+          />
+          <div className="relative flex flex-col items-center gap-6">
+            <span
+              className={`${MONO} whitespace-nowrap rounded-full bg-[#8b5cf6] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-white`}
+            >
+              CUS Recruit / About Us →
+            </span>
+            <h1 className="max-w-[880px] text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[1.03] tracking-[-0.045em] [text-wrap:balance]">
+              Hiring made simpler. <span className="text-[#8b5cf6]">Building better teams.</span>
+            </h1>
+            <p className="max-w-[600px] text-[16px] leading-[1.65] text-[#5e5c68] [text-wrap:pretty]">
+              CUS Recruit brings jobs, candidates, applications, and recruitment activities together in one
+              connected platform. We help hiring teams stay organized, manage their recruitment workflows,
+              and make better hiring decisions.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-5">
+              <a
+                href="#who-we-are"
+                className="whitespace-nowrap rounded-full bg-[#1c1b22] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_0_0_4px_#fff,0_0_0_5px_#1c1b22] transition hover:bg-[#2c2a33]"
+              >
+                Discover CUS Recruit ↓
+              </a>
+              <Link href="/product" className="whitespace-nowrap text-sm font-medium text-[#1c1b22] hover:text-[#8b5cf6]">
+                All products
+              </Link>
+            </div>
+          </div>
 
-              <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl sm:leading-[1.12]">
-                We build recruitment software for companies that value{" "}
-                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                  people over paperwork
-                </span>
-                .
-              </h1>
-
-              <p className="mt-6 text-lg sm:text-xl leading-relaxed text-slate-600 max-w-2xl mx-auto">
-                CUS Recruit was born from a fundamental frustration: hiring is the single most important driver of company success, yet hiring software has remained slow, chaotic, and clunky. We are here to change that.
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-                <Link
-                  href="/book-a-demo"
-                  className="rounded-lg bg-[#0B132B] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-all active:scale-[0.98]"
-                >
-                  Book a demo
-                </Link>
-                <Link
-                  href="/pricing"
-                  className="rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
-                >
-                  View pricing
-                </Link>
+          <div className="relative mt-6 flex w-full flex-wrap gap-4 text-left">
+            <div className="relative min-h-[440px] flex-[1_1_300px] overflow-hidden rounded-3xl bg-[#ece6fe]">
+              <Image src="/about/candidate.webp" alt="Candidate" fill className="object-cover" sizes="(min-width:1024px) 33vw, 100vw" priority />
+              <span className="absolute right-4 top-4 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[11px] font-medium">
+                Jobs · Candidates · Insights
+              </span>
+              <div className="absolute bottom-4 left-4 flex flex-col gap-1 rounded-xl bg-[#9df5b0] px-3.5 py-3">
+                <span className={`${MONO} text-[9px] tracking-[0.1em]`}>CUS RECRUIT</span>
+                <span className="text-[17px] font-semibold">By CUS Tech</span>
               </div>
             </div>
-
-            {/* Stats Grid */}
-            <div className="mt-16 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-              {STATS.map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-[#ECEFF5] bg-[#FEFEFE] p-6 text-center shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow"
-                >
-                  <p className="text-3xl sm:text-4xl font-extrabold text-[#0B132B] tracking-tight">
-                    {stat.value}
-                  </p>
-                  <p className="mt-2 text-sm sm:text-base font-semibold text-slate-800">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {stat.detail}
-                  </p>
+            <div className="relative min-h-[440px] flex-[2_1_520px] overflow-hidden rounded-3xl bg-[#c9b8fd]">
+              <Image src="/about/team.webp" alt="Hiring team" fill className="object-cover" sizes="(min-width:1024px) 66vw, 100vw" priority />
+              <p className="absolute right-7 top-7 max-w-[260px] text-[14px] font-medium leading-[1.5] text-[#1c1b22]">
+                One connected platform for jobs, candidates, applications and recruitment activities.
+              </p>
+              <div className="absolute bottom-4 right-4 flex w-[280px] max-w-[calc(100%-32px)] flex-col gap-2.5 rounded-2xl bg-[#1c1b22] p-4 text-white">
+                <span className="text-[14px] font-semibold">Recruitment management platform</span>
+                <div className="flex justify-between gap-2 border-t border-[#3a3742] pt-2 text-[11px] text-[#b7b3c2]">
+                  <span className="whitespace-nowrap">
+                    <span className="text-[#9df5b0]">•</span> Live
+                  </span>
+                  <span>Organized hiring workflows</span>
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         </section>
+      </div>
 
-        {/* Our Mission & Story */}
-        <section className="py-16 sm:py-24 border-t border-slate-100 bg-white">
-          <div className="mx-auto max-w-[1540px] px-6 sm:px-10 lg:px-14">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16 items-center">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                  Our Mission
-                </span>
-                <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-snug">
-                  Transforming hiring from a stressful chore into a competitive advantage
-                </h2>
-                <div className="mt-6 space-y-4 text-base leading-relaxed text-slate-600">
-                  <p>
-                    Every thriving business starts with exceptional people. Yet for years, talent acquisition teams, founders, and hiring managers have had to wrestle with outdated ATS platforms designed for 2005 compliance rather than 2026 velocity.
-                  </p>
-                  <p>
-                    Candidates sat in unresponsive queues, interview panels lacked standardized scorecards, and hiring leaders operated in the dark without accurate funnel insights.
-                  </p>
-                  <p className="font-medium text-slate-900">
-                    CUS Recruit unites the entire hiring journey into a clean, modern workspace. We combine intuitive candidate tracking with automated screening rubrics, transparent candidate portals, and team collaboration that simply feels effortless.
-                  </p>
-                </div>
+      {/* Who we are — full-bleed lavender band */}
+      <section id="who-we-are" className="scroll-mt-24 bg-[#f6f3ff] px-6 py-24 sm:px-10 lg:px-14 [border-radius:50%/72px]">
+        <div className="mx-auto flex max-w-[1428px] flex-col gap-10">
+          <div className="grid items-end gap-8 lg:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <Tag>• 01 / WHO WE ARE</Tag>
+              <h2 className="text-[clamp(2.25rem,4.4vw,3.5rem)] font-bold leading-none tracking-[-0.04em]">
+                Recruitment management, <span className="text-[#8b5cf6]">reimagined.</span>
+              </h2>
+            </div>
+            <div className="flex flex-col items-start gap-4">
+              <p className="text-[15px] leading-[1.7] text-[#5e5c68] [text-wrap:pretty]">
+                CUS Recruit is a recruitment management platform by CUS Tech, designed to simplify the way
+                organizations manage their hiring processes. From managing job openings and candidate profiles
+                to tracking applications and monitoring recruitment performance, CUS Recruit provides hiring
+                teams with a centralized workspace to manage their recruitment activities.
+              </p>
+              <Link
+                href="/product"
+                className="whitespace-nowrap rounded-full bg-[#8b5cf6] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#7a48ee]"
+              >
+                Discover more →
+              </Link>
+            </div>
+          </div>
 
-                <div className="mt-8 flex items-center gap-4">
-                  <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-sm">
-                    CUS
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">CUS Recruit Core Team</p>
-                    <p className="text-xs text-slate-500">Committed to frictionless talent acquisition</p>
-                  </div>
-                </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {/* 01 */}
+            <div className="flex flex-col gap-6 overflow-hidden rounded-2xl bg-[#d9ccfd] pl-6 pt-6">
+              <div className={`${MONO} flex justify-between pr-6 text-[10px] text-[#8b5cf6]`}>
+                <span>01</span>
+                <span className="text-[#1c1b22]">↗</span>
               </div>
-
-              {/* Three Pillars Card */}
-              <div className="space-y-4">
-                {PILLARS.map((pillar) => (
-                  <div
-                    key={pillar.number}
-                    className="group relative rounded-2xl border border-[#ECEFF5] bg-[#FEFEFE] p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <div className="flex items-start gap-4">
-                      <span className="text-xl font-bold text-blue-600/70 font-mono">
-                        {pillar.number}
+              <span className="pr-6 text-[19px] leading-[1.3] tracking-[-0.01em]">
+                Organized Hiring: Keep jobs, applications, and candidates structured in one place.
+              </span>
+              <div className="flex h-[180px] gap-2 overflow-hidden rounded-tl-xl bg-white p-3.5">
+                {(
+                  [
+                    ["APPLIED", 3, "#d9ccfd"],
+                    ["SCREEN", 2, "#ab9af2"],
+                    ["INTERVIEW", 1, "#8b5cf6"],
+                  ] as const
+                ).map(([s, n, c]) => (
+                  <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className={`${MONO} whitespace-nowrap text-[8px] tracking-[0.06em] text-[#7c66c9]`}>{s}</span>
+                    {Array.from({ length: n }, (_, i) => (
+                      <span key={i} className="flex items-center gap-1.5 rounded-md border border-[#ece6fe] bg-[#f6f3ff] p-1.5">
+                        <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: c }} />
+                        <span className="flex flex-1 flex-col gap-1">
+                          <Bar w="80%" c="#d9ccfd" />
+                          <Bar w="50%" c="#d9ccfd" h={4} />
+                        </span>
                       </span>
-                      <div>
-                        <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                          {pillar.title}
-                        </h3>
-                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                          {pillar.desc}
-                        </p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Core Values */}
-        <section className="py-16 sm:py-24 bg-slate-50/50 border-t border-slate-100">
-          <div className="mx-auto max-w-[1540px] px-6 sm:px-10 lg:px-14">
-            <div className="text-center max-w-2xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                What Guides Us
+            {/* 02 */}
+            <div className="flex flex-col gap-6 overflow-hidden rounded-2xl bg-[#1c1b22] pl-6 pt-6 text-white">
+              <div className={`${MONO} flex justify-between pr-6 text-[10px] text-[#a78bfa]`}>
+                <span>02</span>
+                <span className="text-white">↗</span>
+              </div>
+              <span className="pr-6 text-[19px] leading-[1.3] tracking-[-0.01em]">
+                Connected Workflows: Manage recruitment activities across different hiring stages.
               </span>
-              <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                The core principles behind everything we engineer
-              </h2>
-              <p className="mt-4 text-base text-slate-600">
-                These six values guide every product decision, feature rollout, and customer interaction.
-              </p>
-            </div>
-
-            <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {VALUES.map((v) => (
-                <div
-                  key={v.title}
-                  className="rounded-2xl border border-[#ECEFF5] bg-[#FEFEFE] p-7 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className={`grid h-11 w-11 place-content-center rounded-xl ${v.iconBg}`}>
-                        {v.icon}
-                      </div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        {v.badge}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 text-lg font-bold text-slate-900">
-                      {v.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                      {v.desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Banner */}
-        <section className="py-16 sm:py-24 bg-white border-t border-slate-100">
-          <div className="mx-auto max-w-[1540px] px-6 sm:px-10 lg:px-14">
-            <div className="relative overflow-hidden rounded-3xl bg-[#0B132B] px-8 py-14 sm:px-14 sm:py-20 text-white shadow-xl">
-              {/* Background Glow */}
-              <div
-                className="pointer-events-none absolute -right-20 -top-20 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute -left-20 -bottom-20 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl"
-                aria-hidden="true"
-              />
-
-              <div className="relative max-w-3xl">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                  Ready to upgrade your talent pipeline?
+              <div className="flex h-[180px] flex-col gap-3 overflow-hidden rounded-tl-xl bg-[#26232d] p-3.5">
+                <span className="flex items-center gap-2">
+                  <span className="h-[18px] w-[18px] shrink-0 rounded-full bg-[#8b5cf6]" />
+                  <span className="flex flex-1 flex-col gap-1">
+                    <Bar w="45%" c="#55525e" />
+                    <Bar w="30%" c="#3a3742" h={4} />
+                  </span>
+                  <Chip bg="#9df5b0">HIRE</Chip>
                 </span>
-                <h2 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-                  Start hiring top candidates without the friction.
-                </h2>
-                <p className="mt-5 text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
-                  See how CUS Recruit simplifies candidate sourcing, interview scheduling, and team evaluations from day one.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <Link
-                    href="/book-a-demo"
-                    className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition-all active:scale-[0.98]"
-                  >
-                    Schedule a personalized demo
-                  </Link>
-                  <Link
-                    href="/pricing"
-                    className="rounded-lg border border-white/20 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
-                  >
-                    See plans & pricing
-                  </Link>
-                </div>
+                {(
+                  [
+                    ["40%", 4],
+                    ["55%", 5],
+                    ["35%", 3],
+                    ["48%", 4],
+                  ] as const
+                ).map(([w, on], i) => (
+                  <span key={i} className="flex items-center justify-between gap-2.5">
+                    <Bar w={w} c="#3a3742" />
+                    <Dots on={on} />
+                  </span>
+                ))}
+              </div>
+            </div>
+            {/* 03 */}
+            <div className="flex flex-col gap-6 overflow-hidden rounded-2xl bg-[#d9ccfd] pl-6 pt-6">
+              <div className={`${MONO} flex justify-between pr-6 text-[10px] text-[#8b5cf6]`}>
+                <span>03</span>
+                <span className="text-[#1c1b22]">↗</span>
+              </div>
+              <span className="pr-6 text-[19px] leading-[1.3] tracking-[-0.01em]">
+                Clear Insights: Understand recruitment activity and hiring performance.
+              </span>
+              <div className="flex h-[180px] flex-col gap-2 overflow-hidden rounded-tl-xl bg-white p-3.5">
+                {(
+                  [
+                    ["#ff9a9a", "7D IN STAGE", "#ff9a9a", "#16141c"],
+                    ["#fff0a0", "4D", "#fff0a0", "#16141c"],
+                    ["#d9ccfd", "2D", "#ece6fe", "#7c66c9"],
+                  ] as const
+                ).map(([dot, label, bg, fg]) => (
+                  <span key={label} className="flex items-center gap-2 rounded-lg bg-[#f6f3ff] p-2">
+                    <span className="h-[18px] w-[18px] shrink-0 rounded-full" style={{ background: dot }} />
+                    <span className="flex flex-1 flex-col gap-1">
+                      <Bar w="70%" c="#d9ccfd" />
+                      <Bar w="40%" c="#ece6fe" h={4} />
+                    </span>
+                    <Chip bg={bg} fg={fg}>
+                      {label}
+                    </Chip>
+                  </span>
+                ))}
               </div>
             </div>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
+      <div className="mx-auto flex w-full max-w-[1540px] flex-col px-6 sm:px-10 lg:px-14">
+        {/* Our purpose */}
+        <section className="flex flex-col gap-10 pb-20 pt-24">
+          <div className="grid items-start gap-8 lg:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <Tag dark>02 / OUR PURPOSE</Tag>
+              <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.05] tracking-[-0.04em]">
+                Built around <span className="text-[#8b5cf6]">better hiring experiences.</span>
+              </h2>
+            </div>
+            <div className="flex flex-col items-start gap-5 lg:pt-7">
+              <p className="text-[15px] leading-[1.7] text-[#5e5c68]">
+                We believe recruitment works better when information, people, and processes stay connected.
+                CUS Recruit is built to give hiring teams a more organized way to manage their recruitment
+                journey, reduce scattered workflows, and maintain a clear view of every hiring activity.
+              </p>
+              <Link
+                href="/book-a-demo"
+                className="whitespace-nowrap rounded-full bg-[#1c1b22] px-6 py-3 text-[13px] font-semibold text-white transition hover:bg-[#2c2a33]"
+              >
+                Get Started ↗
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-4">
+            <div
+              className="relative h-[280px] flex-[2_1_340px] overflow-hidden rounded-2xl transition-colors duration-300"
+              style={{ background: CAPS[cap].color }}
+            >
+              <CapPreview index={cap} />
+            </div>
+            {CAPS.map((c, i) => {
+              const on = i === cap;
+              return (
+                <button
+                  key={c.title}
+                  type="button"
+                  onClick={() => setCap(i)}
+                  className="flex flex-[1_1_170px] flex-col justify-between gap-4 rounded-2xl border p-5 text-left transition-all duration-300"
+                  style={{
+                    height: on ? 280 : 230,
+                    background: on ? c.color : "#f6f3ff",
+                    borderColor: on ? c.color : "#ecebf0",
+                  }}
+                >
+                  <span className={`${MONO} flex w-full justify-between text-[10px]`}>
+                    <span>{pad(i)}</span>
+                    <span>↗</span>
+                  </span>
+                  <span className="flex flex-col gap-1.5">
+                    <span className="text-[17px] font-semibold">{c.title}</span>
+                    <span className="text-[12px] leading-[1.5] text-[#3d2a2a]">{c.desc}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="border-t border-[#ecebf0]" />
+
+        {/* How it works */}
+        <section className="flex flex-col items-center gap-4 pb-24 pt-20 text-center">
+          <Tag>• 03 / HOW CUS RECRUIT WORKS</Tag>
+          <h2 className="max-w-[900px] text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.08] tracking-[-0.04em] [text-wrap:balance]">
+            From the first job opening <span className="text-[#8b5cf6]">to the final hiring decision.</span>
+          </h2>
+          <p className="mb-6 max-w-[640px] text-[15px] leading-[1.6] text-[#5e5c68]">
+            CUS Recruit connects the key stages of recruitment in one organized workflow, helping teams manage
+            their hiring activities from beginning to end.
+          </p>
+          <div className="grid w-full gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s, i) => (
+              <div key={i} className="flex min-h-[360px] flex-col gap-4 rounded-2xl p-5" style={{ background: s.bg }}>
+                <span className={`${MONO} text-[10px]`}>STEP {pad(i)}</span>
+                <span className="text-[44px] font-semibold leading-none tracking-[-0.04em]">{pad(i)}</span>
+                <div className="flex flex-1 items-center justify-center overflow-hidden rounded-xl bg-white/30 p-3.5">
+                  <StepArt index={i} />
+                </div>
+                <span className="text-[16px] font-medium leading-[1.35]">{s.text}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* What powers CUS Recruit */}
+        <section className="flex flex-col gap-8 rounded-3xl bg-[#1c1b22] p-[clamp(1.75rem,4vw,3rem)] text-white">
+          <div className="grid items-end gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <span
+                className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#8b5cf6] px-2.5 py-[5px] text-[10px] tracking-[0.1em]`}
+              >
+                04 / WHAT POWERS CUS RECRUIT
+              </span>
+              <h2 className="text-[clamp(1.75rem,3.2vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.035em]">
+                Everything your hiring team needs.
+              </h2>
+            </div>
+            <p className="text-[14px] leading-[1.6] text-[#b7b3c2]">
+              CUS Recruit combines essential recruitment tools into one workspace, giving teams a clearer and
+              more structured way to manage their hiring operations.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {MODS.map((m, i) => {
+              const on = i === mod;
+              return (
+                <button
+                  key={m.title}
+                  type="button"
+                  onClick={() => setMod(i)}
+                  className={`flex flex-col gap-3 rounded-[14px] border p-4 text-left transition-colors ${
+                    on ? "border-[#8b5cf6] bg-[#8b5cf6]" : "border-[#3a3742] bg-[#26232d] hover:bg-[#2e2a37]"
+                  }`}
+                >
+                  <span className={`${MONO} flex w-full justify-between gap-2 whitespace-nowrap text-[10px] opacity-85`}>
+                    <span>{pad(i)}</span>
+                    <span>{on ? `• Live  ${pad(i)} / 04` : ""}</span>
+                  </span>
+                  <ModPreview index={i} />
+                  <span className="text-[15px] font-semibold">{m.title}</span>
+                  <span className="text-[12px] leading-[1.5] text-[#e4e0ee]">{m.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="mt-3 flex flex-wrap items-center justify-between gap-8 rounded-3xl bg-[#8b5cf6] p-[clamp(2rem,5vw,3.5rem)] text-white">
+          <div className="flex max-w-[700px] flex-[1_1_420px] flex-col gap-4">
+            <h2 className="text-[clamp(2rem,4.4vw,3.5rem)] font-bold leading-none tracking-[-0.045em] [text-wrap:balance]">
+              One platform. Every hiring activity. Better visibility.
+            </h2>
+            <p className="text-[15px] leading-[1.6]">
+              From job openings to recruitment insights, keep your hiring process connected and organized.
+            </p>
+          </div>
+          <Link
+            href="/book-a-demo"
+            className="shrink-0 whitespace-nowrap rounded-full bg-[#1c1b22] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#2c2a33]"
+          >
+            Contact Sales →
+          </Link>
+        </section>
+      </div>
+
+      <div className="h-12" />
+      </main>
       <LandingFooter />
     </div>
   );

@@ -274,7 +274,7 @@ export function HRTeamsPage() {
     <div className="min-h-screen bg-[#F6F5F8] text-[#1F1F22] antialiased">
       <LandingNavbar />
       <div className="px-6 sm:px-10 lg:px-14">
-        <main className="laptop-fit mx-auto flex w-full max-w-[1428px] flex-col gap-[clamp(64px,8vw,112px)] pb-12 pt-12">
+        <main className="mx-auto flex w-full max-w-[1428px] flex-col gap-[clamp(64px,8vw,112px)] pb-12 pt-12">
         {/* Hero */}
         <section className="grid items-center gap-12 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-7">

@@ -291,7 +291,7 @@ export function StartupPage() {
     <div className="min-h-screen bg-[#F6F5F8] text-[#232323] antialiased">
       <LandingNavbar />
       <div className="px-6 sm:px-10 lg:px-14">
-        <main className="laptop-fit mx-auto flex w-full max-w-[1428px] flex-col gap-9 pb-12 pt-12">
+        <main className="mx-auto flex w-full max-w-[1428px] flex-col gap-9 pb-12 pt-12">
         {/* Hero */}
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="flex flex-col justify-center gap-12 rounded-[28px] border border-[#E8E6EE] bg-white p-[clamp(28px,4vw,56px)]">

@@ -15,7 +15,7 @@ export function CandidateManagerPage() {
       className={`${jakarta.variable} ${jetbrains.variable} min-h-screen bg-white font-[family-name:var(--font-jakarta)] text-[#1c1a20] antialiased`}
     >
       <LandingNavbar />
-      <main className="laptop-fit">
+      <main>
         <CandidateManagerHero />
         <CandidateManagerBenefitSection />
         <CandidateManagerCapabilitiesSection />

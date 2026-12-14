@@ -227,7 +227,7 @@ export function TabletDashboard() {
   }, []);
 
   return (
-    <div className="relative mx-auto w-full max-w-[980px]" style={{ aspectRatio: "1600 / 1076" }}>
+    <div className="relative mx-auto w-full max-w-[1240px]" style={{ aspectRatio: "1600 / 1076" }}>
       {/* Screen (under the frame so thumbs and bezel overlap it) */}
       <div
         ref={screenRef}

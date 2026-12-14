@@ -15,7 +15,7 @@ export function JobManagementPage() {
       className={`${jakarta.variable} ${jetbrains.variable} min-h-screen bg-[#fafafb] font-[family-name:var(--font-jakarta)] text-[#1c1b22] antialiased`}
     >
       <LandingNavbar />
-      <main className="laptop-fit">
+      <main>
         <JobManagementHero />
         <JobManagementBenefitSection />
         <JobManagementCapabilitiesSection />

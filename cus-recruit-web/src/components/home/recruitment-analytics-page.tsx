@@ -15,7 +15,7 @@ export function RecruitmentAnalyticsPage() {
       className={`${jakarta.variable} ${jetbrains.variable} min-h-screen bg-[#fbfaf8] font-[family-name:var(--font-jakarta)] text-[#1c1b20] antialiased`}
     >
       <LandingNavbar />
-      <main className="laptop-fit">
+      <main>
         <RecruitmentAnalyticsHero />
         <RecruitmentAnalyticsBenefitSection />
         <RecruitmentAnalyticsCapabilitiesSection />

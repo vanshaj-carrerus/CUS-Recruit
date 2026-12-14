@@ -15,7 +15,7 @@ export function LandingPage() {
     >
       <LandingNavbar />
 
-      <div className="home-wide mx-auto flex w-full max-w-[1128px] flex-col px-4 pb-20 sm:px-6 sm:pb-[110px]">
+      <div className="mx-auto flex w-full max-w-[1540px] flex-col px-6 pb-20 sm:px-10 sm:pb-[110px] lg:px-14">
         <main className="flex flex-col">
           <HomeHero />
           <TrustedBy />

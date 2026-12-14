@@ -414,7 +414,7 @@ export function EnterpriseHiringPage() {
     <div className="min-h-screen bg-[#F6F5F8] text-[#1E1E22] antialiased">
       <LandingNavbar />
       <div className="px-6 sm:px-10 lg:px-14">
-        <main className="laptop-fit mx-auto flex w-full max-w-[1428px] flex-col gap-6 pb-12 pt-12">
+        <main className="mx-auto flex w-full max-w-[1428px] flex-col gap-6 pb-12 pt-12">
           {/* Hero */}
           <section className="grid items-center gap-10 py-6 lg:grid-cols-[1fr_1.15fr]">
             <div className="flex flex-col items-start gap-6">

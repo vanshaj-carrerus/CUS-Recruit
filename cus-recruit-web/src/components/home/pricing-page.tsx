@@ -112,7 +112,7 @@ export function PricingPage() {
     >
       <LandingNavbar />
 
-      <main className="laptop-fit mx-auto flex max-w-[1540px] flex-col gap-[clamp(72px,9vw,112px)] px-6 pb-12 pt-28 sm:px-10 lg:px-14">
+      <main className="mx-auto flex max-w-[1540px] flex-col gap-[clamp(72px,9vw,112px)] px-6 pb-12 pt-28 sm:px-10 lg:px-14">
         {/* Hero banner */}
         <section className="relative flex min-h-[640px] flex-col justify-between gap-10 overflow-hidden rounded-[28px] bg-[#8b5cf6] p-6 sm:p-12">
           <Image

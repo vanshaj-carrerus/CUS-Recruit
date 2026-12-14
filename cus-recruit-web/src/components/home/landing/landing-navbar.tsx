@@ -196,6 +196,13 @@ export function LandingNavbar() {
               }`}
             >
               <span>Product</span>
+              <svg
+                className={`h-2.5 w-2.5 transition-transform duration-200 ${activeDropdown === "product" ? "rotate-180" : ""}`}
+                viewBox="0 0 10 6"
+                fill="currentColor"
+              >
+                <path d="M0 0h10L5 6z" />
+              </svg>
             </button>
 
             {activeDropdown === "product" && (
@@ -211,13 +218,20 @@ export function LandingNavbar() {
                           key={item.title}
                           href={item.href}
                           onClick={() => setActiveDropdown(null)}
-                          className="group flex items-start gap-3.5 rounded-xl p-3 hover:bg-slate-50 transition-colors"
+                          aria-current={pathname === item.href ? "page" : undefined}
+                          className={`group flex items-start gap-3.5 rounded-xl p-3 transition-colors ${
+                            pathname === item.href ? "bg-[#f0eafe]" : "hover:bg-slate-50"
+                          }`}
                         >
                           <div className={`grid h-10 w-10 shrink-0 place-content-center rounded-xl ${item.iconBg} transition-transform duration-200 group-hover:scale-105`}>
                             <Icon className="h-5 w-5" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-slate-900 group-hover:text-blue-600 text-sm leading-snug">
+                            <div
+                              className={`flex items-center gap-2 text-sm font-semibold leading-snug group-hover:text-[#8b5cf6] ${
+                                pathname === item.href ? "text-[#8b5cf6]" : "text-slate-900"
+                              }`}
+                            >
                               {item.title}
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
@@ -269,13 +283,20 @@ export function LandingNavbar() {
                           key={item.title}
                           href={item.href}
                           onClick={() => setActiveDropdown(null)}
-                          className="group flex items-start gap-3.5 rounded-xl p-3 hover:bg-slate-50 transition-colors"
+                          aria-current={pathname === item.href ? "page" : undefined}
+                          className={`group flex items-start gap-3.5 rounded-xl p-3 transition-colors ${
+                            pathname === item.href ? "bg-[#f0eafe]" : "hover:bg-slate-50"
+                          }`}
                         >
                           <div className={`grid h-10 w-10 shrink-0 place-content-center rounded-xl ${item.iconBg} transition-transform duration-200 group-hover:scale-105`}>
                             <Icon className="h-5 w-5" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-slate-900 group-hover:text-blue-600 text-sm leading-snug">
+                            <div
+                              className={`flex items-center gap-2 text-sm font-semibold leading-snug group-hover:text-[#8b5cf6] ${
+                                pathname === item.href ? "text-[#8b5cf6]" : "text-slate-900"
+                              }`}
+                            >
                               {item.title}
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
@@ -357,9 +378,16 @@ export function LandingNavbar() {
                     key={item.title}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex flex-col py-2 px-2.5 rounded-lg hover:bg-slate-50 transition-colors"
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className={`flex flex-col py-2 px-2.5 rounded-lg transition-colors ${
+                      pathname === item.href ? "bg-[#f0eafe]" : "hover:bg-slate-50"
+                    }`}
                   >
-                    <span className="font-semibold text-sm text-slate-900">{item.title}</span>
+                    <span
+                      className={`font-semibold text-sm ${pathname === item.href ? "text-[#8b5cf6]" : "text-slate-900"}`}
+                    >
+                      {item.title}
+                    </span>
                     <span className="text-xs text-slate-500 mt-0.5">{item.desc}</span>
                   </Link>
                 ))}
@@ -368,7 +396,11 @@ export function LandingNavbar() {
 
             {/* Solution Section */}
             <div className="pt-2 border-t border-slate-100">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">
+              <p
+                className={`mb-2 px-1 text-xs font-bold uppercase tracking-wider ${
+                  isSolutionPage ? "text-slate-900" : "text-slate-400"
+                }`}
+              >
                 Solution
               </p>
               <div className="space-y-1">
@@ -377,9 +409,16 @@ export function LandingNavbar() {
                     key={item.title}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex flex-col py-2 px-2.5 rounded-lg hover:bg-slate-50 transition-colors"
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className={`flex flex-col py-2 px-2.5 rounded-lg transition-colors ${
+                      pathname === item.href ? "bg-[#f0eafe]" : "hover:bg-slate-50"
+                    }`}
                   >
-                    <span className="font-semibold text-sm text-slate-900">{item.title}</span>
+                    <span
+                      className={`font-semibold text-sm ${pathname === item.href ? "text-[#8b5cf6]" : "text-slate-900"}`}
+                    >
+                      {item.title}
+                    </span>
                     <span className="text-xs text-slate-500 mt-0.5">{item.desc}</span>
                   </Link>
                 ))}

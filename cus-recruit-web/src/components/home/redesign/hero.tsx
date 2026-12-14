@@ -27,18 +27,18 @@ export function HomeHero() {
   }
 
   return (
-    <section className="relative isolate flex flex-col gap-14 py-10 sm:py-12">
-      <div className="flex flex-col items-center gap-[26px] text-center">
+    <section className="relative isolate flex flex-col gap-16 py-10 sm:py-14">
+      <div className="flex flex-col items-center gap-[30px] text-center">
         <TabletDashboard />
-        <h1 className="m-0 text-[clamp(40px,5.6vw,68px)] font-extrabold leading-none tracking-[-0.045em]">
+        <h1 className="m-0 text-[clamp(44px,6.2vw,92px)] font-extrabold leading-none tracking-[-0.045em]">
           Launch <span className="text-[#8b5cf6]">better hiring.</span>
         </h1>
-        <p className="m-0 max-w-[460px] text-[17px] leading-[1.6] text-pretty text-[#55516a]">
+        <p className="m-0 max-w-[580px] text-[clamp(17px,1.4vw,21px)] leading-[1.6] text-pretty text-[#55516a]">
           Everything you need to find, evaluate, and hire great people.
         </p>
         <form
           onSubmit={requestDemo}
-          className="flex w-full max-w-[400px] items-center gap-2 rounded-full border-[1.5px] border-[#1c1a22] bg-white py-1 pl-[18px] pr-1 shadow-[3px_3px_0_#1c1a22]"
+          className="flex w-full max-w-[520px] items-center gap-2 rounded-full border-[1.5px] border-[#1c1a22] bg-white py-1.5 pl-[22px] pr-1 shadow-[3px_3px_0_#1c1a22]"
         >
           <input
             type="email"
@@ -47,16 +47,16 @@ export function HomeHero() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="What's your work email? *"
             aria-label="Work email"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#1c1a22] outline-none placeholder:text-[#8e8a9c]"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-[#1c1a22] outline-none placeholder:text-[#8e8a9c]"
           />
           <button
             type="submit"
-            className="cursor-pointer whitespace-nowrap rounded-full bg-[#1c1a22] px-[18px] py-2.5 text-[13px] font-bold text-white transition hover:bg-black active:scale-[0.98]"
+            className="cursor-pointer whitespace-nowrap rounded-full bg-[#1c1a22] px-6 py-3 text-[15px] font-bold text-white transition hover:bg-black active:scale-[0.98]"
           >
             Request a Demo
           </button>
         </form>
-        <div className="home-mono flex flex-wrap justify-center gap-2.5 text-[10px] uppercase tracking-[0.06em] text-[#6e6a7c]">
+        <div className="home-mono flex flex-wrap justify-center gap-3 text-[12px] uppercase tracking-[0.06em] text-[#6e6a7c]">
           <span>Trusted by growing teams</span>
           <span className="text-[#c9b8fb]">•</span>
           <span>Built for modern hiring</span>
@@ -65,12 +65,12 @@ export function HomeHero() {
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-[640px] grid-cols-2 gap-6 text-center sm:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-[1000px] grid-cols-2 gap-8 text-center sm:grid-cols-4">
         {STATS.map((s) => (
           <div key={s.label} className="flex flex-col items-center gap-3">
-            <span className="text-[clamp(32px,3.6vw,42px)] font-extrabold leading-none tracking-[-0.04em]">{s.value}</span>
-            <span className="w-10 border-t-2 border-dashed" style={{ borderColor: s.dash }} />
-            <span className="text-[13px] text-[#55516a]">{s.label}</span>
+            <span className="text-[clamp(36px,4.2vw,60px)] font-extrabold leading-none tracking-[-0.04em]">{s.value}</span>
+            <span className="w-12 border-t-2 border-dashed" style={{ borderColor: s.dash }} />
+            <span className="text-[15px] text-[#55516a]">{s.label}</span>
           </div>
         ))}
       </div>
@@ -95,7 +95,7 @@ export function TrustedBy() {
               {LOGOS.map((name) => (
                 <span
                   key={name}
-                  className="shrink-0 whitespace-nowrap py-2.5 text-base font-bold tracking-[-0.02em] text-[#a4a1ad]"
+                  className="shrink-0 whitespace-nowrap py-2.5 text-lg font-bold tracking-[-0.02em] text-[#a4a1ad]"
                 >
                   {name}
                 </span>
