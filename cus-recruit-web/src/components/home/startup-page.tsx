@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { LandingFooter } from "@/components/home/landing/landing-footer";
 import { LandingNavbar } from "@/components/home/landing/landing-navbar";
-import { manrope } from "@/components/home/landing/product-ui";
+import { manrope, MONO } from "@/components/home/landing/product-ui";
 
 const CHALLENGES = [
   "Unstructured recruitment process",
@@ -296,9 +296,13 @@ export function StartupPage() {
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="flex flex-col justify-center gap-12 rounded-[28px] border border-[#E8E6EE] bg-white p-[clamp(28px,4vw,56px)]">
             <div className="flex flex-col items-start gap-6">
-              <span className="rounded-full bg-[#F1EBFF] px-3 py-[7px] text-[11px] font-bold tracking-[0.08em] text-[#8B5CF6]">
-                SOLUTIONS / 03
-              </span>
+              <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
+            >
+              SOLUTIONS / STARTUP &amp; GROWING BUSINESSES
+            </Link>
               <h1 className="max-w-[560px] text-[clamp(44px,5.8vw,82px)] font-semibold leading-none tracking-[-0.04em] [text-wrap:balance]">
                 Build your team. <span className="text-[#8B5CF6]">Scale your hiring</span>
               </h1>
@@ -348,7 +352,7 @@ export function StartupPage() {
 
         {/* Capabilities */}
         <section id="startup" className="grid scroll-mt-28 gap-10 pb-[clamp(56px,6vw,88px)] pt-[clamp(40px,6vw,72px)] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
-          <div className="flex flex-col justify-between gap-6 lg:pb-16">
+          <div className="flex flex-col gap-6">
             <div className="flex flex-col items-start gap-6">
               <span className="rounded-full bg-[#232323] px-3 py-[7px] text-[11px] font-bold tracking-[0.08em] text-white">
                 FOR GROWING BUSINESSES

@@ -166,8 +166,8 @@ export function CandidateManagerWorkspaceSection() {
               <span>0{active + 1} / 04</span>
             </div>
             <span className="text-2xl font-semibold tracking-[-0.02em]">{w.t}</span>
-            <span className="text-[13px] text-[#6b6775]">{w.d}</span>
-            <div className="mt-2 flex min-h-[260px] flex-1 flex-col justify-center rounded-2xl border border-[#e4ddf8] bg-[#f7f5fb] p-4">
+            <span className="truncate text-[13px] text-[#6b6775]">{w.d}</span>
+            <div className="mt-2 flex min-h-[260px] flex-col justify-center overflow-hidden rounded-2xl border border-[#e4ddf8] bg-[#f7f5fb] p-4 md:h-[290px] md:min-h-0">
               <Panel index={active} />
             </div>
           </div>

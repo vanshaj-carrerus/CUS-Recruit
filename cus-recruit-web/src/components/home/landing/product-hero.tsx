@@ -70,14 +70,13 @@ export function ProductHero() {
       <div className="mx-auto grid max-w-[1428px] items-center gap-12 lg:grid-cols-2 lg:gap-12">
         <div className="flex flex-col items-start gap-7">
           <div className="flex flex-col items-start gap-3.5">
-            <Link href="/product" className="text-sm font-semibold text-[#8b5cf6]">
-              ← All Product Features
-            </Link>
-            <span
-              className={`${MONO} rounded-full border border-[#d9ccfd] bg-[#f4effe] px-3 py-1.5 text-[11px] tracking-[0.08em] text-[#8b5cf6]`}
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
             >
-              CUS RECRUIT / 01 — PRODUCT
-            </span>
+              PRODUCT / HIRING DASHBOARD
+            </Link>
           </div>
 
           <h1 className="text-[clamp(2.75rem,6vw,4.75rem)] font-bold leading-none tracking-[-0.035em] text-[#1f1f22]">

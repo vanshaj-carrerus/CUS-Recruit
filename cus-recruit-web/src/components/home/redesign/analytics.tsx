@@ -170,18 +170,18 @@ function BestCandidatesScene() {
     { i: "RL", bg: "#5fd48b", name: "Rae Lin", sub: "Vue · 4 yrs · Remote", score: 84 },
   ];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
         {ranked.map((r, idx) => {
           const top = idx === 0;
           return (
             <div
               key={r.i}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${top ? "bg-[rgba(139,92,246,.14)] shadow-[inset_0_0_0_1px_rgba(167,139,250,.6)]" : "bg-[#f9f8fb]"}`}
+              className={`flex items-center gap-3 rounded-xl px-3 py-[7px] ${top ? "bg-[rgba(139,92,246,.14)] shadow-[inset_0_0_0_1px_rgba(167,139,250,.6)]" : "bg-[#f9f8fb]"}`}
             >
               <span className={`w-3.5 text-[11px] font-extrabold ${top ? "text-[#8b5cf6]" : "text-[#55516a]"}`}>{idx + 1}</span>
               <span
-                className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold"
                 style={{ background: r.bg }}
               >
                 {r.i}
@@ -311,7 +311,7 @@ export function Analytics() {
           </div>
         </div>
         <div
-          className="flex min-h-[300px] items-center justify-center rounded-2xl p-[clamp(16px,2.4vw,28px)] transition-[background] duration-300"
+          className="flex min-h-[300px] items-center justify-center overflow-hidden rounded-2xl md:h-[300px] p-[clamp(16px,2.4vw,28px)] transition-[background] duration-300"
           style={{ background: tone }}
         >
           <div key={active} className="w-full max-w-[440px] rounded-[14px] bg-white p-[18px] shadow-[0_12px_30px_rgba(28,26,34,0.12)]">

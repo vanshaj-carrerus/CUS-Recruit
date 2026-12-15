@@ -418,14 +418,13 @@ export function EnterpriseHiringPage() {
           {/* Hero */}
           <section className="grid items-center gap-10 py-6 lg:grid-cols-[1fr_1.15fr]">
             <div className="flex flex-col items-start gap-6">
-              <div className="flex flex-wrap items-center gap-4">
-                <Link href="/" className="text-sm font-medium text-[#8B5CF6]">
-                  ← All Solutions
-                </Link>
-                <span className={`${MONO} rounded-full bg-[#1E1E22] px-3 py-1.5 text-[10px] font-bold tracking-[0.08em] text-white`}>
-                  SOLUTIONS / 04
-                </span>
-              </div>
+              <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
+            >
+              SOLUTIONS / ENTERPRISE HIRING
+            </Link>
               <h1 className="text-[clamp(44px,5.4vw,72px)] font-semibold leading-[1.02] tracking-[-0.035em] [text-wrap:balance]">
                 Bring more structure to <span className="text-[#8B5CF6]">enterprise hiring</span>
               </h1>

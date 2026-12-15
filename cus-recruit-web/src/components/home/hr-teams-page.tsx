@@ -278,14 +278,13 @@ export function HRTeamsPage() {
         {/* Hero */}
         <section className="grid items-center gap-12 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-7">
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href="/" className="text-sm font-medium text-[#8B5CF6]">
-                ← All Solutions
-              </Link>
-              <span className={`${MONO} rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] tracking-[0.08em] text-white`}>
-                SOLUTIONS / 02
-              </span>
-            </div>
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
+            >
+              SOLUTIONS / HR TEAMS
+            </Link>
             <h1 className="text-[clamp(44px,6vw,76px)] font-semibold leading-none tracking-[-0.035em] [text-wrap:balance]">
               Give your HR team a better way to <span className="text-[#8B5CF6]">manage hiring</span>
             </h1>

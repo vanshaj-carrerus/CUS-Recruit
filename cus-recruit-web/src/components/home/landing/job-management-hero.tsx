@@ -23,14 +23,13 @@ export function JobManagementHero() {
       <div className="mx-auto grid max-w-[1428px] items-center gap-14 lg:grid-cols-2">
         <div>
           <div className="mb-6 flex flex-col items-start gap-2.5">
-            <Link href="/product" className="whitespace-nowrap text-[13px] text-[#8b5cf6]">
-              ← All Product Features
-            </Link>
-            <span
-              className={`${MONO} rounded-full border border-[#dcd2fb] bg-[#f4f0ff] px-3 py-[5px] text-[11px] tracking-[0.08em] text-[#8b5cf6]`}
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
             >
-              CUS RECRUIT / 03 — PRODUCT
-            </span>
+              PRODUCT / JOB MANAGEMENT
+            </Link>
           </div>
           <h1 className="text-[clamp(2.6rem,5.2vw,4rem)] font-bold leading-[1.02] tracking-[-0.045em]">
             Create, publish and manage every <span className="text-[#8b5cf6]">job opening.</span>

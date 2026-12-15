@@ -188,7 +188,7 @@ function Panel({ index }: { index: number }) {
             </div>
           ))}
         </div>
-        <div className="relative min-h-[240px] flex-1">
+        <div className="relative min-h-[200px] flex-1">
           {hours.map((h, k) => (
             <div
               key={h}
@@ -324,7 +324,7 @@ export function ProductWorkspaceSection() {
                 <p className="max-w-[400px] text-base leading-[1.6] text-[#55525f]">{tab.desc}</p>
               </div>
             </div>
-            <div className="flex min-h-[320px] flex-col gap-3.5 rounded-3xl bg-white p-5 shadow-[0_30px_60px_rgba(60,30,140,.25)]">
+            <div className="flex min-h-[320px] flex-col gap-3.5 overflow-hidden rounded-3xl bg-white p-5 shadow-[0_30px_60px_rgba(60,30,140,.25)] lg:h-[380px]">
               <Panel index={active} />
             </div>
           </div>

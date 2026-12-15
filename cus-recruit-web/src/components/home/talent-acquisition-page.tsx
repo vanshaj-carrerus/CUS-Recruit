@@ -331,9 +331,13 @@ export function TalentAcquisitionPage() {
         {/* Hero */}
         <section className="grid items-center gap-12 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-7">
-            <span className={`${MONO} text-xs uppercase tracking-[0.08em] text-[#8B5CF6]`}>
-              Hire Faster, Build Stronger Teams
-            </span>
+            <Link
+              href="/"
+              aria-label="Back to home"
+              className={`${MONO} self-start whitespace-nowrap rounded-full bg-[#1F1F22] px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-white transition hover:bg-[#8B5CF6]`}
+            >
+              SOLUTIONS / TALENT ACQUISITION
+            </Link>
             <h1 className="text-[clamp(44px,6vw,76px)] font-bold leading-[1.02] tracking-[-0.035em] [text-wrap:balance]">
               Your entire hiring operation. <span className="text-[#8B5CF6]">One clear view.</span>
             </h1>
